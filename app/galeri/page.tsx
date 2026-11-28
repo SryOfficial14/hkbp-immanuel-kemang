@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import Navbar from "@/components/Navbar";
 
 export const revalidate = 60;
 
@@ -9,20 +10,8 @@ export default async function GaleriPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
-      <header className="sticky top-0 z-50 bg-[#061c33]/95 backdrop-blur border-b border-white/10 text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <a href="/" className="font-bold text-sm sm:text-base">
-            HKBP Immanuel Kemang
-          </a>
-          <a
-            href="/"
-            className="text-xs sm:text-sm text-amber-400 hover:text-amber-300 font-medium"
-          >
-            &larr; Kembali ke Beranda
-          </a>
-        </div>
-      </header>
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
+      <Navbar />
 
       <section className="bg-[#061c33] text-white py-14 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
@@ -39,7 +28,7 @@ export default async function GaleriPage() {
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
         {galeri && galeri.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {galeri.map((item: any) => (
@@ -69,6 +58,13 @@ export default async function GaleriPage() {
           </div>
         )}
       </main>
+
+      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
+        <p className="text-white font-semibold mb-1">
+          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
+        </p>
+        <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
+      </footer>
     </div>
   );
 }

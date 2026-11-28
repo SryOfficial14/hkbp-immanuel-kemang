@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import Navbar from "@/components/Navbar";
 
 export default function DoaPage() {
   const [nama, setNama] = useState("");
@@ -38,22 +39,10 @@ export default function DoaPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
-      <header className="sticky top-0 z-50 bg-[#061c33]/95 backdrop-blur border-b border-white/10 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <a href="/" className="font-bold text-sm sm:text-base">
-            HKBP Immanuel Kemang
-          </a>
-          <a
-            href="/"
-            className="text-xs sm:text-sm text-amber-400 hover:text-amber-300 font-medium"
-          >
-            &larr; Kembali ke Beranda
-          </a>
-        </div>
-      </header>
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
+      <Navbar />
 
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-14">
+      <main className="max-w-2xl w-full mx-auto px-4 sm:px-6 py-14 flex-1">
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
             Pelayanan Doa
@@ -124,6 +113,13 @@ export default function DoaPage() {
           </form>
         </div>
       </main>
+
+      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
+        <p className="text-white font-semibold mb-1">
+          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
+        </p>
+        <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
+      </footer>
     </div>
   );
 }

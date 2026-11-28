@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import Navbar from "@/components/Navbar";
 
 export const revalidate = 60; // Perbarui data otomatis setiap 60 detik
 
@@ -16,52 +17,17 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans scroll-smooth">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-[#061c33]/95 backdrop-blur border-b border-white/10 text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <a href="#" className="flex items-center gap-3">
-            <img
-                src="/images/logo-hkbp.png"
-                alt="Logo HKBP"
-                className="w-10 h-10 object-contain"/>
-            <div>
-              <p className="font-bold text-sm sm:text-base leading-tight">
-                HKBP Immanuel Kemang
-              </p>
-              <p className="text-[11px] text-slate-300 leading-tight">
-                Resort Agape Pangkalan Kerinci
-              </p>
-            </div>
-          </a>
+      {/* Navbar Responsif (Desktop & HP) */}
+      <Navbar />
 
-                  <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
-          <a href="#jadwal" className="hover:text-amber-400 transition">
-            Jadwal Ibadah
-          </a>
-          <a href="#warta" className="hover:text-amber-400 transition">
-            Warta Jemaat
-          </a>
-          <a href="/wijk" className="hover:text-amber-400 transition">
-            Wijk
-          </a>
-          <a href="/galeri" className="hover:text-amber-400 transition">
-            Galeri
-          </a>
-          <a href="/doa" className="hover:text-amber-400 transition">
-            Permohonan Doa
-          </a>
-          <a
-            href="/admin"
-            className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold hover:bg-amber-300 transition"
-          >
-            Admin
-          </a>
-        </nav>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-[#041424] via-[#082442] to-[#0d355e] text-white overflow-hidden">
+      {/* Hero Section dengan Foto Gedung Gereja */}
+      <section
+        className="relative bg-[#041424] text-white overflow-hidden bg-cover bg-center"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(4,20,36,0.92), rgba(8,36,66,0.75)), url('/images/gereja.jpg')",
+        }}
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 relative z-10">
           <span className="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-5">
             Huria Kristen Batak Protestan
@@ -105,7 +71,7 @@ export default async function Home() {
         </div>
 
         {jadwal && jadwal.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {jadwal.map((item: any) => (
               <div
                 key={item.id}
@@ -139,11 +105,14 @@ export default async function Home() {
       </section>
 
       {/* Warta Jemaat */}
-      <section id="warta" className="bg-slate-100/80 border-y border-slate-200/80">
+      <section
+        id="warta"
+        className="bg-slate-100/80 border-y border-slate-200/80"
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
           <div className="mb-10">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Pengumuman & Berita
+              Pengumuman &amp; Berita
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
               Warta Jemaat Terbaru
@@ -161,17 +130,20 @@ export default async function Home() {
                     <p className="text-xs text-slate-400 mb-2">
                       {item.tanggal ||
                         (item.created_at
-                          ? new Date(item.created_at).toLocaleDateString("id-ID", {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })
+                          ? new Date(item.created_at).toLocaleDateString(
+                              "id-ID",
+                              {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              }
+                            )
                           : "")}
                     </p>
                     <h3 className="text-lg font-bold text-[#061c33] leading-snug">
                       {item.judul || "Warta Jemaat"}
                     </h3>
-                    <p className="text-sm text-slate-600 mt-3 line-clamp-4 leading-relaxed">
+                    <p className="text-sm text-slate-600 mt-3 line-clamp-4 leading-relaxed whitespace-pre-line">
                       {item.isi || item.deskripsi || ""}
                     </p>
                   </div>
