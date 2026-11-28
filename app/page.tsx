@@ -125,13 +125,21 @@ export default async function Home() {
         className="bg-slate-100/80 border-y border-slate-200/80"
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-          <div className="mb-10">
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Pengumuman &amp; Berita
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
-              Warta Jemaat Terbaru
-            </h2>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+                Pengumuman &amp; Berita
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
+                Warta Jemaat Terbaru
+              </h2>
+            </div>
+            <a
+              href="/warta"
+              className="text-sm font-semibold text-[#061c33] hover:text-amber-600 transition"
+            >
+              Lihat Semua Warta &rarr;
+            </a>
           </div>
 
           {warta && warta.length > 0 ? (
