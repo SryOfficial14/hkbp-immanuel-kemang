@@ -1,178 +1,208 @@
-import { CalendarDays, BookOpen, MapPin, Users, Clock } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase } from "@/lib/supabase";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // Perbarui data otomatis setiap 60 detik
 
 export default async function Home() {
-  const { data: jadwalIbadah, error: errJadwal } = await supabase
+  const { data: jadwal } = await supabase
     .from("jadwal_ibadah")
     .select("*")
     .order("id", { ascending: true });
 
-  const { data: wartaJemaat, error: errWarta } = await supabase
+  const { data: warta } = await supabase
     .from("warta_jemaat")
     .select("*")
-    .order("tanggal", { ascending: false });
-
-  const { data: daftarWijk, error: errWijk } = await supabase
-    .from("wijk")
-    .select("*")
-    .order("id", { ascending: true });
-
-  if (errJadwal || errWarta || errWijk) {
-    return (
-      <div className="p-8 bg-red-50 text-red-900 font-mono text-sm min-h-screen">
-        <h2 className="font-bold text-lg mb-2">Error Supabase:</h2>
-        <pre className="whitespace-pre-wrap">
-          {JSON.stringify({ errJadwal, errWarta, errWijk }, null, 2)}
-        </pre>
-      </div>
-    );
-  }
+    .order("created_at", { ascending: false })
+    .limit(6);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#041424] border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div>
-            <p className="font-bold text-white tracking-wider text-sm md:text-base">
-              HKBP IMMANUEL KEMANG
-            </p>
-            <p className="text-[10px] text-amber-400/80 tracking-widest uppercase">
-              Resort Agape Pangkalan Kerinci • Distrik XXII Riau
-            </p>
-          </div>
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-white/75">
-            <a href="#jadwal" className="hover:text-amber-300 transition">Jadwal Ibadah</a>
-            <a href="#warta" className="hover:text-amber-300 transition">Warta Jemaat</a>
-            <a href="#wijk" className="hover:text-amber-300 transition">Daftar Wijk</a>
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans scroll-smooth">
+      {/* Navbar */}
+      <header className="sticky top-0 z-50 bg-[#061c33]/95 backdrop-blur border-b border-white/10 text-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <a href="#" className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-amber-400 text-[#061c33] font-bold flex items-center justify-center text-sm shadow">
+              HKBP
+            </div>
+            <div>
+              <p className="font-bold text-sm sm:text-base leading-tight">
+                HKBP Immanuel Kemang
+              </p>
+              <p className="text-[11px] text-slate-300 leading-tight">
+                Resort Agape Pangkalan Kerinci
+              </p>
+            </div>
+          </a>
+
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
+            <a href="#jadwal" className="hover:text-amber-400 transition">
+              Jadwal Ibadah
+            </a>
+            <a href="#warta" className="hover:text-amber-400 transition">
+              Warta Jemaat
+            </a>
+            <a href="#lokasi" className="hover:text-amber-400 transition">
+              Lokasi
+            </a>
           </nav>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-[#050D1A] via-[#0A2240] to-[#133E7C] text-white py-24 px-4">
-        <div className="max-w-7xl mx-auto">
-          <span className="inline-block px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.25em] text-[#C9A84C] border border-[#C9A84C]/40 bg-[#C9A84C]/10 mb-5">
-            Portal Resmi Huria
+      <section className="relative bg-gradient-to-br from-[#041424] via-[#082442] to-[#0d355e] text-white overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 relative z-10">
+          <span className="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-5">
+            Huria Kristen Batak Protestan
           </span>
-          <h1
-            className="text-4xl md:text-6xl font-black tracking-tight mb-4"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            HKBP Immanuel Kemang
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-2xl">
+            Selamat Datang di <br />
+            <span className="text-amber-400">HKBP Immanuel Kemang</span>
           </h1>
-          <p className="text-white/75 max-w-2xl text-base md:text-lg mb-8 leading-relaxed">
-            Huria Kristen Batak Protestan di bawah naungan Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan.
+          <p className="mt-4 text-slate-300 text-base sm:text-lg max-w-xl leading-relaxed">
+            Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten
+            Pelalawan. Mari bersekutu, bersaksi, dan melayani bersama dalam
+            kasih Kristus.
           </p>
-          <div className="flex flex-wrap gap-3">
+
+          <div className="mt-8 flex flex-wrap gap-3">
             <a
               href="#jadwal"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold bg-[#C9A84C] text-[#050D1A] hover:brightness-110 transition"
+              className="px-6 py-3 rounded-lg bg-amber-400 text-[#041424] font-semibold text-sm hover:bg-amber-300 transition shadow-lg shadow-amber-400/20"
             >
-              <CalendarDays className="w-4 h-4" /> Lihat Jadwal Ibadah
+              Lihat Jadwal Ibadah
             </a>
             <a
               href="#warta"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-white border border-white/25 bg-white/5 hover:bg-white/10 transition"
+              className="px-6 py-3 rounded-lg bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/20 transition"
             >
-              <BookOpen className="w-4 h-4" /> Warta Jemaat
+              Baca Warta Jemaat
             </a>
           </div>
         </div>
       </section>
 
       {/* Jadwal Ibadah */}
-      <section id="jadwal" className="py-16 px-4 bg-[#F7F8FC]">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#C9A84C] mb-2">
-            Kebaktian Minggu
+      <section id="jadwal" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+        <div className="mb-10">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+            Informasi Kebaktian
           </p>
-          <h2
-            className="text-3xl font-black text-slate-900 mb-8"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
             Jadwal Ibadah
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {(jadwalIbadah || []).map((item) => (
+        </div>
+
+        {jadwal && jadwal.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {jadwal.map((item: any) => (
               <div
                 key={item.id}
                 className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition"
               >
-                <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-900 mb-3">
-                  {item.bahasa}
-                </span>
-                <h3 className="text-lg font-bold text-slate-900 mb-2">{item.nama_ibadah}</h3>
-                <p className="flex items-center gap-2 text-sm font-semibold text-[#133E7C] mb-1">
-                  <Clock className="w-4 h-4" /> {item.hari_jam}
+                {item.bahasa && (
+                  <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 mb-3">
+                    {item.bahasa}
+                  </span>
+                )}
+                <h3 className="text-lg font-bold text-[#061c33]">
+                  {item.nama_ibadah || item.judul || "Ibadah Minggu"}
+                </h3>
+                <p className="text-sm text-slate-600 mt-2">
+                  {item.hari ? `${item.hari}, ` : ""}
+                  {item.waktu || item.jam || "-"}
                 </p>
-                <p className="text-sm text-slate-500">Pelayan: {item.pelayan}</p>
+                {item.keterangan && (
+                  <p className="text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">
+                    {item.keterangan}
+                  </p>
+                )}
               </div>
             ))}
           </div>
-        </div>
+        ) : (
+          <div className="bg-white rounded-xl p-8 border border-slate-200 text-center text-slate-500">
+            Belum ada jadwal ibadah yang ditampilkan.
+          </div>
+        )}
       </section>
 
       {/* Warta Jemaat */}
-      <section id="warta" className="py-16 px-4 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#C9A84C] mb-2">
-            Tingting Huria
-          </p>
-          <h2
-            className="text-3xl font-black text-slate-900 mb-8"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            Warta Jemaat Terbaru
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {(wartaJemaat || []).map((w) => (
-              <div key={w.id} className="rounded-2xl p-6 border border-slate-200 bg-slate-50/50">
-                <span className="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
-                  {w.tanggal}
-                </span>
-                <h3 className="text-xl font-bold text-slate-900 mt-3 mb-2">{w.judul}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{w.isi}</p>
-              </div>
-            ))}
+      <section id="warta" className="bg-slate-100/80 border-y border-slate-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+          <div className="mb-10">
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+              Pengumuman & Berita
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
+              Warta Jemaat Terbaru
+            </h2>
           </div>
+
+          {warta && warta.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {warta.map((item: any) => (
+                <article
+                  key={item.id}
+                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between"
+                >
+                  <div>
+                    <p className="text-xs text-slate-400 mb-2">
+                      {item.tanggal ||
+                        (item.created_at
+                          ? new Date(item.created_at).toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                            })
+                          : "")}
+                    </p>
+                    <h3 className="text-lg font-bold text-[#061c33] leading-snug">
+                      {item.judul || "Warta Jemaat"}
+                    </h3>
+                    <p className="text-sm text-slate-600 mt-3 line-clamp-4 leading-relaxed">
+                      {item.isi || item.deskripsi || ""}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl p-8 border border-slate-200 text-center text-slate-500">
+              Belum ada warta jemaat yang dipublikasikan.
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Daftar Wijk */}
-      <section id="wijk" className="py-16 px-4 bg-[#060F1E] text-white">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#C9A84C] mb-2">
-            Wilayah Pelayanan
-          </p>
-          <h2
-            className="text-3xl font-black mb-8"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            Daftar Wijk / Sektor
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {(daftarWijk || []).map((wk) => (
-              <div key={wk.id} className="rounded-2xl p-6 bg-white/5 border border-white/10">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C9A84C] mb-2">
-                  <MapPin className="w-3.5 h-3.5" /> {wk.nama_wijk}
-                </span>
-                <h3 className="text-lg font-bold mb-2">{wk.wilayah}</h3>
-                <p className="flex items-center gap-2 text-sm text-white/70">
-                  <Users className="w-4 h-4 text-[#C9A84C]" /> {wk.sintua_koordinator}
-                </p>
-              </div>
-            ))}
+      {/* Lokasi & Kontak */}
+      <section id="lokasi" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+        <div className="bg-[#061c33] text-white rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
+              Kunjungi Kami
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold mt-1">
+              Lokasi Gereja
+            </h2>
+            <p className="text-slate-300 mt-3 text-sm sm:text-base leading-relaxed">
+              HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci, Distrik
+              XXII Riau, Kabupaten Pelalawan, Riau.
+            </p>
           </div>
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=HKBP+Immanuel+Kemang+Pelalawan"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition"
+          >
+            Buka di Google Maps
+          </a>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-[#041424] text-white/60 py-8 px-4 border-t border-white/10 mt-auto text-center text-xs">
+      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
         <p className="text-white font-semibold mb-1">
-          HKBP Immanuel Kemang — Resort Agape Pangkalan Kerinci • Distrik XXII Riau
+          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
         </p>
         <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
       </footer>
