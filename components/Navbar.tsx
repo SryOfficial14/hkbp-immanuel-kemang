@@ -8,7 +8,6 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-[#061c33]/95 backdrop-blur border-b border-white/10 text-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        {/* Logo & Nama Gereja */}
         <a href="/" className="flex items-center gap-3">
           <img
             src="/images/logo-hkbp.png"
@@ -25,7 +24,6 @@ export default function Navbar() {
           </div>
         </a>
 
-        {/* Menu Desktop */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
           <a href="/#jadwal" className="hover:text-amber-400 transition">
             Jadwal Ibadah
@@ -33,8 +31,8 @@ export default function Navbar() {
           <a href="/#warta" className="hover:text-amber-400 transition">
             Warta Jemaat
           </a>
-          <a href="/wijk" className="hover:text-amber-400 transition">
-            Wijk
+          <a href="/wijik" className="hover:text-amber-400 transition">
+            Wijik
           </a>
           <a href="/galeri" className="hover:text-amber-400 transition">
             Galeri
@@ -50,7 +48,6 @@ export default function Navbar() {
           </a>
         </nav>
 
-        {/* Tombol Hamburger (HP) */}
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           className="md:hidden p-2 rounded-lg text-slate-200 hover:bg-white/10 focus:outline-none"
@@ -68,49 +65,24 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* Dropdown Menu Versi HP */}
       {menuOpen && (
         <nav className="md:hidden bg-[#041424] border-t border-white/10 px-4 py-4 space-y-2 text-sm font-medium">
-          <a
-            href="/#jadwal"
-            onClick={() => setMenuOpen(false)}
-            className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400"
-          >
+          <a href="/#jadwal" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
             Jadwal Ibadah
           </a>
-          <a
-            href="/#warta"
-            onClick={() => setMenuOpen(false)}
-            className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400"
-          >
+          <a href="/#warta" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
             Warta Jemaat
           </a>
-          <a
-            href="/wijk"
-            onClick={() => setMenuOpen(false)}
-            className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400"
-          >
-            Wijk &amp; Pelayan
+          <a href="/wijik" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
+            Wijik &amp; Pelayan
           </a>
-          <a
-            href="/galeri"
-            onClick={() => setMenuOpen(false)}
-            className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400"
-          >
+          <a href="/galeri" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
             Galeri Kegiatan
           </a>
-          <a
-            href="/doa"
-            onClick={() => setMenuOpen(false)}
-            className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400"
-          >
+          <a href="/doa" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
             Permohonan Doa
           </a>
-          <a
-            href="/admin"
-            onClick={() => setMenuOpen(false)}
-            className="block py-2.5 px-3 mt-2 text-center rounded-lg bg-amber-400 text-[#061c33] font-bold"
-          >
+          <a href="/admin" onClick={() => setMenuOpen(false)} className="block py-2.5 px-3 mt-2 text-center rounded-lg bg-amber-400 text-[#061c33] font-bold">
             Login Admin
           </a>
         </nav>

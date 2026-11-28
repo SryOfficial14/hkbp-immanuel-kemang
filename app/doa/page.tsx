@@ -6,7 +6,7 @@ import Navbar from "@/components/Navbar";
 
 export default function DoaPage() {
   const [nama, setNama] = useState("");
-  const [wijk, setWijk] = useState("");
+  const [wijik, setWijik] = useState("");
   const [pokokDoa, setPokokDoa] = useState("");
   const [loading, setLoading] = useState(false);
   const [pesan, setPesan] = useState("");
@@ -19,7 +19,7 @@ export default function DoaPage() {
     const { error } = await supabase.from("permohonan_doa").insert([
       {
         nama,
-        wijk,
+        wijik,
         pokok_doa: pokokDoa,
       },
     ]);
@@ -30,7 +30,7 @@ export default function DoaPage() {
       setPesan("Gagal mengirim permohonan doa. Silakan coba lagi.");
     } else {
       setNama("");
-      setWijk("");
+      setWijik("");
       setPokokDoa("");
       setPesan(
         "Terima kasih. Permohonan doa Anda telah diterima oleh Parhalado untuk didoakan bersama."
@@ -78,13 +78,13 @@ export default function DoaPage() {
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                Wijk / Sektor (Opsional)
+                Wijik / Sektor (Opsional)
               </label>
               <input
                 type="text"
-                value={wijk}
-                onChange={(e) => setWijk(e.target.value)}
-                placeholder="Contoh: Wijk 2"
+                value={wijik}
+                onChange={(e) => setWijik(e.target.value)}
+                placeholder="Contoh: Wijik 2"
                 className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#061c33]"
               />
             </div>

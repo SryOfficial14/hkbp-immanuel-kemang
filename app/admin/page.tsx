@@ -1,50 +1,99 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
-type TabType = "jadwal" | "warta" | "wijk" | "galeri" | "doa";
+type TabType = "jadwal" | "warta" | "wijik" | "galeri" | "doa";
+
+interface Jadwal {
+  id: number;
+  nama_ibadah: string;
+  hari: string;
+  waktu: string;
+  bahasa?: string;
+  keterangan?: string;
+}
+
+interface Warta {
+  id: number;
+  judul: string;
+  tanggal?: string;
+  isi: string;
+}
+
+interface Wijik {
+  id: number;
+  nama_wijik: string;
+  wilayah: string;
+  sintua: string;
+  kontak?: string;
+}
+
+interface Galeri {
+  id: number;
+  judul: string;
+  tanggal?: string;
+  url_foto: string;
+}
+
+interface Doa {
+  id: number;
+  nama: string;
+  wijik?: string;
+  pokok_doa: string;
+}
 
 export default function AdminPage() {
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Login State
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
 
-  // Tab & Data State
   const [activeTab, setActiveTab] = useState<TabType>("jadwal");
-  const [jadwalList, setJadwalList] = useState<any[]>([]);
-  const [wartaList, setWartaList] = useState<any[]>([]);
-  const [wijkList, setWijkList] = useState<any[]>([]);
-  const [galeriList, setGaleriList] = useState<any[]>([]);
-  const [doaList, setDoaList] = useState<any[]>([]);
+  const [jadwalList, setJadwalList] = useState<Jadwal[]>([]);
+  const [wartaList, setWartaList] = useState<Warta[]>([]);
+  const [wijikList, setWijikList] = useState<Wijik[]>([]);
+  const [galeriList, setGaleriList] = useState<Galeri[]>([]);
+  const [doaList, setDoaList] = useState<Doa[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
 
-  // Form Jadwal
   const [namaIbadah, setNamaIbadah] = useState("");
   const [hari, setHari] = useState("Minggu");
   const [waktu, setWaktu] = useState("");
   const [bahasa, setBahasa] = useState("Bahasa Indonesia");
   const [keterangan, setKeterangan] = useState("");
 
-  // Form Warta
   const [judulWarta, setJudulWarta] = useState("");
   const [tanggalWarta, setTanggalWarta] = useState("");
   const [isiWarta, setIsiWarta] = useState("");
 
-  // Form Wijk
-  const [namaWijk, setNamaWijk] = useState("");
+  const [namaWijik, setNamaWijik] = useState("");
   const [wilayah, setWilayah] = useState("");
   const [sintua, setSintua] = useState("");
-  const [kontakWijk, setKontakWijk] = useState("");
+  const [kontakWijik, setKontakWijik] = useState("");
 
-  // Form Galeri
   const [judulGaleri, setJudulGaleri] = useState("");
   const [tanggalGaleri, setTanggalGaleri] = useState("");
   const [urlFoto, setUrlFoto] = useState("");
+
+  async function fetchAllData() {
+    const [jadwal, warta, wijik, galeri, doa] = await Promise.all([
+      supabase.from("jadwal_ibadah").select("*").order("id", { ascending: true }),
+      supabase.from("warta_jemaat").select("*").order("created_at", { ascending: false }),
+      supabase.from("wijik").select("*").order("id", { ascending: true }),
+      supabase.from("galeri").select("*").order("created_at", { ascending: false }),
+      supabase.from("permohonan_doa").select("*").order("created_at", { ascending: false }),
+    ]);
+
+    if (jadwal.data) setJadwalList(jadwal.data as Jadwal[]);
+    if (warta.data) setWartaList(warta.data as Warta[]);
+    if (wijik.data) setWijikList(wijik.data as Wijik[]);
+    if (galeri.data) setGaleriList(galeri.data as Galeri[]);
+    if (doa.data) setDoaList(doa.data as Doa[]);
+  }
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -63,22 +112,6 @@ export default function AdminPage() {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function fetchAllData() {
-    const [jadwal, warta, wijk, galeri, doa] = await Promise.all([
-      supabase.from("jadwal_ibadah").select("*").order("id", { ascending: true }),
-      supabase.from("warta_jemaat").select("*").order("created_at", { ascending: false }),
-      supabase.from("wijk").select("*").order("id", { ascending: true }),
-      supabase.from("galeri").select("*").order("created_at", { ascending: false }),
-      supabase.from("permohonan_doa").select("*").order("created_at", { ascending: false }),
-    ]);
-
-    if (jadwal.data) setJadwalList(jadwal.data);
-    if (warta.data) setWartaList(warta.data);
-    if (wijk.data) setWijkList(wijk.data);
-    if (galeri.data) setGaleriList(galeri.data);
-    if (doa.data) setDoaList(doa.data);
-  }
-
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setAuthError("");
@@ -90,7 +123,6 @@ export default function AdminPage() {
     await supabase.auth.signOut();
   }
 
-  // --- CRUD JADWAL ---
   async function tambahJadwal(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase
@@ -106,7 +138,6 @@ export default function AdminPage() {
     }
   }
 
-  // --- CRUD WARTA ---
   async function tambahWarta(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase
@@ -122,24 +153,22 @@ export default function AdminPage() {
     }
   }
 
-  // --- CRUD WIJK ---
-  async function tambahWijk(e: React.FormEvent) {
+  async function tambahWijik(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase
-      .from("wijk")
-      .insert([{ nama_wijk: namaWijk, wilayah, sintua, kontak: kontakWijk }]);
+      .from("wijik")
+      .insert([{ nama_wijik: namaWijik, wilayah, sintua, kontak: kontakWijik }]);
     if (error) setStatusMsg(`Error: ${error.message}`);
     else {
-      setNamaWijk("");
+      setNamaWijik("");
       setWilayah("");
       setSintua("");
-      setKontakWijk("");
-      setStatusMsg("Data Wijk berhasil ditambahkan.");
+      setKontakWijik("");
+      setStatusMsg("Data Wijik berhasil ditambahkan.");
       fetchAllData();
     }
   }
 
-  // --- CRUD GALERI ---
   async function tambahGaleri(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase
@@ -155,7 +184,6 @@ export default function AdminPage() {
     }
   }
 
-  // --- HAPUS UMUM ---
   async function hapusItem(table: string, id: number) {
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (!error) {
@@ -218,7 +246,7 @@ export default function AdminPage() {
   const tabs: { key: TabType; label: string; count: number }[] = [
     { key: "jadwal", label: "Jadwal Ibadah", count: jadwalList.length },
     { key: "warta", label: "Warta Jemaat", count: wartaList.length },
-    { key: "wijk", label: "Wijk & Pelayan", count: wijkList.length },
+    { key: "wijik", label: "Wijik & Pelayan", count: wijikList.length },
     { key: "galeri", label: "Galeri", count: galeriList.length },
     { key: "doa", label: "Permohonan Doa", count: doaList.length },
   ];
@@ -246,7 +274,6 @@ export default function AdminPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {/* Tab Navigasi */}
         <div className="flex flex-wrap gap-2 mb-6">
           {tabs.map((tab) => (
             <button
@@ -281,7 +308,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* 1. TAB JADWAL */}
         {activeTab === "jadwal" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={tambahJadwal} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
@@ -310,7 +336,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* 2. TAB WARTA */}
         {activeTab === "warta" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={tambahWarta} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
@@ -335,32 +360,30 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* 3. TAB WIJK */}
-        {activeTab === "wijk" && (
+        {activeTab === "wijik" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <form onSubmit={tambahWijk} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
-              <h2 className="font-bold text-[#061c33]">Tambah Wijk</h2>
-              <input type="text" required value={namaWijk} onChange={(e) => setNamaWijk(e.target.value)} placeholder="Contoh: Wijk 1" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <form onSubmit={tambahWijik} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
+              <h2 className="font-bold text-[#061c33]">Tambah Wijik</h2>
+              <input type="text" required value={namaWijik} onChange={(e) => setNamaWijik(e.target.value)} placeholder="Contoh: Wijik 1" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               <input type="text" required value={wilayah} onChange={(e) => setWilayah(e.target.value)} placeholder="Wilayah / Alamat" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               <input type="text" required value={sintua} onChange={(e) => setSintua(e.target.value)} placeholder="Nama Sintua / Koordinator" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="text" value={kontakWijk} onChange={(e) => setKontakWijk(e.target.value)} placeholder="No. HP / WhatsApp (Opsional)" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <button type="submit" className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300">Simpan Wijk</button>
+              <input type="text" value={kontakWijik} onChange={(e) => setKontakWijik(e.target.value)} placeholder="No. HP / WhatsApp (Opsional)" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <button type="submit" className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300">Simpan Wijik</button>
             </form>
             <div className="lg:col-span-2 space-y-3">
-              {wijkList.map((item) => (
+              {wijikList.map((item) => (
                 <div key={item.id} className="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center gap-4">
                   <div>
-                    <p className="font-bold text-[#061c33]">{item.nama_wijk} — {item.wilayah}</p>
+                    <p className="font-bold text-[#061c33]">{item.nama_wijik} — {item.wilayah}</p>
                     <p className="text-xs text-slate-500">Sintua: {item.sintua} {item.kontak ? `• ${item.kontak}` : ""}</p>
                   </div>
-                  <button onClick={() => hapusItem("wijk", item.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>
+                  <button onClick={() => hapusItem("wijik", item.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* 4. TAB GALERI */}
         {activeTab === "galeri" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={tambahGaleri} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
@@ -387,7 +410,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* 5. TAB PERMOHONAN DOA */}
         {activeTab === "doa" && (
           <div className="space-y-3">
             {doaList.length === 0 ? (
@@ -399,7 +421,7 @@ export default function AdminPage() {
                 <div key={item.id} className="bg-white p-5 rounded-xl border border-slate-200 flex justify-between items-start gap-4">
                   <div>
                     <p className="font-bold text-[#061c33]">
-                      {item.nama} {item.wijk ? <span className="text-xs font-normal text-amber-700 bg-amber-50 px-2 py-0.5 rounded ml-1">{item.wijk}</span> : ""}
+                      {item.nama} {item.wijik ? <span className="text-xs font-normal text-amber-700 bg-amber-50 px-2 py-0.5 rounded ml-1">{item.wijik}</span> : ""}
                     </p>
                     <p className="text-sm text-slate-600 mt-2 whitespace-pre-line">{item.pokok_doa}</p>
                   </div>
