@@ -1,7 +1,24 @@
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 
-export const revalidate = 60; // Perbarui data otomatis setiap 60 detik
+export const revalidate = 60;
+
+interface Jadwal {
+  id: number;
+  nama_ibadah: string;
+  hari: string;
+  waktu: string;
+  bahasa?: string;
+  keterangan?: string;
+}
+
+interface Warta {
+  id: number;
+  judul: string;
+  tanggal?: string;
+  isi: string;
+  created_at?: string;
+}
 
 export default async function Home() {
   const { data: jadwal } = await supabase
@@ -17,10 +34,9 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans scroll-smooth">
-      {/* Navbar Responsif (Desktop & HP) */}
       <Navbar />
 
-      {/* Hero Section dengan Foto Gedung Gereja */}
+      {/* Hero Section */}
       <section
         className="relative bg-[#041424] text-white overflow-hidden bg-cover bg-center"
         style={{
@@ -72,7 +88,7 @@ export default async function Home() {
 
         {jadwal && jadwal.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {jadwal.map((item: any) => (
+            {(jadwal as Jadwal[]).map((item) => (
               <div
                 key={item.id}
                 className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition"
@@ -83,11 +99,10 @@ export default async function Home() {
                   </span>
                 )}
                 <h3 className="text-lg font-bold text-[#061c33]">
-                  {item.nama_ibadah || item.judul || "Ibadah Minggu"}
+                  {item.nama_ibadah}
                 </h3>
                 <p className="text-sm text-slate-600 mt-2">
-                  {item.hari ? `${item.hari}, ` : ""}
-                  {item.waktu || item.jam || "-"}
+                  {item.hari}, {item.waktu}
                 </p>
                 {item.keterangan && (
                   <p className="text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">
@@ -121,10 +136,10 @@ export default async function Home() {
 
           {warta && warta.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {warta.map((item: any) => (
+              {(warta as Warta[]).map((item) => (
                 <article
                   key={item.id}
-                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between"
+                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col justify-between"
                 >
                   <div>
                     <p className="text-xs text-slate-400 mb-2">
@@ -141,11 +156,19 @@ export default async function Home() {
                           : "")}
                     </p>
                     <h3 className="text-lg font-bold text-[#061c33] leading-snug">
-                      {item.judul || "Warta Jemaat"}
+                      {item.judul}
                     </h3>
                     <p className="text-sm text-slate-600 mt-3 line-clamp-4 leading-relaxed whitespace-pre-line">
-                      {item.isi || item.deskripsi || ""}
+                      {item.isi}
                     </p>
+                  </div>
+                  <div className="mt-5 pt-4 border-t border-slate-100">
+                    <a
+                      href={`/warta/${item.id}`}
+                      className="text-sm font-semibold text-amber-600 hover:text-[#061c33] transition"
+                    >
+                      Baca Selengkapnya &rarr;
+                    </a>
                   </div>
                 </article>
               ))}
@@ -184,7 +207,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
         <p className="text-white font-semibold mb-1">
           HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
