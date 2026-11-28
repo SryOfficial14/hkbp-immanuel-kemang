@@ -20,9 +20,10 @@ export default async function Home() {
       <header className="sticky top-0 z-50 bg-[#061c33]/95 backdrop-blur border-b border-white/10 text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <a href="#" className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-amber-400 text-[#061c33] font-bold flex items-center justify-center text-sm shadow">
-              HKBP
-            </div>
+            <img
+                src="/images/logo-hkbp.png"
+                alt="Logo HKBP"
+                className="w-10 h-10 object-contain"/>
             <div>
               <p className="font-bold text-sm sm:text-base leading-tight">
                 HKBP Immanuel Kemang
@@ -33,17 +34,29 @@ export default async function Home() {
             </div>
           </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
-            <a href="#jadwal" className="hover:text-amber-400 transition">
-              Jadwal Ibadah
-            </a>
-            <a href="#warta" className="hover:text-amber-400 transition">
-              Warta Jemaat
-            </a>
-            <a href="#lokasi" className="hover:text-amber-400 transition">
-              Lokasi
-            </a>
-          </nav>
+                  <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
+          <a href="#jadwal" className="hover:text-amber-400 transition">
+            Jadwal Ibadah
+          </a>
+          <a href="#warta" className="hover:text-amber-400 transition">
+            Warta Jemaat
+          </a>
+          <a href="/wijk" className="hover:text-amber-400 transition">
+            Wijk
+          </a>
+          <a href="/galeri" className="hover:text-amber-400 transition">
+            Galeri
+          </a>
+          <a href="/doa" className="hover:text-amber-400 transition">
+            Permohonan Doa
+          </a>
+          <a
+            href="/admin"
+            className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold hover:bg-amber-300 transition"
+          >
+            Admin
+          </a>
+        </nav>
         </div>
       </header>
 
