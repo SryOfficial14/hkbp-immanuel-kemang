@@ -13,11 +13,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://hkbpimmanuelkemang.web.id"),
   title: "HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci",
   description:
     "Portal resmi HKBP Immanuel Kemang, Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan. Informasi Jadwal Ibadah, Warta Jemaat, Wijik, Galeri, dan Permohonan Doa.",
   icons: {
     icon: "/images/logo-hkbp.png",
+    shortcut: "/images/logo-hkbp.png",
     apple: "/images/logo-hkbp.png",
   },
   openGraph: {
