@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
+import GaleriGrid, { GaleriItem } from "@/components/GaleriGrid";
 
 export const revalidate = 60;
 
@@ -23,40 +24,13 @@ export default async function GaleriPage() {
           </h1>
           <p className="text-slate-300 mt-2 max-w-xl text-sm sm:text-base">
             Momen kebersamaan ibadah, perayaan hari besar, dan pelayanan jemaat
-            HKBP Immanuel Kemang.
+            HKBP Immanuel Kemang. Klik foto untuk memperbesar.
           </p>
         </div>
       </section>
 
       <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
-        {galeri && galeri.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {galeri.map((item: any) => (
-              <div
-                key={item.id}
-                className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition"
-              >
-                <div className="aspect-video bg-slate-200 overflow-hidden">
-                  <img
-                    src={item.url_foto}
-                    alt={item.judul}
-                    className="w-full h-full object-cover hover:scale-105 transition duration-300"
-                  />
-                </div>
-                <div className="p-4">
-                  <p className="text-xs text-slate-400">{item.tanggal || ""}</p>
-                  <h2 className="font-bold text-[#061c33] mt-1">
-                    {item.judul}
-                  </h2>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-white rounded-xl p-10 border border-slate-200 text-center text-slate-500">
-            Belum ada foto kegiatan yang diunggah.
-          </div>
-        )}
+        <GaleriGrid items={(galeri as GaleriItem[]) || []} />
       </main>
 
       <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
