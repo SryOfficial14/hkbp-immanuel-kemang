@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
@@ -48,10 +48,12 @@ export default function AdminPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Login State
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
 
+  // Tab & Data State
   const [activeTab, setActiveTab] = useState<TabType>("jadwal");
   const [jadwalList, setJadwalList] = useState<Jadwal[]>([]);
   const [wartaList, setWartaList] = useState<Warta[]>([]);
@@ -60,24 +62,31 @@ export default function AdminPage() {
   const [doaList, setDoaList] = useState<Doa[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
 
+  // Form Jadwal
   const [namaIbadah, setNamaIbadah] = useState("");
   const [hari, setHari] = useState("Minggu");
   const [waktu, setWaktu] = useState("");
   const [bahasa, setBahasa] = useState("Bahasa Indonesia");
   const [keterangan, setKeterangan] = useState("");
 
+  // Form Warta
   const [judulWarta, setJudulWarta] = useState("");
   const [tanggalWarta, setTanggalWarta] = useState("");
   const [isiWarta, setIsiWarta] = useState("");
 
+  // Form Wijik
   const [namaWijik, setNamaWijik] = useState("");
   const [wilayah, setWilayah] = useState("");
   const [sintua, setSintua] = useState("");
   const [kontakWijik, setKontakWijik] = useState("");
 
+  // Form Galeri (Upload File & URL)
   const [judulGaleri, setJudulGaleri] = useState("");
   const [tanggalGaleri, setTanggalGaleri] = useState("");
   const [urlFoto, setUrlFoto] = useState("");
+  const [fileFoto, setFileFoto] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function fetchAllData() {
     const [jadwal, warta, wijik, galeri, doa] = await Promise.all([
@@ -171,15 +180,53 @@ export default function AdminPage() {
 
   async function tambahGaleri(e: React.FormEvent) {
     e.preventDefault();
+    setUploading(true);
+    setStatusMsg("");
+
+    let finalUrl = urlFoto;
+
+    if (fileFoto) {
+      const fileExt = fileFoto.name.split(".").pop();
+      const fileName = `${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("galeri-foto")
+        .upload(fileName, fileFoto);
+
+      if (uploadError) {
+        setStatusMsg(`Gagal upload foto: ${uploadError.message}`);
+        setUploading(false);
+        return;
+      }
+
+      const { data: publicData } = supabase.storage
+        .from("galeri-foto")
+        .getPublicUrl(fileName);
+
+      finalUrl = publicData.publicUrl;
+    }
+
+    if (!finalUrl) {
+      setStatusMsg("Pilih file foto dari perangkat atau masukkan link URL foto.");
+      setUploading(false);
+      return;
+    }
+
     const { error } = await supabase
       .from("galeri")
-      .insert([{ judul: judulGaleri, tanggal: tanggalGaleri, url_foto: urlFoto }]);
-    if (error) setStatusMsg(`Error: ${error.message}`);
-    else {
+      .insert([{ judul: judulGaleri, tanggal: tanggalGaleri, url_foto: finalUrl }]);
+
+    setUploading(false);
+
+    if (error) {
+      setStatusMsg(`Error: ${error.message}`);
+    } else {
       setJudulGaleri("");
       setTanggalGaleri("");
       setUrlFoto("");
-      setStatusMsg("Foto kegiatan berhasil ditambahkan.");
+      setFileFoto(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setStatusMsg("Foto kegiatan berhasil diunggah dan disimpan.");
       fetchAllData();
     }
   }
@@ -308,42 +355,114 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* TAB 1: JADWAL IBADAH */}
         {activeTab === "jadwal" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={tambahJadwal} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
               <h2 className="font-bold text-[#061c33]">Tambah Jadwal</h2>
-              <input type="text" required value={namaIbadah} onChange={(e) => setNamaIbadah(e.target.value)} placeholder="Nama Ibadah" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <input
+                type="text"
+                required
+                value={namaIbadah}
+                onChange={(e) => setNamaIbadah(e.target.value)}
+                placeholder="Nama Ibadah"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
               <div className="grid grid-cols-2 gap-2">
-                <input type="text" required value={hari} onChange={(e) => setHari(e.target.value)} placeholder="Hari" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-                <input type="text" required value={waktu} onChange={(e) => setWaktu(e.target.value)} placeholder="08.00 WIB" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                <input
+                  type="text"
+                  required
+                  value={hari}
+                  onChange={(e) => setHari(e.target.value)}
+                  placeholder="Hari"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+                <input
+                  type="text"
+                  required
+                  value={waktu}
+                  onChange={(e) => setWaktu(e.target.value)}
+                  placeholder="08.00 WIB"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
               </div>
-              <input type="text" value={bahasa} onChange={(e) => setBahasa(e.target.value)} placeholder="Bahasa" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="text" value={keterangan} onChange={(e) => setKeterangan(e.target.value)} placeholder="Keterangan" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <button type="submit" className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300">Simpan Jadwal</button>
+              <input
+                type="text"
+                value={bahasa}
+                onChange={(e) => setBahasa(e.target.value)}
+                placeholder="Bahasa"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="text"
+                value={keterangan}
+                onChange={(e) => setKeterangan(e.target.value)}
+                placeholder="Keterangan"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
+              >
+                Simpan Jadwal
+              </button>
             </form>
             <div className="lg:col-span-2 space-y-3">
               {jadwalList.map((item) => (
                 <div key={item.id} className="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center gap-4">
                   <div>
                     <p className="font-bold text-[#061c33]">{item.nama_ibadah}</p>
-                    <p className="text-xs text-slate-500">{item.hari}, {item.waktu} • {item.bahasa}</p>
+                    <p className="text-xs text-slate-500">
+                      {item.hari}, {item.waktu} • {item.bahasa}
+                    </p>
                     {item.keterangan && <p className="text-xs text-slate-400 mt-1">{item.keterangan}</p>}
                   </div>
-                  <button onClick={() => hapusItem("jadwal_ibadah", item.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>
+                  <button
+                    onClick={() => hapusItem("jadwal_ibadah", item.id)}
+                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold"
+                  >
+                    Hapus
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         )}
 
+        {/* TAB 2: WARTA JEMAAT */}
         {activeTab === "warta" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={tambahWarta} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
               <h2 className="font-bold text-[#061c33]">Tulis Warta Baru</h2>
-              <input type="text" required value={judulWarta} onChange={(e) => setJudulWarta(e.target.value)} placeholder="Judul Warta" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="date" required value={tanggalWarta} onChange={(e) => setTanggalWarta(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <textarea rows={5} required value={isiWarta} onChange={(e) => setIsiWarta(e.target.value)} placeholder="Isi Warta Jemaat..." className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <button type="submit" className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300">Publikasikan</button>
+              <input
+                type="text"
+                required
+                value={judulWarta}
+                onChange={(e) => setJudulWarta(e.target.value)}
+                placeholder="Judul Warta"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="date"
+                required
+                value={tanggalWarta}
+                onChange={(e) => setTanggalWarta(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <textarea
+                rows={5}
+                required
+                value={isiWarta}
+                onChange={(e) => setIsiWarta(e.target.value)}
+                placeholder="Isi Warta Jemaat..."
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
+              >
+                Publikasikan
+              </button>
             </form>
             <div className="lg:col-span-2 space-y-3">
               {wartaList.map((item) => (
@@ -353,45 +472,129 @@ export default function AdminPage() {
                     <p className="font-bold text-[#061c33]">{item.judul}</p>
                     <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.isi}</p>
                   </div>
-                  <button onClick={() => hapusItem("warta_jemaat", item.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold shrink-0">Hapus</button>
+                  <button
+                    onClick={() => hapusItem("warta_jemaat", item.id)}
+                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold shrink-0"
+                  >
+                    Hapus
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         )}
 
+        {/* TAB 3: WIJIK & PELAYAN */}
         {activeTab === "wijik" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={tambahWijik} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
               <h2 className="font-bold text-[#061c33]">Tambah Wijik</h2>
-              <input type="text" required value={namaWijik} onChange={(e) => setNamaWijik(e.target.value)} placeholder="Contoh: Wijik 1" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="text" required value={wilayah} onChange={(e) => setWilayah(e.target.value)} placeholder="Wilayah / Alamat" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="text" required value={sintua} onChange={(e) => setSintua(e.target.value)} placeholder="Nama Sintua / Koordinator" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="text" value={kontakWijik} onChange={(e) => setKontakWijik(e.target.value)} placeholder="No. HP / WhatsApp (Opsional)" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <button type="submit" className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300">Simpan Wijik</button>
+              <input
+                type="text"
+                required
+                value={namaWijik}
+                onChange={(e) => setNamaWijik(e.target.value)}
+                placeholder="Contoh: Wijik 1"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={wilayah}
+                onChange={(e) => setWilayah(e.target.value)}
+                placeholder="Wilayah / Alamat"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={sintua}
+                onChange={(e) => setSintua(e.target.value)}
+                placeholder="Nama Sintua / Koordinator"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="text"
+                value={kontakWijik}
+                onChange={(e) => setKontakWijik(e.target.value)}
+                placeholder="No. HP / WhatsApp (Opsional)"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
+              >
+                Simpan Wijik
+              </button>
             </form>
             <div className="lg:col-span-2 space-y-3">
               {wijikList.map((item) => (
                 <div key={item.id} className="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center gap-4">
                   <div>
-                    <p className="font-bold text-[#061c33]">{item.nama_wijik} — {item.wilayah}</p>
-                    <p className="text-xs text-slate-500">Sintua: {item.sintua} {item.kontak ? `• ${item.kontak}` : ""}</p>
+                    <p className="font-bold text-[#061c33]">
+                      {item.nama_wijik} — {item.wilayah}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Sintua: {item.sintua} {item.kontak ? `• ${item.kontak}` : ""}
+                    </p>
                   </div>
-                  <button onClick={() => hapusItem("wijik", item.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>
+                  <button
+                    onClick={() => hapusItem("wijik", item.id)}
+                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold"
+                  >
+                    Hapus
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         )}
 
+        {/* TAB 4: GALERI (UPLOAD FILE & URL) */}
         {activeTab === "galeri" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={tambahGaleri} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
               <h2 className="font-bold text-[#061c33]">Tambah Foto Galeri</h2>
-              <input type="text" required value={judulGaleri} onChange={(e) => setJudulGaleri(e.target.value)} placeholder="Judul Kegiatan" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="date" value={tanggalGaleri} onChange={(e) => setTanggalGaleri(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input type="url" required value={urlFoto} onChange={(e) => setUrlFoto(e.target.value)} placeholder="Link URL Foto (https://...)" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <button type="submit" className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300">Simpan Foto</button>
+              <input
+                type="text"
+                required
+                value={judulGaleri}
+                onChange={(e) => setJudulGaleri(e.target.value)}
+                placeholder="Judul Kegiatan"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <input
+                type="date"
+                value={tanggalGaleri}
+                onChange={(e) => setTanggalGaleri(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Pilih Foto dari HP / Komputer
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setFileFoto(e.target.files?.[0] || null)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50"
+                />
+              </div>
+              <input
+                type="url"
+                value={urlFoto}
+                onChange={(e) => setUrlFoto(e.target.value)}
+                placeholder="Atau tempel Link URL Foto (opsional)"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={uploading}
+                className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 disabled:opacity-50"
+              >
+                {uploading ? "Mengunggah Foto..." : "Simpan Foto"}
+              </button>
             </form>
             <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {galeriList.map((item) => (
@@ -402,7 +605,12 @@ export default function AdminPage() {
                       <p className="font-bold text-sm text-[#061c33]">{item.judul}</p>
                       <p className="text-xs text-slate-400">{item.tanggal}</p>
                     </div>
-                    <button onClick={() => hapusItem("galeri", item.id)} className="px-2.5 py-1 rounded bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>
+                    <button
+                      onClick={() => hapusItem("galeri", item.id)}
+                      className="px-2.5 py-1 rounded bg-red-50 text-red-600 text-xs font-semibold"
+                    >
+                      Hapus
+                    </button>
                   </div>
                 </div>
               ))}
@@ -410,6 +618,7 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* TAB 5: PERMOHONAN DOA */}
         {activeTab === "doa" && (
           <div className="space-y-3">
             {doaList.length === 0 ? (
@@ -421,11 +630,23 @@ export default function AdminPage() {
                 <div key={item.id} className="bg-white p-5 rounded-xl border border-slate-200 flex justify-between items-start gap-4">
                   <div>
                     <p className="font-bold text-[#061c33]">
-                      {item.nama} {item.wijik ? <span className="text-xs font-normal text-amber-700 bg-amber-50 px-2 py-0.5 rounded ml-1">{item.wijik}</span> : ""}
+                      {item.nama}{" "}
+                      {item.wijik ? (
+                        <span className="text-xs font-normal text-amber-700 bg-amber-50 px-2 py-0.5 rounded ml-1">
+                          {item.wijik}
+                        </span>
+                      ) : (
+                        ""
+                      )}
                     </p>
                     <p className="text-sm text-slate-600 mt-2 whitespace-pre-line">{item.pokok_doa}</p>
                   </div>
-                  <button onClick={() => hapusItem("permohonan_doa", item.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold shrink-0">Hapus</button>
+                  <button
+                    onClick={() => hapusItem("permohonan_doa", item.id)}
+                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold shrink-0"
+                  >
+                    Hapus
+                  </button>
                 </div>
               ))
             )}
