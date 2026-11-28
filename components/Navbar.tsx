@@ -25,10 +25,13 @@ export default function Navbar() {
         </a>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
+          <a href="/profil" className="hover:text-amber-400 transition">
+            Profil
+          </a>
           <a href="/#jadwal" className="hover:text-amber-400 transition">
             Jadwal Ibadah
           </a>
-          <a href="/#warta" className="hover:text-amber-400 transition">
+          <a href="/warta" className="hover:text-amber-400 transition">
             Warta Jemaat
           </a>
           <a href="/wijik" className="hover:text-amber-400 transition">
@@ -67,10 +70,13 @@ export default function Navbar() {
 
       {menuOpen && (
         <nav className="md:hidden bg-[#041424] border-t border-white/10 px-4 py-4 space-y-2 text-sm font-medium">
+          <a href="/profil" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
+            Profil Gereja
+          </a>
           <a href="/#jadwal" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
             Jadwal Ibadah
           </a>
-          <a href="/#warta" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
+          <a href="/warta" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
             Warta Jemaat
           </a>
           <a href="/wijik" onClick={() => setMenuOpen(false)} className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400">
