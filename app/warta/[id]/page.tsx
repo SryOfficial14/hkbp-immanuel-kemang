@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
+import ShareWarta from "@/components/ShareWarta";
 
 export const revalidate = 60;
 
@@ -32,7 +33,7 @@ export default async function DetailWartaPage({
 
       <main className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
         <a
-          href="/#warta"
+          href="/warta"
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#061c33] hover:text-amber-600 transition mb-6"
         >
           &larr; Kembali ke Daftar Warta
@@ -61,6 +62,8 @@ export default async function DetailWartaPage({
             <div className="mt-6 text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-line">
               {item.isi}
             </div>
+
+            <ShareWarta judul={item.judul} id={item.id} />
           </article>
         ) : (
           <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500">
