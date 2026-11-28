@@ -62,19 +62,22 @@ export default function AdminPage() {
   const [doaList, setDoaList] = useState<Doa[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
 
-  // Form Jadwal
+  // Form Jadwal + Edit State
+  const [editJadwalId, setEditJadwalId] = useState<number | null>(null);
   const [namaIbadah, setNamaIbadah] = useState("");
   const [hari, setHari] = useState("Minggu");
   const [waktu, setWaktu] = useState("");
   const [bahasa, setBahasa] = useState("Bahasa Indonesia");
   const [keterangan, setKeterangan] = useState("");
 
-  // Form Warta
+  // Form Warta + Edit State
+  const [editWartaId, setEditWartaId] = useState<number | null>(null);
   const [judulWarta, setJudulWarta] = useState("");
   const [tanggalWarta, setTanggalWarta] = useState("");
   const [isiWarta, setIsiWarta] = useState("");
 
-  // Form Wijik
+  // Form Wijik + Edit State
+  const [editWijikId, setEditWijikId] = useState<number | null>(null);
   const [namaWijik, setNamaWijik] = useState("");
   const [wilayah, setWilayah] = useState("");
   const [sintua, setSintua] = useState("");
@@ -132,52 +135,150 @@ export default function AdminPage() {
     await supabase.auth.signOut();
   }
 
-  async function tambahJadwal(e: React.FormEvent) {
+  // --- CRUD JADWAL ---
+  function mulaiEditJadwal(item: Jadwal) {
+    setEditJadwalId(item.id);
+    setNamaIbadah(item.nama_ibadah);
+    setHari(item.hari);
+    setWaktu(item.waktu);
+    setBahasa(item.bahasa || "Bahasa Indonesia");
+    setKeterangan(item.keterangan || "");
+    setStatusMsg("");
+  }
+
+  function batalEditJadwal() {
+    setEditJadwalId(null);
+    setNamaIbadah("");
+    setHari("Minggu");
+    setWaktu("");
+    setBahasa("Bahasa Indonesia");
+    setKeterangan("");
+  }
+
+  async function simpanJadwal(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase
-      .from("jadwal_ibadah")
-      .insert([{ nama_ibadah: namaIbadah, hari, waktu, bahasa, keterangan }]);
-    if (error) setStatusMsg(`Error: ${error.message}`);
-    else {
-      setNamaIbadah("");
-      setWaktu("");
-      setKeterangan("");
-      setStatusMsg("Jadwal ibadah berhasil ditambahkan.");
-      fetchAllData();
+    if (editJadwalId !== null) {
+      const { error } = await supabase
+        .from("jadwal_ibadah")
+        .update({ nama_ibadah: namaIbadah, hari, waktu, bahasa, keterangan })
+        .eq("id", editJadwalId);
+
+      if (error) setStatusMsg(`Error: ${error.message}`);
+      else {
+        batalEditJadwal();
+        setStatusMsg("Jadwal ibadah berhasil diperbarui.");
+        fetchAllData();
+      }
+    } else {
+      const { error } = await supabase
+        .from("jadwal_ibadah")
+        .insert([{ nama_ibadah: namaIbadah, hari, waktu, bahasa, keterangan }]);
+
+      if (error) setStatusMsg(`Error: ${error.message}`);
+      else {
+        batalEditJadwal();
+        setStatusMsg("Jadwal ibadah berhasil ditambahkan.");
+        fetchAllData();
+      }
     }
   }
 
-  async function tambahWarta(e: React.FormEvent) {
+  // --- CRUD WARTA ---
+  function mulaiEditWarta(item: Warta) {
+    setEditWartaId(item.id);
+    setJudulWarta(item.judul);
+    setTanggalWarta(item.tanggal || "");
+    setIsiWarta(item.isi);
+    setStatusMsg("");
+  }
+
+  function batalEditWarta() {
+    setEditWartaId(null);
+    setJudulWarta("");
+    setTanggalWarta("");
+    setIsiWarta("");
+  }
+
+  async function simpanWarta(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase
-      .from("warta_jemaat")
-      .insert([{ judul: judulWarta, tanggal: tanggalWarta, isi: isiWarta }]);
-    if (error) setStatusMsg(`Error: ${error.message}`);
-    else {
-      setJudulWarta("");
-      setTanggalWarta("");
-      setIsiWarta("");
-      setStatusMsg("Warta jemaat berhasil dipublikasikan.");
-      fetchAllData();
+    if (editWartaId !== null) {
+      const { error } = await supabase
+        .from("warta_jemaat")
+        .update({ judul: judulWarta, tanggal: tanggalWarta, isi: isiWarta })
+        .eq("id", editWartaId);
+
+      if (error) setStatusMsg(`Error: ${error.message}`);
+      else {
+        batalEditWarta();
+        setStatusMsg("Warta jemaat berhasil diperbarui.");
+        fetchAllData();
+      }
+    } else {
+      const { error } = await supabase
+        .from("warta_jemaat")
+        .insert([{ judul: judulWarta, tanggal: tanggalWarta, isi: isiWarta }]);
+
+      if (error) setStatusMsg(`Error: ${error.message}`);
+      else {
+        batalEditWarta();
+        setStatusMsg("Warta jemaat berhasil dipublikasikan.");
+        fetchAllData();
+      }
     }
   }
 
-  async function tambahWijik(e: React.FormEvent) {
+  // --- CRUD WIJIK ---
+  function mulaiEditWijik(item: Wijik) {
+    setEditWijikId(item.id);
+    setNamaWijik(item.nama_wijik);
+    setWilayah(item.wilayah);
+    setSintua(item.sintua);
+    setKontakWijik(item.kontak || "");
+    setStatusMsg("");
+  }
+
+  function batalEditWijik() {
+    setEditWijikId(null);
+    setNamaWijik("");
+    setWilayah("");
+    setSintua("");
+    setKontakWijik("");
+  }
+
+  async function simpanWijik(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase
-      .from("wijik")
-      .insert([{ nama_wijik: namaWijik, wilayah, sintua, kontak: kontakWijik }]);
-    if (error) setStatusMsg(`Error: ${error.message}`);
-    else {
-      setNamaWijik("");
-      setWilayah("");
-      setSintua("");
-      setKontakWijik("");
-      setStatusMsg("Data Wijik berhasil ditambahkan.");
-      fetchAllData();
+    if (editWijikId !== null) {
+      const { error } = await supabase
+        .from("wijik")
+        .update({
+          nama_wijik: namaWijik,
+          wilayah,
+          sintua,
+          kontak: kontakWijik,
+        })
+        .eq("id", editWijikId);
+
+      if (error) setStatusMsg(`Error: ${error.message}`);
+      else {
+        batalEditWijik();
+        setStatusMsg("Data Wijik berhasil diperbarui.");
+        fetchAllData();
+      }
+    } else {
+      const { error } = await supabase
+        .from("wijik")
+        .insert([{ nama_wijik: namaWijik, wilayah, sintua, kontak: kontakWijik }]);
+
+      if (error) setStatusMsg(`Error: ${error.message}`);
+      else {
+        batalEditWijik();
+        setStatusMsg("Data Wijik berhasil ditambahkan.");
+        fetchAllData();
+      }
     }
   }
 
+  // --- CRUD GALERI ---
   async function tambahGaleri(e: React.FormEvent) {
     e.preventDefault();
     setUploading(true);
@@ -231,6 +332,7 @@ export default function AdminPage() {
     }
   }
 
+  // --- HAPUS UMUM ---
   async function hapusItem(table: string, id: number) {
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (!error) {
@@ -358,8 +460,10 @@ export default function AdminPage() {
         {/* TAB 1: JADWAL IBADAH */}
         {activeTab === "jadwal" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <form onSubmit={tambahJadwal} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
-              <h2 className="font-bold text-[#061c33]">Tambah Jadwal</h2>
+            <form onSubmit={simpanJadwal} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
+              <h2 className="font-bold text-[#061c33]">
+                {editJadwalId !== null ? "Edit Jadwal Ibadah" : "Tambah Jadwal"}
+              </h2>
               <input
                 type="text"
                 required
@@ -400,12 +504,23 @@ export default function AdminPage() {
                 placeholder="Keterangan"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
-              >
-                Simpan Jadwal
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
+                >
+                  {editJadwalId !== null ? "Simpan Perubahan" : "Simpan Jadwal"}
+                </button>
+                {editJadwalId !== null && (
+                  <button
+                    type="button"
+                    onClick={batalEditJadwal}
+                    className="px-4 py-2.5 rounded-lg bg-slate-100 text-slate-600 font-semibold text-sm hover:bg-slate-200"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
             <div className="lg:col-span-2 space-y-3">
               {jadwalList.map((item) => (
@@ -417,12 +532,20 @@ export default function AdminPage() {
                     </p>
                     {item.keterangan && <p className="text-xs text-slate-400 mt-1">{item.keterangan}</p>}
                   </div>
-                  <button
-                    onClick={() => hapusItem("jadwal_ibadah", item.id)}
-                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold"
-                  >
-                    Hapus
-                  </button>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => mulaiEditJadwal(item)}
+                      className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => hapusItem("jadwal_ibadah", item.id)}
+                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100"
+                    >
+                      Hapus
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -432,8 +555,10 @@ export default function AdminPage() {
         {/* TAB 2: WARTA JEMAAT */}
         {activeTab === "warta" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <form onSubmit={tambahWarta} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
-              <h2 className="font-bold text-[#061c33]">Tulis Warta Baru</h2>
+            <form onSubmit={simpanWarta} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
+              <h2 className="font-bold text-[#061c33]">
+                {editWartaId !== null ? "Edit Warta Jemaat" : "Tulis Warta Baru"}
+              </h2>
               <input
                 type="text"
                 required
@@ -457,12 +582,23 @@ export default function AdminPage() {
                 placeholder="Isi Warta Jemaat..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
-              >
-                Publikasikan
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
+                >
+                  {editWartaId !== null ? "Simpan Perubahan" : "Publikasikan"}
+                </button>
+                {editWartaId !== null && (
+                  <button
+                    type="button"
+                    onClick={batalEditWarta}
+                    className="px-4 py-2.5 rounded-lg bg-slate-100 text-slate-600 font-semibold text-sm hover:bg-slate-200"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
             <div className="lg:col-span-2 space-y-3">
               {wartaList.map((item) => (
@@ -472,12 +608,20 @@ export default function AdminPage() {
                     <p className="font-bold text-[#061c33]">{item.judul}</p>
                     <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.isi}</p>
                   </div>
-                  <button
-                    onClick={() => hapusItem("warta_jemaat", item.id)}
-                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold shrink-0"
-                  >
-                    Hapus
-                  </button>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => mulaiEditWarta(item)}
+                      className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => hapusItem("warta_jemaat", item.id)}
+                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100"
+                    >
+                      Hapus
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -487,8 +631,10 @@ export default function AdminPage() {
         {/* TAB 3: WIJIK & PELAYAN */}
         {activeTab === "wijik" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <form onSubmit={tambahWijik} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
-              <h2 className="font-bold text-[#061c33]">Tambah Wijik</h2>
+            <form onSubmit={simpanWijik} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
+              <h2 className="font-bold text-[#061c33]">
+                {editWijikId !== null ? "Edit Data Wijik" : "Tambah Wijik"}
+              </h2>
               <input
                 type="text"
                 required
@@ -520,12 +666,23 @@ export default function AdminPage() {
                 placeholder="No. HP / WhatsApp (Opsional)"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
-              >
-                Simpan Wijik
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
+                >
+                  {editWijikId !== null ? "Simpan Perubahan" : "Simpan Wijik"}
+                </button>
+                {editWijikId !== null && (
+                  <button
+                    type="button"
+                    onClick={batalEditWijik}
+                    className="px-4 py-2.5 rounded-lg bg-slate-100 text-slate-600 font-semibold text-sm hover:bg-slate-200"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
             </form>
             <div className="lg:col-span-2 space-y-3">
               {wijikList.map((item) => (
@@ -538,12 +695,20 @@ export default function AdminPage() {
                       Sintua: {item.sintua} {item.kontak ? `• ${item.kontak}` : ""}
                     </p>
                   </div>
-                  <button
-                    onClick={() => hapusItem("wijik", item.id)}
-                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold"
-                  >
-                    Hapus
-                  </button>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => mulaiEditWijik(item)}
+                      className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => hapusItem("wijik", item.id)}
+                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100"
+                    >
+                      Hapus
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -607,7 +772,7 @@ export default function AdminPage() {
                     </div>
                     <button
                       onClick={() => hapusItem("galeri", item.id)}
-                      className="px-2.5 py-1 rounded bg-red-50 text-red-600 text-xs font-semibold"
+                      className="px-2.5 py-1 rounded bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100"
                     >
                       Hapus
                     </button>
@@ -643,7 +808,7 @@ export default function AdminPage() {
                   </div>
                   <button
                     onClick={() => hapusItem("permohonan_doa", item.id)}
-                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold shrink-0 hover:bg-red-100"
                   >
                     Hapus
                   </button>
