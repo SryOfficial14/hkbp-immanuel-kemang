@@ -1,13 +1,42 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair" });
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
-  title: "HKBP Immanuel Kemang — Resort Agape Pangkalan Kerinci | Distrik XXII Riau",
-  description: "Portal Resmi Jemaat HKBP Immanuel Kemang, Resort Agape Pangkalan Kerinci, Distrik XXII Riau.",
+  title: "HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci",
+  description:
+    "Portal resmi HKBP Immanuel Kemang, Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan. Informasi Jadwal Ibadah, Warta Jemaat, Wijik, Galeri, dan Permohonan Doa.",
+  icons: {
+    icon: "/images/logo-hkbp.png",
+    apple: "/images/logo-hkbp.png",
+  },
+  openGraph: {
+    title: "HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci",
+    description:
+      "Jadwal Ibadah, Warta Jemaat, Daftar Wijik, Galeri Kegiatan, dan Permohonan Doa HKBP Immanuel Kemang.",
+    url: "https://hkbpimmanuelkemang.web.id",
+    siteName: "HKBP Immanuel Kemang",
+    images: [
+      {
+        url: "/images/gereja.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Gedung Gereja HKBP Immanuel Kemang",
+      },
+    ],
+    locale: "id_ID",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -16,8 +45,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${inter.variable} ${playfair.variable} scroll-smooth`}>
-      <body className="font-sans bg-white text-slate-900 antialiased min-h-screen flex flex-col">
+    <html lang="id">
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      >
         {children}
       </body>
     </html>
