@@ -16,7 +16,7 @@ const DEFAULT_LAGU: LaguTema = {
 
 function getLaguSesuaiTema(): LaguTema {
   const now = new Date();
-  const bulan = now.getMonth() + 1; // 1 - 12
+  const bulan = now.getMonth() + 1;
   const tanggal = now.getDate();
 
   // Masa Natal & Tahun Baru (24 Desember - 6 Januari)
@@ -70,14 +70,18 @@ export default function BackgroundMusic() {
 
     audio.volume = 0.35;
     audio.muted = isMuted;
-  }, [isMuted]);
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    // Lanjutkan dari detik terakhir jika pengunjung pindah halaman / refresh
+    const savedTime = sessionStorage.getItem("hkbp_bgm_time");
+    if (savedTime && !isNaN(parseFloat(savedTime))) {
+      audio.currentTime = parseFloat(savedTime);
+    }
 
-    audio.volume = 0.35;
-    audio.muted = isMuted;
+    const saveInterval = setInterval(() => {
+      if (!audio.paused && audio.currentTime > 0) {
+        sessionStorage.setItem("hkbp_bgm_time", String(audio.currentTime));
+      }
+    }, 1000);
 
     const tryPlay = () => {
       if (userPaused) return;
@@ -87,22 +91,25 @@ export default function BackgroundMusic() {
         .catch(() => setIsPlaying(false));
     };
 
+    // Langsung coba putar saat masuk web
     tryPlay();
 
+    // Jika diblokir browser, langsung putar saat ada interaksi pertama apa pun
     const handleFirstInteraction = () => {
       if (!userPaused && audio.paused) {
         tryPlay();
       }
-      window.removeEventListener("click", handleFirstInteraction);
-      window.removeEventListener("touchstart", handleFirstInteraction);
+      window.removeEventListener("pointerdown", handleFirstInteraction);
+      window.removeEventListener("keydown", handleFirstInteraction);
     };
 
-    window.addEventListener("click", handleFirstInteraction);
-    window.addEventListener("touchstart", handleFirstInteraction);
+    window.addEventListener("pointerdown", handleFirstInteraction);
+    window.addEventListener("keydown", handleFirstInteraction);
 
     return () => {
-      window.removeEventListener("click", handleFirstInteraction);
-      window.removeEventListener("touchstart", handleFirstInteraction);
+      clearInterval(saveInterval);
+      window.removeEventListener("pointerdown", handleFirstInteraction);
+      window.removeEventListener("keydown", handleFirstInteraction);
     };
   }, [userPaused, lagu.src, isMuted]);
 
@@ -146,11 +153,15 @@ export default function BackgroundMusic() {
         ref={audioRef}
         src={lagu.src}
         onError={handleAudioError}
+        autoPlay
         loop
         preload="auto"
       />
 
-      <div className="fixed bottom-20 left-5 z-40 flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-[#061c33]/95 text-white border border-amber-400/40 shadow-lg">
+      <div
+        style={{ bottom: "84px", left: "20px" }}
+        className="fixed z-40 flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-[#061c33]/95 text-white border border-amber-400/40 shadow-lg"
+      >
         {/* Tombol Play / Pause */}
         <button
           type="button"
