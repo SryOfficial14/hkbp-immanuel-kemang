@@ -1,11 +1,18 @@
+import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+
+export const metadata: Metadata = {
+  title: "Profil Gereja – HKBP Immanuel Kemang",
+  description:
+    "Identitas, visi, misi pelayanan, dan informasi persembahan HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci.",
+};
 
 export default function ProfilPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
       <Navbar />
 
-      {/* Header */}
       <section className="bg-[#061c33] text-white py-14 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
@@ -22,7 +29,6 @@ export default function ProfilPage() {
       </section>
 
       <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-12 flex-1 space-y-8">
-        {/* Gambaran Umum */}
         <section className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
           <h2 className="text-xl font-bold text-[#061c33] mb-3">
             Identitas &amp; Persekutuan
@@ -36,7 +42,6 @@ export default function ProfilPage() {
           </p>
         </section>
 
-        {/* Visi & Misi */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
             <span className="inline-block px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 text-xs font-bold mb-3">
@@ -47,8 +52,8 @@ export default function ProfilPage() {
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               Mewujudkan jemaat yang bertumbuh dalam iman, kokoh dalam
-              persekutuan (*Koinonia*), teguh dalam kesaksian (*Marturia*), dan
-              nyata dalam pelayanan kasih (*Diakonia*).
+              persekutuan (<em>Koinonia</em>), teguh dalam kesaksian (<em>Marturia</em>),
+              dan nyata dalam pelayanan kasih (<em>Diakonia</em>).
             </p>
           </div>
 
@@ -68,7 +73,6 @@ export default function ProfilPage() {
           </div>
         </section>
 
-        {/* Informasi Persembahan / Pelean */}
         <section className="bg-[#061c33] text-white rounded-2xl p-6 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
             Pelayanan &amp; Persembahan
@@ -98,12 +102,7 @@ export default function ProfilPage() {
         </section>
       </main>
 
-      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
-        <p className="text-white font-semibold mb-1">
-          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
-        </p>
-        <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

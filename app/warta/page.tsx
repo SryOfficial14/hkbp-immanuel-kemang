@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import WartaList, { WartaItem } from "@/components/WartaList";
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "Warta Jemaat – HKBP Immanuel Kemang",
+  description:
+    "Arsip lengkap warta jemaat, pengumuman, dan berita pelayanan HKBP Immanuel Kemang.",
+};
 
 export default async function DaftarWartaPage() {
   const { data: wartaList } = await supabase
@@ -33,12 +41,7 @@ export default async function DaftarWartaPage() {
         <WartaList items={(wartaList as WartaItem[]) || []} />
       </main>
 
-      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
-        <p className="text-white font-semibold mb-1">
-          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
-        </p>
-        <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
-      </footer>
+      <Footer />
     </div>
   );
 }
