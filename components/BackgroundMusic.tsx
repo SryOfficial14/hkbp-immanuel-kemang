@@ -150,7 +150,7 @@ export default function BackgroundMusic() {
         preload="auto"
       />
 
-      <div className="fixed bottom-5 left-5 z-40 flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-[#061c33]/95 text-white border border-amber-400/40 shadow-lg">
+      <div className="fixed bottom-20 left-5 z-40 flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-[#061c33]/95 text-white border border-amber-400/40 shadow-lg">
         {/* Tombol Play / Pause */}
         <button
           type="button"
