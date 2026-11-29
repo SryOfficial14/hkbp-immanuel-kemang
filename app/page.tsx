@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import StatistikJemaat from "@/components/StatistikJemaat";
 
 export const revalidate = 60;
 
@@ -250,6 +251,9 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      {/* Jumlah & Sebaran Jemaat */}
+      <StatistikJemaat />
 
       {/* Lokasi & Peta Gereja */}
       <section id="lokasi" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">

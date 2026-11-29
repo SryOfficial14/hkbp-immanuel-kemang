@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import AdminPelayananTab from "@/components/AdminPelayananTab";
+import AdminStatistikTab from "@/components/AdminStatistikTab";
 
 type TabAktif =
   | "jadwal"
@@ -11,7 +12,8 @@ type TabAktif =
   | "wijik"
   | "galeri"
   | "doa"
-  | "pendaftaran";
+  | "pendaftaran"
+  | "statistik";
 
 interface JadwalItem {
   id: number;
@@ -56,7 +58,7 @@ interface DoaItem {
 
 export default function HalamanAdmin() {
   const tahunBerjalan = new Date().getFullYear();
-  const [tabAktif, setTabAktif] = useState<TabAktif>("galeri");
+  const [tabAktif, setTabAktif] = useState<TabAktif>("statistik");
 
   const [jadwalList, setJadwalList] = useState<JadwalItem[]>([]);
   const [wartaList, setWartaList] = useState<WartaItem[]>([]);
@@ -105,7 +107,7 @@ export default function HalamanAdmin() {
         setJumlahPendaftaran(resDaftar.length);
       }
     } catch {
-      // Abaikan jika tabel belum dibuat
+      /* Abaikan jika tabel belum dibuat */
     }
   }
 
@@ -163,7 +165,8 @@ export default function HalamanAdmin() {
     muatSemuaData();
   }
 
-  const daftarTab: { key: TabAktif; label: string; count: number }[] = [
+  const daftarTab: { key: TabAktif; label: string; count?: number }[] = [
+    { key: "statistik", label: "Jumlah Jemaat" },
     { key: "jadwal", label: "Jadwal Ibadah", count: jadwalList.length },
     { key: "warta", label: "Warta Jemaat", count: wartaList.length },
     { key: "wijik", label: "Wijik & Pelayan", count: wijikList.length },
@@ -174,7 +177,6 @@ export default function HalamanAdmin() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-24">
-      {/* Header Admin */}
       <header className="bg-[#061c33] text-white border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
           <div>
@@ -202,7 +204,6 @@ export default function HalamanAdmin() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
-        {/* Navigasi Tab */}
         <div className="flex flex-wrap gap-2.5">
           {daftarTab.map((tab) => {
             const aktif = tabAktif === tab.key;
@@ -218,24 +219,26 @@ export default function HalamanAdmin() {
                 }`}
               >
                 <span>{tab.label}</span>
-                <span
-                  className={`text-xs px-2 py-0.5 rounded-full font-bold ${
-                    aktif
-                      ? "bg-amber-400 text-[#061c33]"
-                      : "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  {tab.count}
-                </span>
+                {typeof tab.count === "number" && (
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+                      aktif
+                        ? "bg-amber-400 text-[#061c33]"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Konten Tab Pendaftaran Sidi, Nikah & Baptis / Lainnya */}
+        {tabAktif === "statistik" && <AdminStatistikTab />}
+
         {tabAktif === "pendaftaran" && <AdminPelayananTab />}
 
-        {/* Konten Tab Galeri */}
         {tabAktif === "galeri" && (
           <div className="space-y-6">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 max-w-md space-y-4">
@@ -327,7 +330,6 @@ export default function HalamanAdmin() {
           </div>
         )}
 
-        {/* Konten Tab Jadwal Ibadah */}
         {tabAktif === "jadwal" && (
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#061c33]">
@@ -359,7 +361,6 @@ export default function HalamanAdmin() {
           </div>
         )}
 
-        {/* Konten Tab Warta Jemaat */}
         {tabAktif === "warta" && (
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#061c33]">
@@ -388,7 +389,6 @@ export default function HalamanAdmin() {
           </div>
         )}
 
-        {/* Konten Tab Wijik & Pelayan */}
         {tabAktif === "wijik" && (
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#061c33]">
@@ -423,7 +423,6 @@ export default function HalamanAdmin() {
           </div>
         )}
 
-        {/* Konten Tab Permohonan Doa */}
         {tabAktif === "doa" && (
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#061c33]">

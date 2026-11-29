@@ -1,4 +1,3 @@
-// app/doa/page.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,10 +5,25 @@ import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
+const |NOMOR_WA_ULUAN = "6281373673023";
+
 interface WijikOption {
   id: number;
   nama_wijik: string;
   wilayah: string;
+}
+
+function buatPesanWa(nama: string, wijik: string, pokokDoa: string): string {
+  const baris = [
+    "Horas! Permohonan Doa HKBP Immanuel Kemang",
+    "",
+    "Nama / Keluarga: " + nama.trim(),
+    "Asal Wijik: " + (wijik.trim() ? wijik.trim() : "-"),
+    "",
+    "Pokok Doa / Ucapan Syukur:",
+    pokokDoa.trim(),
+  ];
+  return baris.join("\n");
 }
 
 export default function DoaPage() {
@@ -19,23 +33,33 @@ export default function DoaPage() {
   const [wijik, setWijik] = useState("");
   const [pokokDoa, setPokokDoa] = useState("");
   const [wijikOptions, setWijikOptions] = useState<WijikOption[]>([]);
+  const [bukaWaOtomatis, setBukaWaOtomatis] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [linkWaTerakhir, setLinkWaTerakhir] = useState("");
 
   useEffect(() => {
+    let aktif = true;
     async function loadWijik() {
-      const { data } = await supabase
-        .from("wijik")
-        .select("id, nama_wijik, wilayah")
-        .order("id", { ascending: true });
+      try {
+        const { data } = await supabase
+          .from("wijik")
+          .select("id, nama_wijik, wilayah")
+          .order("id", { ascending: true });
 
-      if (data) {
-        setWijikOptions(data as WijikOption[]);
+        if (aktif && data) {
+          setWijikOptions(data as WijikOption[]);
+        }
+      } catch {
+        /* Gunakan input manual jika tabel belum tersedia */
       }
     }
     loadWijik();
+    return () => {
+      aktif = false;
+    };
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -44,26 +68,48 @@ export default function DoaPage() {
     setSuccessMsg("");
     setErrorMsg("");
 
-    const { error } = await supabase.from("permohonan_doa").insert([
-      {
-        nama: nama.trim(),
-        wijik: wijik || null,
-        pokok_doa: pokokDoa.trim(),
-      },
-    ]);
+    if (!nama.trim() || !pokokDoa.trim()) {
+      setErrorMsg("Nama lengkap/keluarga dan pokok doa wajib diisi.");
+      setSubmitting(false);
+      return;
+    }
+
+    const teksWa = buatPesanWa(nama, wijik, pokokDoa);
+    const urlWa =
+      "https://wa.me/" +
+      |NOMOR_WA_ULUAN +
+      "?text=" +
+      encodeURIComponent(teksWa);
+
+    try {
+      const { error } = await supabase.from("permohonan_doa").insert([
+        {
+          nama: nama.trim(),
+          wijik: wijik || null,
+          pokok_doa: pokokDoa.trim(),
+        },
+      ]);
+
+      if (error) {
+        setErrorMsg(`Gagal mengirim permohonan doa: ${error.message}`);
+      } else {
+        setLinkWaTerakhir(urlWa);
+        setNama("");
+        setWijik("");
+        setPokokDoa("");
+        setSuccessMsg(
+          "Terima kasih. Permohonan doa Anda telah diterima dan akan didoakan bersama oleh Pelayan & Jemaat HKBP Immanuel Kemang."
+        );
+
+        if (bukaWaOtomatis && typeof window !== "undefined") {
+          window.open(urlWa, "_blank", "noopener,noreferrer");
+        }
+      }
+    } catch {
+      setErrorMsg("Terjadi kesalahan koneksi saat mengirim permohonan doa.");
+    }
 
     setSubmitting(false);
-
-    if (error) {
-      setErrorMsg(`Gagal mengirim permohonan doa: ${error.message}`);
-    } else {
-      setNama("");
-      setWijik("");
-      setPokokDoa("");
-      setSuccessMsg(
-        "Terima kasih. Permohonan doa Anda telah diterima dan akan didoakan bersama oleh Pelayan & Jemaat HKBP Immanuel Kemang."
-      );
-    }
   }
 
   return (
@@ -80,7 +126,8 @@ export default function DoaPage() {
           </h1>
           <p className="text-slate-300 mt-2 max-w-xl text-sm sm:text-base">
             Sampaikan pokok doa, pergumulan, atau ucapan syukur Anda. Data yang
-            dikirim hanya dapat dibaca oleh Admin/Pelayan Gereja.
+            dikirim tersimpan untuk Pelayan/Admin Gereja dan dapat diteruskan
+            langsung ke WhatsApp.
           </p>
         </div>
       </section>
@@ -88,8 +135,18 @@ export default function DoaPage() {
       <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
           {successMsg && (
-            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm leading-relaxed">
-              {successMsg}
+            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm leading-relaxed space-y-3">
+              <p>{successMsg}</p>
+              {linkWaTerakhir && (
+                <a
+                  href={linkWaTerakhir}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition"
+                >
+                  Kirim ke WhatsApp Sekarang &rarr;
+                </a>
+              )}
             </div>
           )}
 
@@ -169,6 +226,19 @@ export default function DoaPage() {
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#061c33]"
               />
             </div>
+
+            <label className="flex items-center gap-2.5 text-xs font-medium text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bukaWaOtomatis}
+                onChange={(e) => setBukaWaOtomatis(e.target.checked)}
+                className="rounded border-slate-300 text-[#061c33] focus:ring-0"
+              />
+              <span>
+                Buka WhatsApp otomatis setelah mengirim agar langsung diteruskan
+                ke pelayan/sekretariat
+              </span>
+            </label>
 
             <button
               type="submit"
