@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 export const revalidate = 60;
 
@@ -20,17 +21,28 @@ interface Warta {
   created_at?: string;
 }
 
-export default async function Home() {
-  const { data: jadwal } = await supabase
-    .from("jadwal_ibadah")
-    .select("*")
-    .order("id", { ascending: true });
+interface Galeri {
+  id: number;
+  judul: string;
+  tanggal?: string;
+  url_foto: string;
+}
 
-  const { data: warta } = await supabase
-    .from("warta_jemaat")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(6);
+export default async function Home() {
+  const [{ data: jadwal }, { data: warta }, { data: galeri }] =
+    await Promise.all([
+      supabase.from("jadwal_ibadah").select("*").order("id", { ascending: true }),
+      supabase
+        .from("warta_jemaat")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(6),
+      supabase
+        .from("galeri")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(3),
+    ]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans scroll-smooth">
@@ -189,6 +201,54 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Galeri Terbaru */}
+      {galeri && galeri.length > 0 && (
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+                Dokumentasi
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
+                Galeri Kegiatan Terbaru
+              </h2>
+            </div>
+            <a
+              href="/galeri"
+              className="text-sm font-semibold text-[#061c33] hover:text-amber-600 transition"
+            >
+              Lihat Semua Foto &rarr;
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {(galeri as Galeri[]).map((item) => (
+              <a
+                key={item.id}
+                href="/galeri"
+                className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition group"
+              >
+                <div className="aspect-video bg-slate-200 overflow-hidden">
+                  <img
+                    src={item.url_foto}
+                    alt={item.judul}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                </div>
+                <div className="p-4">
+                  {item.tanggal && (
+                    <p className="text-xs text-slate-400">{item.tanggal}</p>
+                  )}
+                  <h3 className="font-bold text-[#061c33] mt-1 group-hover:text-amber-600 transition">
+                    {item.judul}
+                  </h3>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Lokasi & Peta Gereja */}
       <section id="lokasi" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
         <div className="bg-[#061c33] text-white rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-2">
@@ -227,12 +287,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
-        <p className="text-white font-semibold mb-1">
-          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
-        </p>
-        <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

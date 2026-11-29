@@ -1,0 +1,95 @@
+export default function Footer() {
+  const year = new Date().getFullYear();
+
+  return (
+    <footer className="bg-[#041424] text-slate-300 border-t border-white/10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Identitas Gereja */}
+        <div>
+          <div className="flex items-center gap-3 mb-3">
+            <img
+              src="/images/logo-hkbp.png"
+              alt="Logo HKBP"
+              className="w-9 h-9 object-contain"
+            />
+            <div>
+              <p className="font-bold text-white text-sm">
+                HKBP Immanuel Kemang
+              </p>
+              <p className="text-xs text-slate-400">
+                Resort Agape Pangkalan Kerinci
+              </p>
+            </div>
+          </div>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Distrik XXII Riau, Kabupaten Pelalawan, Riau. Bersekutu, bersaksi,
+            dan melayani dalam kasih Kristus.
+          </p>
+        </div>
+
+        {/* Navigasi Cepat */}
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">
+            Menu Utama
+          </p>
+          <ul className="space-y-2 text-sm">
+            <li>
+              <a href="/profil" className="hover:text-amber-400 transition">
+                Profil Gereja
+              </a>
+            </li>
+            <li>
+              <a href="/warta" className="hover:text-amber-400 transition">
+                Warta Jemaat
+              </a>
+            </li>
+            <li>
+              <a href="/wijik" className="hover:text-amber-400 transition">
+                Daftar Wijik &amp; Pelayan
+              </a>
+            </li>
+            <li>
+              <a href="/galeri" className="hover:text-amber-400 transition">
+                Galeri Kegiatan
+              </a>
+            </li>
+            <li>
+              <a href="/doa" className="hover:text-amber-400 transition">
+                Permohonan Doa
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        {/* Akses Cepat */}
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">
+            Layanan Jemaat
+          </p>
+          <p className="text-xs text-slate-400 leading-relaxed mb-4">
+            Butuh informasi jadwal kebaktian atau ingin menyampaikan pokok doa?
+            Gunakan layanan daring jemaat kami.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/doa"
+              className="px-4 py-2 rounded-lg bg-amber-400 text-[#041424] text-xs font-bold hover:bg-amber-300 transition"
+            >
+              Kirim Doa
+            </a>
+            <a
+              href="/admin"
+              className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
+            >
+              Portal Admin
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-white/10 py-5 px-4 text-center text-xs text-slate-400">
+        &copy; {year} HKBP Immanuel Kemang – hkbpimmanuelkemang.web.id
+      </div>
+    </footer>
+  );
+}
