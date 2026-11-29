@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import ScrollToTop from "@/components/ScrollToTop";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,9 +19,7 @@ export const metadata: Metadata = {
   description:
     "Portal resmi HKBP Immanuel Kemang, Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan. Informasi Jadwal Ibadah, Warta Jemaat, Wijik, Galeri, dan Permohonan Doa.",
   icons: {
-    icon: [
-      { url: "/images/favicon-hkbp.png?v=3", type: "image/png" },
-    ],
+    icon: [{ url: "/images/favicon-hkbp.png?v=3", type: "image/png" }],
     shortcut: "/images/favicon-hkbp.png?v=3",
     apple: "/images/favicon-hkbp.png?v=3",
   },
@@ -54,6 +53,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
+        <ScrollToTop />
       </body>
     </html>
   );
