@@ -19,10 +19,10 @@ export const metadata: Metadata = {
     "Portal resmi HKBP Immanuel Kemang, Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan. Informasi Jadwal Ibadah, Warta Jemaat, Wijik, Galeri, dan Permohonan Doa.",
   icons: {
     icon: [
-      { url: "/images/logo-hkbp.png?v=2", type: "image/png" },
+      { url: "/images/favicon-hkbp.png?v=3", type: "image/png" },
     ],
-    shortcut: "/images/logo-hkbp.png?v=2",
-    apple: "/images/logo-hkbp.png?v=2",
+    shortcut: "/images/favicon-hkbp.png?v=3",
+    apple: "/images/favicon-hkbp.png?v=3",
   },
   openGraph: {
     title: "HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci",
