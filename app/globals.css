@@ -21,25 +21,3 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
-
-@media print {
-  header,
-  nav,
-  footer,
-  button,
-  a[aria-label="Hubungi Sekretariat via WhatsApp"],
-  .no-print {
-    display: none !important;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-
-  article {
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-  }
-}
