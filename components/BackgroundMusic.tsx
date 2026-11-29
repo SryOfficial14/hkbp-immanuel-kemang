@@ -160,7 +160,6 @@ export default function BackgroundMusic() {
         style={{ bottom: "84px", left: "20px" }}
         className="fixed z-40 flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-[#061c33]/95 text-white border border-amber-400/40 shadow-lg"
       >
-        {/* Tombol Play / Pause */}
         <button
           type="button"
           onClick={togglePlay}
@@ -174,7 +173,6 @@ export default function BackgroundMusic() {
           {isPlaying ? "❚❚" : "▶"}
         </button>
 
-        {/* Info Lagu */}
         <div className="text-left leading-tight px-1">
           <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
             {isMuted ? "Mode Senyap (Mute)" : lagu.tema}
@@ -184,7 +182,6 @@ export default function BackgroundMusic() {
           </p>
         </div>
 
-        {/* Tombol Mute / Unmute */}
         <button
           type="button"
           onClick={toggleMute}
