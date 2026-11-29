@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import ScrollToTop from "@/components/ScrollToTop";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import "./globals.css";
@@ -43,6 +44,23 @@ export const metadata: Metadata = {
   },
 };
 
+const churchJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Church",
+  name: "HKBP Immanuel Kemang",
+  description:
+    "Huria Kristen Batak Protestan Immanuel Kemang – Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan.",
+  url: "https://hkbpimmanuelkemang.web.id",
+  logo: "https://hkbpimmanuelkemang.web.id/images/logo-hkbp.png",
+  image: "https://hkbpimmanuelkemang.web.id/images/gereja.jpg",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Kemang, Pangkalan Kuras",
+    addressRegion: "Riau",
+    addressCountry: "ID",
+  },
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -53,9 +71,14 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(churchJsonLd) }}
+        />
         {children}
         <WhatsAppFloat />
         <ScrollToTop />
+        <Analytics />
       </body>
     </html>
   );
