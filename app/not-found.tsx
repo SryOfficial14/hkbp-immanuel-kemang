@@ -27,7 +27,7 @@ export default function NotFound() {
         <p className="text-white font-semibold mb-1">
           HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
         </p>
-        <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
+        <p>&copy; 2027 hkbpimmanuelkemang.web.id</p>
       </footer>
     </div>
   );

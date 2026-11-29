@@ -1,3 +1,4 @@
+// app/warta/[id]/page.tsx
 import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
@@ -64,6 +65,7 @@ export default async function DetailWartaPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tahunBerjalan = new Date().getFullYear();
   const { id } = await params;
 
   const { data: warta } = await supabase
@@ -90,7 +92,7 @@ export default async function DetailWartaPage({
           <article className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200 shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                Warta Jemaat &amp; Tingting
+                Warta Jemaat &amp; Tingting &bull; {tahunBerjalan}
               </p>
               {item.file_pdf_url && (
                 <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold">

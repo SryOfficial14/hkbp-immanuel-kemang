@@ -2,6 +2,8 @@ import Link from "next/link";
 import PelayananPendaftaran from "@/components/PelayananPendaftaran";
 
 export default function HalamanPelayanan() {
+  const tahunBerjalan = new Date().getFullYear();
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-800 pb-24">
       <section
@@ -19,13 +21,18 @@ export default function HalamanPelayanan() {
             &larr; Kembali ke Beranda
           </Link>
           <span className="block w-fit px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-3">
-            HKBP Immanuel Kemang &bull; Pelayanan Jemaat
+            HKBP Immanuel Kemang &bull; Pelayanan Jemaat {tahunBerjalan}
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Kalender &amp; <span className="text-amber-400">Pendaftaran Pelayanan</span>
+            Kalender &amp;{" "}
+            <span className="text-amber-400">
+              Pendaftaran Pelayanan {tahunBerjalan}
+            </span>
           </h1>
           <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-            Jadwal pelayanan Sidi, Pemberkatan Nikah, serta Baptis dan pelayanan gerejawi lainnya beserta unggah berkas terpisah sesuai kebutuhan.
+            Jadwal pelayanan Sidi, Pemberkatan Nikah, serta Baptis dan
+            pelayanan gerejawi lainnya beserta unggah berkas terpisah sesuai
+            kebutuhan.
           </p>
         </div>
       </section>

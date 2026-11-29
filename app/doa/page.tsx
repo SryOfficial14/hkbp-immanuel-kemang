@@ -1,3 +1,4 @@
+// app/doa/page.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -12,6 +13,8 @@ interface WijikOption {
 }
 
 export default function DoaPage() {
+  const tahunBerjalan = new Date().getFullYear();
+
   const [nama, setNama] = useState("");
   const [wijik, setWijik] = useState("");
   const [pokokDoa, setPokokDoa] = useState("");
@@ -70,7 +73,7 @@ export default function DoaPage() {
       <section className="bg-[#061c33] text-white py-14 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
-            Pelayanan Doa
+            Pelayanan Doa &bull; {tahunBerjalan}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold mt-1">
             Permohonan Doa

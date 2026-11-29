@@ -1,3 +1,4 @@
+// app/wijik/page.tsx
 import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function WijikPage() {
+  const tahunBerjalan = new Date().getFullYear();
+
   const { data: wijikList } = await supabase
     .from("wijik")
     .select("*")
@@ -25,7 +28,7 @@ export default async function WijikPage() {
       <section className="bg-[#061c33] text-white py-14 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
-            Wilayah Pelayanan
+            Wilayah Pelayanan &bull; {tahunBerjalan}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold mt-1">
             Daftar Wijik &amp; Pelayan

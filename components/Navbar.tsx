@@ -45,6 +45,9 @@ export default function Navbar() {
           <Link href="/doa" className="hover:text-amber-400 transition">
             Doa
           </Link>
+          <Link href="/kalender" className="hover:text-amber-400 transition">
+            Kalender
+          </Link>
           <Link
             href="/pelayanan"
             className="px-3.5 py-1.5 rounded-lg bg-amber-400/15 border border-amber-400/50 text-amber-300 font-semibold hover:bg-amber-400 hover:text-[#061c33] transition"
@@ -122,6 +125,13 @@ export default function Navbar() {
             className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400"
           >
             Permohonan Doa
+          </Link>
+          <Link
+            href="/kalender"
+            onClick={() => setMenuOpen(false)}
+            className="block py-2 px-3 rounded-lg text-slate-200 hover:bg-white/10 hover:text-amber-400"
+          >
+            Kalender Gerejawi
           </Link>
           <Link
             href="/pelayanan"

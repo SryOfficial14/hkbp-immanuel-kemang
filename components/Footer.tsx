@@ -58,6 +58,11 @@ export default function Footer() {
                 Permohonan Doa
               </a>
             </li>
+            <li>
+              <a href="/pelayanan" className="hover:text-amber-400 transition">
+                Pelayanan &amp; Pendaftaran
+              </a>
+            </li>
           </ul>
         </div>
 
@@ -67,13 +72,19 @@ export default function Footer() {
             Layanan Jemaat
           </p>
           <p className="text-xs text-slate-400 leading-relaxed mb-4">
-            Butuh informasi jadwal kebaktian atau ingin menyampaikan pokok doa?
-            Gunakan layanan daring jemaat kami.
+            Butuh informasi jadwal kebaktian, pendaftaran pelayanan, atau ingin
+            menyampaikan pokok doa? Gunakan layanan daring jemaat kami.
           </p>
           <div className="flex flex-wrap gap-2">
             <a
-              href="/doa"
+              href="/pelayanan"
               className="px-4 py-2 rounded-lg bg-amber-400 text-[#041424] text-xs font-bold hover:bg-amber-300 transition"
+            >
+              Pendaftaran
+            </a>
+            <a
+              href="/doa"
+              className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
             >
               Kirim Doa
             </a>
@@ -88,7 +99,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10 py-5 px-4 text-center text-xs text-slate-400">
-        &copy; {year} HKBP Immanuel Kemang – hkbpimmanuelkemang.web.id
+        &copy; {year} HKBP Immanuel Kemang &ndash; hkbpimmanuelkemang.web.id
       </div>
     </footer>
   );

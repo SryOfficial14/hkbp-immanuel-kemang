@@ -1,18 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 
 type JenisLayanan = "sidi" | "nikah" | "lainnya";
 type ModeLainnya = "baptis_anak" | "baptis_dewasa" | "pelayanan_lain";
-
-interface AgendaPelayanan {
-  id: string;
-  tanggal: string;
-  kategori: JenisLayanan;
-  judul: string;
-  lokasi: string;
-  keterangan: string;
-}
 
 interface SyaratBerkas {
   id: string;
@@ -40,37 +33,8 @@ interface DataPendaftaran {
   catatan: string;
   berkas: BerkasTerunggah[];
   dibuatPada: string;
+  tersimpanDb?: boolean;
 }
-
-const AGENDA_PELAYANAN: AgendaPelayanan[] = [
-  {
-    id: "ag-1",
-    tanggal: "2026-12-06",
-    kategori: "sidi",
-    judul: "Pembekalan & Pendataan Peserta Sidi (Katekisasi)",
-    lokasi: "Gedung Utama HKBP Immanuel Kemang",
-    keterangan:
-      "Pendataan peserta sidi, pengecekan akta lahir, surat baptis, KK, pas foto 3×4, dan surat atestasi jika dari gereja lain.",
-  },
-  {
-    id: "ag-2",
-    tanggal: "2026-12-19",
-    kategori: "nikah",
-    judul: "Konsultasi & Pemberkatan Perkawinan Jemaat",
-    lokasi: "Gedung Utama HKBP Immanuel Kemang",
-    keterangan:
-      "Pengumpulan KTP, KK, akta lahir, surat baptis & sidi, sertifikat pra-nikah, berkas sipil (N1/N2/N4), pas foto berdampingan, dan dokumen tambahan.",
-  },
-  {
-    id: "ag-3",
-    tanggal: "2026-12-26",
-    kategori: "lainnya",
-    judul: "Pelayanan Baptis (Anak & Dewasa) serta Administrasi Lainnya",
-    lokasi: "Gedung Utama & Lingkungan Wijik",
-    keterangan:
-      "Pendaftaran Baptis Anak, Baptis Dewasa, atau pelayanan gerejawi lainnya beserta masing-masing berkas terpisah.",
-  },
-];
 
 const SYARAT_SIDI: SyaratBerkas[] = [
   {
@@ -93,7 +57,7 @@ const SYARAT_SIDI: SyaratBerkas[] = [
   },
   {
     id: "sidi-foto",
-    label: "Pas Foto Formal Berwarna (Ukuran 3×4)",
+    label: "Pas Foto Formal Berwarna (Ukuran 3x4)",
     wajib: true,
     petunjuk: "Maks. 2 MB per file.",
   },
@@ -150,7 +114,7 @@ const SYARAT_NIKAH: SyaratBerkas[] = [
   },
   {
     id: "nikah-foto",
-    label: "Pas Foto Berdampingan (3×4 atau 4×6)",
+    label: "Pas Foto Berdampingan (3x4 atau 4x6)",
     wajib: true,
     petunjuk: "Foto berpasangan formal sesuai ketentuan gereja (maks. 2 MB per file).",
   },
@@ -225,7 +189,7 @@ const SYARAT_BAPTIS_ANAK: SyaratBerkas[] = [
   },
   {
     id: "baptis-anak-foto",
-    label: "Pas Foto Anak (Ukuran 3×4)",
+    label: "Pas Foto Anak (Ukuran 3x4)",
     wajib: true,
     petunjuk: "Latar merah/biru sesuai aturan gereja (maks. 2 MB per file).",
   },
@@ -252,7 +216,7 @@ const SYARAT_BAPTIS_DEWASA: SyaratBerkas[] = [
   },
   {
     id: "baptis-dewasa-foto",
-    label: "Pas Foto Berwarna Terbaru (Ukuran 3×4)",
+    label: "Pas Foto Berwarna Terbaru (Ukuran 3x4)",
     wajib: true,
     petunjuk: "Maks. 2 MB per file.",
   },
@@ -260,7 +224,7 @@ const SYARAT_BAPTIS_DEWASA: SyaratBerkas[] = [
     id: "baptis-dewasa-izin-ortu",
     label: "Scan Surat Pernyataan / Persetujuan Orang Tua",
     wajib: false,
-    petunjuk: "Jika calon baptis berusia di bawah 17–21 tahun (maks. 2 MB per file).",
+    petunjuk: "Jika calon baptis berusia di bawah 17-21 tahun (maks. 2 MB per file).",
   },
 ];
 
@@ -279,7 +243,10 @@ const SYARAT_PELAYANAN_LAIN: SyaratBerkas[] = [
   },
 ];
 
-function getSyaratAktif(jenis: JenisLayanan, modeLainnya: ModeLainnya): SyaratBerkas[] {
+function getSyaratAktif(
+  jenis: JenisLayanan,
+  modeLainnya: ModeLainnya
+): SyaratBerkas[] {
   if (jenis === "sidi") return SYARAT_SIDI;
   if (jenis === "nikah") return SYARAT_NIKAH;
   if (modeLainnya === "baptis_anak") return SYARAT_BAPTIS_ANAK;
@@ -295,12 +262,14 @@ const DAFTAR_WIJIK = [
   "Jemaat Luar / Tamu",
 ];
 
-// Ganti nomor WhatsApp Sekretariat HKBP Immanuel Kemang (format internasional tanpa + atau 0 di depan)
+const EMAIL_SEKRETARIAT = "zxsryai@gmail.com";
 const WA_SEKRETARIAT = "6281234567890";
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 export default function PelayananPendaftaran() {
-  const [filterKategori, setFilterKategori] = useState<"semua" | JenisLayanan>("semua");
+  const tahunBerjalan = new Date().getFullYear();
+  const storageKey = "hkbp_pendaftaran_pelayanan_" + tahunBerjalan;
+
   const [jenisForm, setJenisForm] = useState<JenisLayanan>("sidi");
   const [modeLainnya, setModeLainnya] = useState<ModeLainnya>("baptis_anak");
   const [namaUtama, setNamaUtama] = useState("");
@@ -309,13 +278,17 @@ export default function PelayananPendaftaran() {
   const [tanggalTarget, setTanggalTarget] = useState("");
   const [noWa, setNoWa] = useState("");
   const [catatan, setCatatan] = useState("");
-  const [berkasMap, setBerkasMap] = useState<Record<string, BerkasTerunggah[]>>({});
+  const [berkasMap, setBerkasMap] = useState<Record<string, BerkasTerunggah[]>>(
+    {}
+  );
   const [riwayat, setRiwayat] = useState<DataPendaftaran[]>([]);
   const [pesanSukses, setPesanSukses] = useState("");
   const [pesanError, setPesanError] = useState("");
+  const [tersalinId, setTersalinId] = useState("");
+  const [menyimpan, setMenyimpan] = useState(false);
 
   useEffect(() => {
-    const tersimpan = localStorage.getItem("hkbp_pendaftaran_pelayanan_v5");
+    const tersimpan = localStorage.getItem(storageKey);
     if (tersimpan) {
       try {
         setRiwayat(JSON.parse(tersimpan));
@@ -323,21 +296,53 @@ export default function PelayananPendaftaran() {
         setRiwayat([]);
       }
     }
-  }, []);
 
-  const agendaTersaring =
-    filterKategori === "semua"
-      ? AGENDA_PELAYANAN
-      : AGENDA_PELAYANAN.filter((item) => item.kategori === filterKategori);
+    supabase
+      .from("pendaftaran_pelayanan")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data }) => {
+        if (data && Array.isArray(data) && data.length > 0) {
+          const dipetakan: DataPendaftaran[] = data.map((row) => ({
+            id: String(row.id),
+            jenis: row.jenis ? (row.jenis as JenisLayanan) : "sidi",
+            modeLainnya: row.mode_lainnya
+              ? (row.mode_lainnya as ModeLainnya)
+              : undefined,
+            namaUtama: row.nama_utama ? String(row.nama_utama) : "",
+            namaPasanganAtauOrtu: row.nama_pasangan_atau_ortu
+              ? String(row.nama_pasangan_atau_ortu)
+              : "",
+            wijik: row.wijik ? String(row.wijik) : DAFTAR_WIJIK[0],
+            tanggalTarget: row.tanggal_target
+              ? String(row.tanggal_target)
+              : "",
+            noWa: row.no_wa ? String(row.no_wa) : "",
+            catatan: row.catatan ? String(row.catatan) : "",
+            berkas: Array.isArray(row.berkas) ? row.berkas : [],
+            dibuatPada: row.created_at
+              ? new Date(row.created_at).toLocaleString("id-ID")
+              : new Date().toLocaleString("id-ID"),
+            tersimpanDb: true,
+          }));
+          setRiwayat(dipetakan);
+          localStorage.setItem(storageKey, JSON.stringify(dipetakan));
+        }
+      });
+  }, [storageKey]);
 
   const syaratAktif = getSyaratAktif(jenisForm, modeLainnya);
 
   function labelJenis(jenis: JenisLayanan, subMode?: ModeLainnya) {
-    if (jenis === "sidi") return "Pendaftaran Sidi (Katekisasi)";
-    if (jenis === "nikah") return "Pendaftaran Pemberkatan Nikah";
-    if (subMode === "baptis_anak") return "Pendaftaran Baptis Anak";
-    if (subMode === "baptis_dewasa") return "Pendaftaran Baptis Dewasa";
-    return "Pendaftaran Pelayanan Lainnya";
+    if (jenis === "sidi") return "Pendaftaran Sidi (Katekisasi) " + tahunBerjalan;
+    if (jenis === "nikah")
+      return "Pendaftaran Pemberkatan Nikah " + tahunBerjalan;
+    if (subMode === "baptis_anak")
+      return "Pendaftaran Baptis Anak " + tahunBerjalan;
+    if (subMode === "baptis_dewasa")
+      return "Pendaftaran Baptis Dewasa " + tahunBerjalan;
+    return "Pendaftaran Pelayanan Lainnya " + tahunBerjalan;
   }
 
   function pilihSubLayanan(jenis: JenisLayanan, nextMode?: ModeLainnya) {
@@ -352,13 +357,16 @@ export default function PelayananPendaftaran() {
 
   function handleFileChange(syarat: SyaratBerkas, fileList: FileList | null) {
     setPesanError("");
-    if (!fileList || fileList.length === 0) return;
+    if (!fileList) return;
+    if (fileList.length === 0) return;
 
     const filesArr = Array.from(fileList);
     const fileKeberatan = filesArr.find((f) => f.size > MAX_FILE_BYTES);
     if (fileKeberatan) {
       setPesanError(
-        `Ukuran berkas "${fileKeberatan.name}" melebihi batas maksimal 2 MB per file.`
+        'Ukuran berkas "' +
+          fileKeberatan.name +
+          '" melebihi batas maksimal 2 MB per file.'
       );
       return;
     }
@@ -371,7 +379,7 @@ export default function PelayananPendaftaran() {
     }));
 
     setBerkasMap((prev) => {
-      const eksisting = prev[syarat.id] || [];
+      const eksisting = prev[syarat.id] ? prev[syarat.id] : [];
       const gabungan = [...eksisting, ...daftarBaru].filter(
         (item, idx, arr) =>
           arr.findIndex(
@@ -387,7 +395,7 @@ export default function PelayananPendaftaran() {
 
   function hapusFileSatuan(syaratId: string, indexFile: number) {
     setBerkasMap((prev) => {
-      const daftar = prev[syaratId] || [];
+      const daftar = prev[syaratId] ? prev[syaratId] : [];
       const tersisa = daftar.filter((_, idx) => idx !== indexFile);
       const salinan = { ...prev };
       if (tersisa.length === 0) {
@@ -399,50 +407,100 @@ export default function PelayananPendaftaran() {
     });
   }
 
-  function buatLinkWa(data: DataPendaftaran) {
+  function buatTeksRingkasan(data: DataPendaftaran) {
     const daftarBerkasTeks =
       data.berkas.length > 0
         ? data.berkas
-            .map((b) => `  • ${b.label} — ${b.namaFile} (${b.ukuranKb} KB)`)
+            .map(
+              (b) =>
+                "  - " + b.label + " : " + b.namaFile + " (" + b.ukuranKb + " KB)"
+            )
             .join("\n")
-        : "  • Belum ada berkas dipilih";
+        : "  - Belum ada berkas dipilih";
 
-    const teks = [
-      `Halo Sekretariat HKBP Immanuel Kemang, saya ingin menyampaikan *${labelJenis(data.jenis, data.modeLainnya)}*:`,
-      `- Nama / Calon: ${data.namaUtama}`,
+    return [
+      "Halo Sekretariat HKBP Immanuel Kemang, berikut data " +
+        labelJenis(data.jenis, data.modeLainnya) +
+        ":",
+      "- Nama / Calon: " + data.namaUtama,
       data.namaPasanganAtauOrtu
-        ? `- Pasangan / Orang Tua: ${data.namaPasanganAtauOrtu}`
+        ? "- Pasangan / Orang Tua: " + data.namaPasanganAtauOrtu
         : "",
-      `- Wijik / Asal: ${data.wijik}`,
-      data.tanggalTarget ? `- Rencana Tanggal: ${data.tanggalTarget}` : "",
-      `- No. WA: ${data.noWa}`,
-      data.catatan ? `- Catatan: ${data.catatan}` : "",
-      `- Berkas Terdaftar:\n${daftarBerkasTeks}`,
-      `(Catatan: Mohon lampirkan file berkas yang sesuai di chat WhatsApp ini)`,
+      "- Wijik / Asal: " + data.wijik,
+      data.tanggalTarget ? "- Rencana Tanggal: " + data.tanggalTarget : "",
+      "- No. WA: " + data.noWa,
+      data.catatan ? "- Catatan: " + data.catatan : "",
+      "- Berkas Terdaftar:\n" + daftarBerkasTeks,
+      "(Mohon lampirkan file berkas yang sesuai saat mengirim pesan/email)",
     ]
       .filter(Boolean)
       .join("\n");
-
-    return `https://wa.me/${WA_SEKRETARIAT}?text=${encodeURIComponent(teks)}`;
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function buatLinkWa(data: DataPendaftaran) {
+    return (
+      "https://wa.me/" +
+      WA_SEKRETARIAT +
+      "?text=" +
+      encodeURIComponent(buatTeksRingkasan(data))
+    );
+  }
+
+  function buatLinkGmail(data: DataPendaftaran) {
+    const subjek =
+      labelJenis(data.jenis, data.modeLainnya) +
+      " - " +
+      data.namaUtama +
+      " (" +
+      data.wijik +
+      ")";
+    const body = buatTeksRingkasan(data);
+    return (
+      "https://mail.google.com/mail/?view=cm&fs=1&to=" +
+      encodeURIComponent(EMAIL_SEKRETARIAT) +
+      "&su=" +
+      encodeURIComponent(subjek) +
+      "&body=" +
+      encodeURIComponent(body)
+    );
+  }
+
+  async function salinRingkasan(data: DataPendaftaran) {
+    try {
+      await navigator.clipboard.writeText(buatTeksRingkasan(data));
+      setTersalinId(data.id);
+      setTimeout(() => setTersalinId(""), 2500);
+    } catch {
+      setPesanError("Gagal menyalin ringkasan secara otomatis.");
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPesanError("");
     setPesanSukses("");
 
-    if (!namaUtama.trim() || !noWa.trim()) return;
+    if (!namaUtama.trim()) return;
+    if (!noWa.trim()) return;
 
-    const berkasWajibKosong = syaratAktif.find(
-      (s) => s.wajib && (!berkasMap[s.id] || berkasMap[s.id].length === 0)
-    );
+    const berkasWajibKosong = syaratAktif.find((s) => {
+      if (!s.wajib) return false;
+      const files = berkasMap[s.id];
+      return !files ? true : files.length === 0;
+    });
+
     if (berkasWajibKosong) {
       setPesanError(
-        `Silakan unggah berkas wajib untuk ${labelJenis(jenisForm, modeLainnya)}: "${berkasWajibKosong.label}".`
+        "Silakan unggah berkas wajib untuk " +
+          labelJenis(jenisForm, modeLainnya) +
+          ': "' +
+          berkasWajibKosong.label +
+          '".'
       );
       return;
     }
 
+    setMenyimpan(true);
     const semuaBerkas = Object.values(berkasMap).flat();
 
     const entriBaru: DataPendaftaran = {
@@ -457,11 +515,41 @@ export default function PelayananPendaftaran() {
       catatan: catatan.trim(),
       berkas: semuaBerkas,
       dibuatPada: new Date().toLocaleString("id-ID"),
+      tersimpanDb: false,
     };
+
+    try {
+      const { data: inserted, error } = await supabase
+        .from("pendaftaran_pelayanan")
+        .insert({
+          jenis: entriBaru.jenis,
+          mode_lainnya: entriBaru.modeLainnya ? entriBaru.modeLainnya : null,
+          nama_utama: entriBaru.namaUtama,
+          nama_pasangan_atau_ortu: entriBaru.namaPasanganAtauOrtu
+            ? entriBaru.namaPasanganAtauOrtu
+            : null,
+          wijik: entriBaru.wijik,
+          tanggal_target: entriBaru.tanggalTarget
+            ? entriBaru.tanggalTarget
+            : null,
+          no_wa: entriBaru.noWa,
+          catatan: entriBaru.catatan ? entriBaru.catatan : null,
+          berkas: entriBaru.berkas,
+        })
+        .select()
+        .single();
+
+      if (!error && inserted) {
+        entriBaru.id = String(inserted.id);
+        entriBaru.tersimpanDb = true;
+      }
+    } catch {
+      /* Tetap tersimpan lokal jika tabel database belum tersedia */
+    }
 
     const diperbarui = [entriBaru, ...riwayat];
     setRiwayat(diperbarui);
-    localStorage.setItem("hkbp_pendaftaran_pelayanan_v5", JSON.stringify(diperbarui));
+    localStorage.setItem(storageKey, JSON.stringify(diperbarui));
 
     setNamaUtama("");
     setNamaPasanganAtauOrtu("");
@@ -469,97 +557,47 @@ export default function PelayananPendaftaran() {
     setNoWa("");
     setCatatan("");
     setBerkasMap({});
+    setMenyimpan(false);
+
+    const statusDb = entriBaru.tersimpanDb
+      ? " dan masuk ke database Admin"
+      : "";
+
     setPesanSukses(
-      `${labelJenis(entriBaru.jenis, entriBaru.modeLainnya)} atas nama "${entriBaru.namaUtama}" berhasil dicatat (${semuaBerkas.length} file berkas). Klik tombol WhatsApp untuk meneruskannya ke Sekretariat.`
+      labelJenis(entriBaru.jenis, entriBaru.modeLainnya) +
+        ' atas nama "' +
+        entriBaru.namaUtama +
+        '" berhasil dicatat (' +
+        semuaBerkas.length +
+        " file berkas)" +
+        statusDb +
+        ". Anda bisa mengirim ringkasannya ke Gmail atau WA Sekretariat."
     );
   }
 
   return (
     <section
       id="pelayanan-pendaftaran"
-      className="py-12 px-4 sm:px-6 max-w-6xl mx-auto space-y-10"
+      className="py-12 px-4 sm:px-6 max-w-6xl mx-auto space-y-8"
     >
-      {/* Kalender Pelayanan */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Kalender Gerejawi &amp; Pelayanan
+              Layanan Administrasi &amp; Unggah Berkas {tahunBerjalan}
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
-              Jadwal Sidi, Nikah &amp; Pelayanan
+              Formulir Pendaftaran Sidi, Nikah &amp; Baptis / Lainnya{" "}
+              {tahunBerjalan}
             </h2>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {(["semua", "sidi", "nikah", "lainnya"] as const).map((kat) => (
-              <button
-                key={kat}
-                type="button"
-                onClick={() => setFilterKategori(kat)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
-                  filterKategori === kat
-                    ? "bg-amber-400 text-[#061c33] shadow-sm"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
-              >
-                {kat === "semua"
-                  ? "Semua Jadwal"
-                  : kat === "sidi"
-                    ? "Kalender Sidi"
-                    : kat === "nikah"
-                      ? "Kalender Nikah"
-                      : "Baptis & Lainnya"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {agendaTersaring.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-2xl border border-slate-200/80 p-5 bg-slate-50/70 flex flex-col justify-between gap-4 hover:shadow-md transition"
-            >
-              <div className="space-y-2">
-                <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-400/15 text-amber-800 border border-amber-400/30">
-                  {item.tanggal} &bull;{" "}
-                  {item.kategori === "sidi"
-                    ? "Sidi / Katekisasi"
-                    : item.kategori === "nikah"
-                      ? "Pemberkatan Nikah"
-                      : "Baptis & Lainnya"}
-                </span>
-                <h3 className="font-bold text-[#061c33] text-lg leading-snug">
-                  {item.judul}
-                </h3>
-                <p className="text-xs text-slate-500 font-medium">{item.lokasi}</p>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  {item.keterangan}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => pilihSubLayanan(item.kategori)}
-                className="text-left text-xs font-semibold text-[#061c33] hover:text-amber-600 transition"
-              >
-                Pilih form &amp; syarat berkas &rarr;
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Form Pendaftaran & Upload Berkas Terpisah */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-            Layanan Administrasi &amp; Unggah Berkas
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
-            Formulir Pendaftaran Sidi, Nikah &amp; Baptis / Lainnya
-          </h2>
+          <Link
+            href="/kalender"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#061c33] text-amber-300 text-xs font-semibold hover:bg-[#0c2e54] transition shrink-0"
+          >
+            Lihat Kalender Gerejawi &rarr;
+          </Link>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -568,11 +606,12 @@ export default function PelayananPendaftaran() {
               key={jenis}
               type="button"
               onClick={() => pilihSubLayanan(jenis)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold border transition ${
-                jenisForm === jenis
+              className={
+                "px-4 py-2 rounded-lg text-sm font-semibold border transition " +
+                (jenisForm === jenis
                   ? "bg-amber-400 text-[#061c33] border-amber-400 shadow-sm"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-              }`}
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50")
+              }
             >
               {jenis === "sidi"
                 ? "Pendaftaran Sidi"
@@ -596,11 +635,12 @@ export default function PelayananPendaftaran() {
                 key={opt.id}
                 type="button"
                 onClick={() => pilihSubLayanan("lainnya", opt.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                  modeLainnya === opt.id
+                className={
+                  "px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition " +
+                  (modeLainnya === opt.id
                     ? "bg-[#061c33] text-amber-300 border-[#061c33]"
-                    : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
-                }`}
+                    : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200")
+                }
               >
                 {opt.label}
               </button>
@@ -685,7 +725,7 @@ export default function PelayananPendaftaran() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Rencana Tanggal Pelayanan
+              Rencana Tanggal Pelayanan ({tahunBerjalan})
             </label>
             <input
               type="date"
@@ -722,20 +762,23 @@ export default function PelayananPendaftaran() {
             />
           </div>
 
-          {/* Kotak Upload Terpisah per Berkas */}
           <div className="md:col-span-2 pt-3 space-y-3">
             <div>
               <h3 className="text-base font-bold text-[#061c33]">
-                Unggah Berkas Terpisah &mdash; {labelJenis(jenisForm, modeLainnya)}
+                Unggah Berkas Terpisah &mdash;{" "}
+                {labelJenis(jenisForm, modeLainnya)}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Setiap jenis dokumen memiliki kolom upload sendiri agar rapi. Pastikan scan jelas dan maksimal 2 MB per file.
+                Setiap jenis dokumen memiliki kolom upload sendiri agar rapi.
+                Pastikan scan jelas dan maksimal 2 MB per file.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {syaratAktif.map((syarat) => {
-                const daftarFile = berkasMap[syarat.id] || [];
+                const daftarFile = berkasMap[syarat.id]
+                  ? berkasMap[syarat.id]
+                  : [];
                 return (
                   <div
                     key={syarat.id}
@@ -746,17 +789,20 @@ export default function PelayananPendaftaran() {
                         {syarat.label}
                       </label>
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${
-                          syarat.wajib
+                        className={
+                          "text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0 " +
+                          (syarat.wajib
                             ? "bg-amber-400/20 text-amber-900 border border-amber-400/40"
-                            : "bg-slate-200/80 text-slate-600"
-                        }`}
+                            : "bg-slate-200/80 text-slate-600")
+                        }
                       >
                         {syarat.wajib ? "Wajib" : "Opsional / Bersyarat"}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-500">{syarat.petunjuk}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {syarat.petunjuk}
+                    </p>
 
                     <input
                       type="file"
@@ -770,7 +816,7 @@ export default function PelayananPendaftaran() {
                       <ul className="space-y-1 pt-1">
                         {daftarFile.map((fileItem, idx) => (
                           <li
-                            key={`${fileItem.namaFile}-${idx}`}
+                            key={fileItem.namaFile + "-" + idx}
                             className="flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
                           >
                             <span className="text-emerald-700 font-medium truncate">
@@ -796,14 +842,14 @@ export default function PelayananPendaftaran() {
           <div className="md:col-span-2 pt-2">
             <button
               type="submit"
-              className="px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition shadow-sm"
+              disabled={menyimpan}
+              className="px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition shadow-sm disabled:opacity-60"
             >
-              Simpan Pendaftaran &amp; Berkas
+              {menyimpan ? "Menyimpan..." : "Simpan Pendaftaran & Berkas"}
             </button>
           </div>
         </form>
 
-        {/* Daftar Pendaftaran Tercatat */}
         {riwayat.length > 0 && (
           <div className="pt-5 border-t border-slate-200/80 space-y-3">
             <h3 className="text-sm font-bold text-[#061c33]">
@@ -813,41 +859,62 @@ export default function PelayananPendaftaran() {
               {riwayat.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80"
+                  className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80"
                 >
                   <div className="space-y-1 text-sm">
                     <p className="font-bold text-[#061c33]">
-                      [{labelJenis(item.jenis, item.modeLainnya)}] {item.namaUtama}
+                      [{labelJenis(item.jenis, item.modeLainnya)}]{" "}
+                      {item.namaUtama}
                       {item.namaPasanganAtauOrtu
-                        ? ` & ${item.namaPasanganAtauOrtu}`
+                        ? " & " + item.namaPasanganAtauOrtu
                         : ""}
                     </p>
                     <p className="text-xs text-slate-600">
                       {item.wijik}
-                      {item.tanggalTarget ? ` • Rencana: ${item.tanggalTarget}` : ""}{" "}
+                      {item.tanggalTarget
+                        ? " • Rencana: " + item.tanggalTarget
+                        : ""}{" "}
                       • WA: {item.noWa}
                     </p>
                     {item.berkas.length > 0 && (
                       <p className="text-xs text-slate-700">
                         Berkas:{" "}
                         {item.berkas
-                          .map((b) => `${b.label} — ${b.namaFile}`)
+                          .map((b) => b.label + " — " + b.namaFile)
                           .join(", ")}
                       </p>
                     )}
                     <p className="text-[11px] text-slate-400">
                       Dicatat: {item.dibuatPada}
+                      {item.tersimpanDb ? " • Tersimpan di Database Admin" : ""}
                     </p>
                   </div>
 
-                  <a
-                    href={buatLinkWa(item)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#061c33] text-amber-300 text-xs font-semibold hover:bg-[#0c2e54] transition shrink-0"
-                  >
-                    Kirim ke WA Sekretariat
-                  </a>
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <a
+                      href={buatLinkGmail(item)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-[#061c33] text-amber-300 text-xs font-semibold hover:bg-[#0c2e54] transition"
+                    >
+                      Kirim ke Gmail
+                    </a>
+                    <a
+                      href={buatLinkWa(item)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition"
+                    >
+                      Kirim ke WA
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => salinRingkasan(item)}
+                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition"
+                    >
+                      {tersalinId === item.id ? "Tersalin" : "Salin Teks"}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

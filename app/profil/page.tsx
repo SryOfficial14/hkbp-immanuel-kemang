@@ -1,3 +1,4 @@
+// app/profil/page.tsx
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -9,6 +10,8 @@ export const metadata: Metadata = {
 };
 
 export default function ProfilPage() {
+  const tahunBerjalan = new Date().getFullYear();
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
       <Navbar />
@@ -16,7 +19,7 @@ export default function ProfilPage() {
       <section className="bg-[#061c33] text-white py-14 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
-            Tentang Gereja
+            Tentang Gereja &bull; {tahunBerjalan}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold mt-1">
             Profil HKBP Immanuel Kemang

@@ -1,3 +1,4 @@
+// app/warta/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -22,6 +23,8 @@ interface Warta {
 }
 
 export default async function WartaPage() {
+  const tahunBerjalan = new Date().getFullYear();
+
   const { data } = await supabase
     .from("warta_jemaat")
     .select("*")
@@ -36,7 +39,7 @@ export default async function WartaPage() {
       <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
         <div className="mb-8">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-            Informasi Huria
+            Informasi Huria &bull; {tahunBerjalan}
           </p>
           <h1 className="text-3xl font-extrabold text-[#061c33] mt-1">
             Warta Jemaat &amp; Tingting

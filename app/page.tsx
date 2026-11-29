@@ -29,6 +29,8 @@ interface Galeri {
 }
 
 export default async function Home() {
+  const tahunBerjalan = new Date().getFullYear();
+
   const [{ data: jadwal }, { data: warta }, { data: galeri }] =
     await Promise.all([
       supabase.from("jadwal_ibadah").select("*").order("id", { ascending: true }),
@@ -58,7 +60,7 @@ export default async function Home() {
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 relative z-10">
           <span className="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-5">
-            Huria Kristen Batak Protestan
+            Huria Kristen Batak Protestan &bull; {tahunBerjalan}
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-2xl">
             Selamat Datang di <br />
@@ -91,7 +93,7 @@ export default async function Home() {
       <section id="jadwal" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
         <div className="mb-10">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-            Informasi Kebaktian
+            Informasi Kebaktian &bull; {tahunBerjalan}
           </p>
           <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
             Jadwal Ibadah
@@ -140,7 +142,7 @@ export default async function Home() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                Pengumuman &amp; Berita
+                Pengumuman &amp; Berita &bull; {tahunBerjalan}
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
                 Warta Jemaat Terbaru
@@ -207,7 +209,7 @@ export default async function Home() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                Dokumentasi
+                Dokumentasi &bull; {tahunBerjalan}
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
                 Galeri Kegiatan Terbaru
