@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
-const |NOMOR_WA_ULUAN = "6281373673023";
+const NOMOR_WA_ULUAN = "6281373673023";
 
 interface WijikOption {
   id: number;
@@ -77,9 +77,9 @@ export default function DoaPage() {
     const teksWa = buatPesanWa(nama, wijik, pokokDoa);
     const urlWa =
       "https://wa.me/" +
-      |NOMOR_WA_ULUAN +
-      "?text=" +
-      encodeURIComponent(teksWa);
+      NOMOR_WA_ULUAN +
+"?text=" +
+encodeURIComponent(teksWa);
 
     try {
       const { error } = await supabase.from("permohonan_doa").insert([
