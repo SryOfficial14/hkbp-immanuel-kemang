@@ -189,10 +189,10 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Lokasi & Kontak */}
+      {/* Lokasi & Peta Gereja */}
       <section id="lokasi" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-        <div className="bg-[#061c33] text-white rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
-          <div className="max-w-xl">
+        <div className="bg-[#061c33] text-white rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+          <div className="p-8 sm:p-12 flex flex-col justify-center">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
               Kunjungi Kami
             </p>
@@ -203,15 +203,27 @@ export default async function Home() {
               HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci, Distrik
               XXII Riau, Kabupaten Pelalawan, Riau.
             </p>
+            <div className="mt-6">
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=HKBP+Immanuel+Kemang+Pelalawan"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition"
+              >
+                Buka di Google Maps
+              </a>
+            </div>
           </div>
-          <a
-            href="https://www.google.com/maps/search/?api=1&query=HKBP+Immanuel+Kemang+Pelalawan"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition"
-          >
-            Buka di Google Maps
-          </a>
+
+          <div className="min-h-[280px] lg:min-h-full bg-slate-900">
+            <iframe
+              title="Peta Lokasi HKBP Immanuel Kemang"
+              src="https://www.google.com/maps?q=HKBP+Immanuel+Kemang+Pelalawan&output=embed"
+              className="w-full h-full min-h-[280px] border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
         </div>
       </section>
 
