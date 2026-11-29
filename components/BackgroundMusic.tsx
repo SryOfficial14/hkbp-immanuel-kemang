@@ -2,19 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 
-interface LaguTema {
-  tema: string;
+interface LaguItem {
   judul: string;
   src: string;
 }
 
-const DEFAULT_LAGU: LaguTema = {
+interface AlbumTema {
+  tema: string;
+  daftarLagu: LaguItem[];
+}
+
+const ALBUM_DEFAULT: AlbumTema = {
   tema: "Buku Ende",
-  judul: "Ringgas Ma Ho Tondingku",
-  src: "/audio/ringgas-ma-ho-tondingku.mp3",
+  daftarLagu: [
+    {
+      judul: "Ringgas Ma Ho Tondingku",
+      src: "/audio/ringgas-ma-ho-tondingku.mp3",
+    },
+  ],
 };
 
-function getLaguSesuaiTema(): LaguTema {
+function getAlbumSesuaiTema(): AlbumTema {
   const now = new Date();
   const bulan = now.getMonth() + 1;
   const tanggal = now.getDate();
@@ -23,8 +31,9 @@ function getLaguSesuaiTema(): LaguTema {
   if ((bulan === 12 && tanggal >= 24) || (bulan === 1 && tanggal <= 6)) {
     return {
       tema: "Album Natal",
-      judul: "Album Natal HKBP",
-      src: "/audio/natal.mp3",
+      daftarLagu: [
+        { judul: "Album Natal HKBP", src: "/audio/natal.mp3" },
+      ],
     };
   }
 
@@ -32,8 +41,9 @@ function getLaguSesuaiTema(): LaguTema {
   if ((bulan === 11 && tanggal >= 25) || (bulan === 12 && tanggal <= 23)) {
     return {
       tema: "Album Advent",
-      judul: "Album Advent HKBP",
-      src: "/audio/advent.mp3",
+      daftarLagu: [
+        { judul: "Album Advent HKBP", src: "/audio/advent.mp3" },
+      ],
     };
   }
 
@@ -41,21 +51,26 @@ function getLaguSesuaiTema(): LaguTema {
   if ((bulan === 3 && tanggal >= 15) || bulan === 4) {
     return {
       tema: "Album Paskah",
-      judul: "Album Paskah HKBP",
-      src: "/audio/paskah.mp3",
+      daftarLagu: [
+        { judul: "Album Paskah HKBP", src: "/audio/paskah.mp3" },
+      ],
     };
   }
 
-  return DEFAULT_LAGU;
+  return ALBUM_DEFAULT;
 }
 
 export default function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [lagu, setLagu] = useState<LaguTema>(DEFAULT_LAGU);
+  const [album, setAlbum] = useState<AlbumTema>(() => getAlbumSesuaiTema());
+  const [trackIndex, setTrackIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [audioError, setAudioError] = useState(false);
 
-  // Sinkronkan detik lagu dengan waktu real-time agar semua HP sama
+  const laguAktif =
+    album.daftarLagu[trackIndex] || ALBUM_DEFAULT.daftarLagu[0];
+
   function syncToLiveTime(audio: HTMLAudioElement) {
     if (audio.duration && isFinite(audio.duration) && audio.duration > 0) {
       const liveTime = (Date.now() / 1000) % audio.duration;
@@ -66,11 +81,37 @@ export default function BackgroundMusic() {
   }
 
   useEffect(() => {
-    setLagu(getLaguSesuaiTema());
     const savedMute = localStorage.getItem("hkbp_bgm_muted");
     if (savedMute === "true") {
       setIsMuted(true);
     }
+
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === "hkbp_bgm_muted") {
+        setIsMuted(event.newValue === "true");
+      }
+    };
+
+    const temaTimer = setInterval(() => {
+      const terbaru = getAlbumSesuaiTema();
+      setAlbum((prev) => {
+        if (
+          prev.tema !== terbaru.tema ||
+          prev.daftarLagu[0]?.src !== terbaru.daftarLagu[0]?.src
+        ) {
+          setTrackIndex(0);
+          setAudioError(false);
+          return terbaru;
+        }
+        return prev;
+      });
+    }, 60000);
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => {
+      clearInterval(temaTimer);
+      window.removeEventListener("storage", handleStorageChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -125,11 +166,28 @@ export default function BackgroundMusic() {
       window.removeEventListener("pointerdown", handleFirstInteraction);
       window.removeEventListener("keydown", handleFirstInteraction);
     };
-  }, [lagu.src, isMuted]);
+  }, [laguAktif.src, isMuted]);
 
   function handleAudioError() {
-    if (lagu.src !== DEFAULT_LAGU.src) {
-      setLagu(DEFAULT_LAGU);
+    if (album.tema !== ALBUM_DEFAULT.tema) {
+      setAlbum(ALBUM_DEFAULT);
+      setTrackIndex(0);
+      setAudioError(false);
+    } else {
+      setAudioError(true);
+      setIsPlaying(false);
+    }
+  }
+
+  function handleEnded() {
+    if (album.daftarLagu.length > 1) {
+      setTrackIndex((prev) => (prev + 1) % album.daftarLagu.length);
+    } else if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
     }
   }
 
@@ -142,7 +200,7 @@ export default function BackgroundMusic() {
     if (audio) {
       audio.muted = nextMute;
       syncToLiveTime(audio);
-      if (!nextMute && audio.paused) {
+      if (!nextMute && audio.paused && !audioError) {
         audio
           .play()
           .then(() => setIsPlaying(true))
@@ -155,10 +213,10 @@ export default function BackgroundMusic() {
     <>
       <audio
         ref={audioRef}
-        src={lagu.src}
+        src={laguAktif.src}
         onError={handleAudioError}
+        onEnded={handleEnded}
         autoPlay
-        loop
         preload="auto"
       />
 
@@ -183,10 +241,14 @@ export default function BackgroundMusic() {
 
         <div className="text-left leading-tight pr-1">
           <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
-            {isMuted ? "Mode Senyap (Mute)" : `Live • ${lagu.tema}`}
+            {isMuted
+              ? "Mode Senyap (Mute)"
+              : audioError
+                ? "Audio Tidak Tersedia"
+                : `Live • ${album.tema}`}
           </p>
-          <p className="text-xs font-medium text-white max-w-[140px] truncate">
-            {lagu.judul}
+          <p className="text-xs font-medium text-white max-w-[150px] truncate">
+            {laguAktif.judul}
           </p>
         </div>
       </button>
