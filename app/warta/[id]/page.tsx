@@ -11,6 +11,7 @@ interface Warta {
   judul: string;
   tanggal?: string;
   isi: string;
+  file_pdf_url?: string | null;
   created_at?: string;
 }
 
@@ -77,7 +78,7 @@ export default async function DetailWartaPage({
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
       <Navbar />
 
-      <main className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
+      <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
         <a
           href="/warta"
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#061c33] hover:text-amber-600 transition mb-6"
@@ -87,14 +88,22 @@ export default async function DetailWartaPage({
 
         {item ? (
           <article className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Warta Jemaat
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+                Warta Jemaat &amp; Tingting
+              </p>
+              {item.file_pdf_url && (
+                <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold">
+                  Dokumen PDF
+                </span>
+              )}
+            </div>
+
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#061c33] mt-2 leading-snug">
               {item.judul}
             </h1>
             <p className="text-xs text-slate-400 mt-2 pb-6 border-b border-slate-100">
-              Dipublikasikan:{" "}
+              Tanggal:{" "}
               {item.tanggal ||
                 (item.created_at
                   ? new Date(item.created_at).toLocaleDateString("id-ID", {
@@ -105,9 +114,54 @@ export default async function DetailWartaPage({
                   : "-")}
             </p>
 
-            <div className="mt-6 text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-line">
-              {item.isi}
-            </div>
+            {item.isi && (
+              <div className="mt-6 text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-line">
+                {item.isi}
+              </div>
+            )}
+
+            {item.file_pdf_url && (
+              <div className="mt-8 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div>
+                    <p className="text-sm font-bold text-[#061c33]">
+                      Dokumen Lengkap Warta Jemaat (PDF)
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Berisi Acara Minggu, Parhobas, Ulang Tahun, Pelean, dan
+                      Tingting lengkap.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={item.file_pdf_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 rounded-lg bg-[#061c33] text-white text-xs sm:text-sm font-semibold hover:bg-[#0d355e] transition"
+                    >
+                      Buka Layar Penuh
+                    </a>
+                    <a
+                      href={item.file_pdf_url}
+                      download
+                      className="px-4 py-2 rounded-lg bg-amber-400 text-[#061c33] text-xs sm:text-sm font-bold hover:bg-amber-300 transition"
+                    >
+                      Download PDF
+                    </a>
+                  </div>
+                </div>
+
+                <div className="w-full h-[75vh] min-h-[520px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                  <iframe
+                    src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(
+                      item.file_pdf_url
+                    )}`}
+                    title={item.judul}
+                    className="w-full h-full border-0"
+                  />
+                </div>
+              </div>
+            )}
 
             <ShareWarta judul={item.judul} id={item.id} />
           </article>

@@ -20,6 +20,7 @@ interface Warta {
   judul: string;
   tanggal?: string;
   isi: string;
+  file_pdf_url?: string | null;
 }
 
 interface Wijik {
@@ -70,11 +71,15 @@ export default function AdminPage() {
   const [bahasa, setBahasa] = useState("Bahasa Indonesia");
   const [keterangan, setKeterangan] = useState("");
 
-  // Form Warta + Edit State
+  // Form Warta + Edit + PDF State
   const [editWartaId, setEditWartaId] = useState<number | null>(null);
   const [judulWarta, setJudulWarta] = useState("");
   const [tanggalWarta, setTanggalWarta] = useState("");
   const [isiWarta, setIsiWarta] = useState("");
+  const [filePdfWarta, setFilePdfWarta] = useState<File | null>(null);
+  const [existingPdfUrl, setExistingPdfUrl] = useState<string | null>(null);
+  const [uploadingWarta, setUploadingWarta] = useState(false);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
 
   // Form Wijik + Edit State
   const [editWijikId, setEditWijikId] = useState<number | null>(null);
@@ -183,12 +188,15 @@ export default function AdminPage() {
     }
   }
 
-  // --- CRUD WARTA ---
+  // --- CRUD WARTA (TERMASUK UPLOAD PDF) ---
   function mulaiEditWarta(item: Warta) {
     setEditWartaId(item.id);
     setJudulWarta(item.judul);
     setTanggalWarta(item.tanggal || "");
     setIsiWarta(item.isi);
+    setExistingPdfUrl(item.file_pdf_url || null);
+    setFilePdfWarta(null);
+    if (pdfInputRef.current) pdfInputRef.current.value = "";
     setStatusMsg("");
   }
 
@@ -197,16 +205,72 @@ export default function AdminPage() {
     setJudulWarta("");
     setTanggalWarta("");
     setIsiWarta("");
+    setFilePdfWarta(null);
+    setExistingPdfUrl(null);
+    if (pdfInputRef.current) pdfInputRef.current.value = "";
   }
 
   async function simpanWarta(e: React.FormEvent) {
     e.preventDefault();
+    setUploadingWarta(true);
+    setStatusMsg("");
+
+    let finalPdfUrl: string | null = existingPdfUrl;
+
+    if (filePdfWarta) {
+      if (filePdfWarta.type !== "application/pdf") {
+        setStatusMsg("Error: File Warta yang diunggah harus berformat PDF (.pdf).");
+        setUploadingWarta(false);
+        return;
+      }
+
+      const safeName = filePdfWarta.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+      const filePath = `${Date.now()}-${safeName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("warta-pdf")
+        .upload(filePath, filePdfWarta, {
+          contentType: "application/pdf",
+          upsert: false,
+        });
+
+      if (uploadError) {
+        setStatusMsg(`Gagal upload PDF: ${uploadError.message}`);
+        setUploadingWarta(false);
+        return;
+      }
+
+      const { data: urlData } = supabase.storage
+        .from("warta-pdf")
+        .getPublicUrl(filePath);
+
+      finalPdfUrl = urlData.publicUrl;
+    }
+
+    const isiFinal =
+      isiWarta.trim() ||
+      (finalPdfUrl
+        ? "Silakan baca atau unduh dokumen Warta Jemaat & Tingting lengkap pada tampilan PDF di bawah ini."
+        : "");
+
+    if (!isiFinal && !finalPdfUrl) {
+      setStatusMsg("Error: Isi ringkasan warta atau unggah file PDF terlebih dahulu.");
+      setUploadingWarta(false);
+      return;
+    }
+
     if (editWartaId !== null) {
       const { error } = await supabase
         .from("warta_jemaat")
-        .update({ judul: judulWarta, tanggal: tanggalWarta, isi: isiWarta })
+        .update({
+          judul: judulWarta,
+          tanggal: tanggalWarta,
+          isi: isiFinal,
+          file_pdf_url: finalPdfUrl,
+        })
         .eq("id", editWartaId);
 
+      setUploadingWarta(false);
       if (error) setStatusMsg(`Error: ${error.message}`);
       else {
         batalEditWarta();
@@ -214,10 +278,16 @@ export default function AdminPage() {
         fetchAllData();
       }
     } else {
-      const { error } = await supabase
-        .from("warta_jemaat")
-        .insert([{ judul: judulWarta, tanggal: tanggalWarta, isi: isiWarta }]);
+      const { error } = await supabase.from("warta_jemaat").insert([
+        {
+          judul: judulWarta,
+          tanggal: tanggalWarta,
+          isi: isiFinal,
+          file_pdf_url: finalPdfUrl,
+        },
+      ]);
 
+      setUploadingWarta(false);
       if (error) setStatusMsg(`Error: ${error.message}`);
       else {
         batalEditWarta();
@@ -452,7 +522,13 @@ export default function AdminPage() {
         </div>
 
         {statusMsg && (
-          <div className="mb-6 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <div
+            className={`mb-6 p-3.5 rounded-lg text-sm border ${
+              statusMsg.startsWith("Error") || statusMsg.startsWith("Gagal")
+                ? "bg-red-50 border-red-200 text-red-800"
+                : "bg-emerald-50 border-emerald-200 text-emerald-800"
+            }`}
+          >
             {statusMsg}
           </div>
         )}
@@ -552,19 +628,19 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB 2: WARTA JEMAAT */}
+        {/* TAB 2: WARTA JEMAAT (TEXT & PDF) */}
         {activeTab === "warta" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={simpanWarta} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3 h-fit">
               <h2 className="font-bold text-[#061c33]">
-                {editWartaId !== null ? "Edit Warta Jemaat" : "Tulis Warta Baru"}
+                {editWartaId !== null ? "Edit Warta Jemaat" : "Tambah / Upload Warta"}
               </h2>
               <input
                 type="text"
                 required
                 value={judulWarta}
                 onChange={(e) => setJudulWarta(e.target.value)}
-                placeholder="Judul Warta"
+                placeholder="Judul Warta (cth: Minggu XXV Dung Trinitatis)"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
               <input
@@ -574,20 +650,41 @@ export default function AdminPage() {
                 onChange={(e) => setTanggalWarta(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Upload File PDF Warta (.pdf)
+                </label>
+                <input
+                  ref={pdfInputRef}
+                  type="file"
+                  accept="application/pdf"
+                  onChange={(e) => setFilePdfWarta(e.target.files?.[0] || null)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-slate-50"
+                />
+                {existingPdfUrl && !filePdfWarta && (
+                  <p className="text-[11px] text-emerald-700 mt-1">
+                    PDF saat ini sudah terlampir. Pilih file baru jika ingin menggantinya.
+                  </p>
+                )}
+              </div>
               <textarea
-                rows={5}
-                required
+                rows={4}
                 value={isiWarta}
                 onChange={(e) => setIsiWarta(e.target.value)}
-                placeholder="Isi Warta Jemaat..."
+                placeholder="Ringkasan / Catatan Warta (opsional jika mengunggah PDF)..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300"
+                  disabled={uploadingWarta}
+                  className="flex-1 py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 disabled:opacity-50"
                 >
-                  {editWartaId !== null ? "Simpan Perubahan" : "Publikasikan"}
+                  {uploadingWarta
+                    ? "Mengunggah..."
+                    : editWartaId !== null
+                    ? "Simpan Perubahan"
+                    : "Publikasikan"}
                 </button>
                 {editWartaId !== null && (
                   <button
@@ -604,8 +701,20 @@ export default function AdminPage() {
               {wartaList.map((item) => (
                 <div key={item.id} className="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-start gap-4">
                   <div>
-                    <p className="text-xs text-slate-400">{item.tanggal}</p>
-                    <p className="font-bold text-[#061c33]">{item.judul}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs text-slate-400">{item.tanggal}</p>
+                      {item.file_pdf_url && (
+                        <a
+                          href={item.file_pdf_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold hover:bg-red-100"
+                        >
+                          PDF
+                        </a>
+                      )}
+                    </div>
+                    <p className="font-bold text-[#061c33] mt-0.5">{item.judul}</p>
                     <p className="text-xs text-slate-600 mt-1 line-clamp-2">{item.isi}</p>
                   </div>
                   <div className="flex gap-2 shrink-0">
