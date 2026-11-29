@@ -3,23 +3,32 @@ import PelayananPendaftaran from "@/components/PelayananPendaftaran";
 
 export default function HalamanPelayanan() {
   return (
-    <main className="min-h-screen bg-slate-50 pb-24">
-      <div className="bg-[#061c33] text-white py-12 px-4">
-        <div className="max-w-6xl mx-auto space-y-3">
+    <main className="min-h-screen bg-slate-50 text-slate-800 pb-24">
+      <section
+        className="relative bg-[#041424] text-white overflow-hidden bg-cover bg-center border-b border-white/10"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(4,20,36,0.94), rgba(6,28,51,0.82)), url('/images/gereja.jpg')",
+        }}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16 relative z-10">
           <Link
             href="/"
-            className="inline-flex items-center text-xs font-semibold text-amber-300 hover:text-amber-200 transition"
+            className="inline-flex items-center text-xs font-semibold text-amber-300 hover:text-amber-200 transition mb-4"
           >
-            ← Kembali ke Beranda HKBP Immanuel Kemang
+            &larr; Kembali ke Beranda
           </Link>
-          <h1 className="text-3xl md:text-4xl font-bold">
-            Kalender Gerejawi & Pendaftaran Pelayanan
+          <span className="block w-fit px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-3">
+            HKBP Immanuel Kemang &bull; Pelayanan Jemaat
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Kalender &amp; <span className="text-amber-400">Pendaftaran Pelayanan</span>
           </h1>
-          <p className="text-sm md:text-base text-slate-300 max-w-2xl">
-            Informasi jadwal Sidi, Pemberkatan Nikah, serta pelayanan jemaat lainnya beserta formulir pendaftaran yang dapat diteruskan ke Sekretariat HKBP Immanuel Kemang.
+          <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+            Jadwal pelayanan Sidi, Pemberkatan Nikah, serta Baptis dan pelayanan gerejawi lainnya beserta unggah berkas terpisah sesuai kebutuhan.
           </p>
         </div>
-      </div>
+      </section>
 
       <PelayananPendaftaran />
     </main>
