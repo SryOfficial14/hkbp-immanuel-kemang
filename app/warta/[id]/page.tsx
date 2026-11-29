@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import ShareWarta from "@/components/ShareWarta";
 
 export const revalidate = 60;
@@ -10,6 +12,50 @@ interface Warta {
   tanggal?: string;
   isi: string;
   created_at?: string;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+
+  const { data: warta } = await supabase
+    .from("warta_jemaat")
+    .select("judul, isi")
+    .eq("id", id)
+    .single();
+
+  if (!warta) {
+    return {
+      title: "Warta Tidak Ditemukan – HKBP Immanuel Kemang",
+    };
+  }
+
+  const ringkasan =
+    warta.isi.length > 150 ? `${warta.isi.slice(0, 150).trim()}...` : warta.isi;
+
+  return {
+    title: `${warta.judul} – HKBP Immanuel Kemang`,
+    description: ringkasan,
+    openGraph: {
+      title: warta.judul,
+      description: ringkasan,
+      url: `https://hkbpimmanuelkemang.web.id/warta/${id}`,
+      siteName: "HKBP Immanuel Kemang",
+      images: [
+        {
+          url: "/images/gereja.jpg",
+          width: 1200,
+          height: 630,
+          alt: warta.judul,
+        },
+      ],
+      locale: "id_ID",
+      type: "article",
+    },
+  };
 }
 
 export default async function DetailWartaPage({
@@ -72,12 +118,7 @@ export default async function DetailWartaPage({
         )}
       </main>
 
-      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
-        <p className="text-white font-semibold mb-1">
-          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
-        </p>
-        <p>&copy; 2026 hkbpimmanuelkemang.web.id</p>
-      </footer>
+      <Footer />
     </div>
   );
 }
