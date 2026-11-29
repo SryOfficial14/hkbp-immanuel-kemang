@@ -5,6 +5,13 @@
   --foreground: #1e293b;
 }
 
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 html {
   scroll-behavior: smooth;
   color-scheme: light;
@@ -13,7 +20,6 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 @media print {
