@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import ScrollToTop from "@/components/ScrollToTop";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
+import BackgroundMusic from "@/components/BackgroundMusic";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -76,6 +77,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(churchJsonLd) }}
         />
         {children}
+        <BackgroundMusic />
         <WhatsAppFloat />
         <ScrollToTop />
         <Analytics />
