@@ -351,7 +351,7 @@ export default function AdminPage() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-[#061c33] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#061c33] flex items-center justify-center p-4 text-slate-800">
         <div className="bg-white w-full max-w-md rounded-2xl p-8 shadow-xl">
           <div className="text-center mb-6">
             <h1 className="text-xl font-bold text-[#061c33]">Login Admin Gereja</h1>
@@ -364,7 +364,7 @@ export default function AdminPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email Admin"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#061c33]"
             />
             <input
               type="password"
@@ -372,7 +372,7 @@ export default function AdminPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#061c33]"
             />
             {authError && <p className="text-sm text-red-600">{authError}</p>}
             <button
