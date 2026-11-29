@@ -71,7 +71,7 @@ export default function BackgroundMusic() {
     audio.volume = 0.35;
     audio.muted = isMuted;
 
-    // Lanjutkan dari detik terakhir jika pengunjung pindah halaman / refresh
+    // Lanjutkan dari detik terakhir saat pindah halaman / refresh
     const savedTime = sessionStorage.getItem("hkbp_bgm_time");
     if (savedTime && !isNaN(parseFloat(savedTime))) {
       audio.currentTime = parseFloat(savedTime);
@@ -91,10 +91,8 @@ export default function BackgroundMusic() {
         .catch(() => setIsPlaying(false));
     };
 
-    // Langsung coba putar saat masuk web
     tryPlay();
 
-    // Jika diblokir browser, langsung putar saat ada interaksi pertama apa pun
     const handleFirstInteraction = () => {
       if (!userPaused && audio.paused) {
         tryPlay();
