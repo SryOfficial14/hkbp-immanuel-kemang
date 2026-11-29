@@ -53,10 +53,15 @@ export default function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [lagu, setLagu] = useState<LaguTema>(DEFAULT_LAGU);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
 
   useEffect(() => {
     setLagu(getLaguSesuaiTema());
+    const savedMute = localStorage.getItem("hkbp_bgm_muted");
+    if (savedMute === "true") {
+      setIsMuted(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -64,6 +69,15 @@ export default function BackgroundMusic() {
     if (!audio) return;
 
     audio.volume = 0.35;
+    audio.muted = isMuted;
+  }, [isMuted]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    audio.volume = 0.35;
+    audio.muted = isMuted;
 
     const tryPlay = () => {
       if (userPaused) return;
@@ -90,10 +104,9 @@ export default function BackgroundMusic() {
       window.removeEventListener("click", handleFirstInteraction);
       window.removeEventListener("touchstart", handleFirstInteraction);
     };
-  }, [userPaused, lagu.src]);
+  }, [userPaused, lagu.src, isMuted]);
 
   function handleAudioError() {
-    // Jika file musiman belum diunggah, otomatis kembali ke Ringgas Ma Ho Tondingku
     if (lagu.src !== DEFAULT_LAGU.src) {
       setLagu(DEFAULT_LAGU);
     }
@@ -116,6 +129,17 @@ export default function BackgroundMusic() {
     }
   }
 
+  function toggleMute() {
+    const nextMute = !isMuted;
+    setIsMuted(nextMute);
+    localStorage.setItem("hkbp_bgm_muted", String(nextMute));
+
+    const audio = audioRef.current;
+    if (audio) {
+      audio.muted = nextMute;
+    }
+  }
+
   return (
     <>
       <audio
@@ -126,30 +150,46 @@ export default function BackgroundMusic() {
         preload="auto"
       />
 
-      <button
-        type="button"
-        onClick={togglePlay}
-        aria-label={isPlaying ? "Matikan musik latar" : "Putar musik latar"}
-        className="fixed bottom-5 left-5 z-40 flex items-center gap-2.5 px-3.5 py-2.5 rounded-full bg-[#061c33]/95 text-white border border-amber-400/40 shadow-lg hover:bg-[#0d355e] transition"
-      >
-        <span
-          className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
-            isPlaying
+      <div className="fixed bottom-5 left-5 z-40 flex items-center gap-1.5 px-2.5 py-2 rounded-full bg-[#061c33]/95 text-white border border-amber-400/40 shadow-lg">
+        {/* Tombol Play / Pause */}
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label={isPlaying ? "Jeda musik latar" : "Putar musik latar"}
+          className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold transition ${
+            isPlaying && !isMuted
               ? "bg-amber-400 text-[#061c33] animate-pulse"
-              : "bg-white/15 text-amber-300"
+              : "bg-white/15 text-amber-300 hover:bg-white/25"
           }`}
         >
           {isPlaying ? "❚❚" : "▶"}
-        </span>
-        <div className="text-left leading-tight pr-1">
+        </button>
+
+        {/* Info Lagu */}
+        <div className="text-left leading-tight px-1">
           <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
-            {isPlaying ? lagu.tema : `Putar • ${lagu.tema}`}
+            {isMuted ? "Mode Senyap (Mute)" : lagu.tema}
           </p>
-          <p className="text-xs font-medium text-white max-w-[160px] truncate">
+          <p className="text-xs font-medium text-white max-w-[140px] truncate">
             {lagu.judul}
           </p>
         </div>
-      </button>
+
+        {/* Tombol Mute / Unmute */}
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={isMuted ? "Aktifkan suara" : "Matikan suara (Mute)"}
+          title={isMuted ? "Unmute" : "Mute"}
+          className={`flex items-center justify-center w-8 h-8 rounded-full text-sm transition ${
+            isMuted
+              ? "bg-red-500/25 text-red-300 hover:bg-red-500/35"
+              : "bg-white/10 text-slate-200 hover:bg-white/20"
+          }`}
+        >
+          {isMuted ? "🔇" : "🔊"}
+        </button>
+      </div>
     </>
   );
 }
