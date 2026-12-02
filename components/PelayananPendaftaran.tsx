@@ -262,8 +262,8 @@ const DAFTAR_WIJIK = [
   "Jemaat Luar / Tamu",
 ];
 
-const EMAIL_SEKRETARIAT = "zxsryai@gmail.com";
-const WA_SEKRETARIAT = "6281234567890";
+const EMAIL_SEKRETARIAT = "suryaadipratamasianturi@gmail.com";
+const NOMOR_WA_ULUAN = "6281373673023";
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 export default function PelayananPendaftaran() {
@@ -440,7 +440,7 @@ export default function PelayananPendaftaran() {
   function buatLinkWa(data: DataPendaftaran) {
     return (
       "https://wa.me/" +
-      WA_SEKRETARIAT +
+      NOMOR_WA_ULUAN +
       "?text=" +
       encodeURIComponent(buatTeksRingkasan(data))
     );
