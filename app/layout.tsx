@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   description:
     "Portal resmi HKBP Immanuel Kemang, Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan. Informasi Jadwal Ibadah, Warta Jemaat, Wijik, Galeri, dan Permohonan Doa.",
   icons: {
-    icon: [{ url: "/images/favicon-hkbp.png?v=3", type: "image/png" }],
-    shortcut: "/images/favicon-hkbp.png?v=3",
-    apple: "/images/favicon-hkbp.png?v=3",
+    icon: [{ url: "/images/favicon-hkbp.png?v=4", type: "image/png" }],
+    shortcut: "/images/favicon-hkbp.png?v=4",
+    apple: "/images/favicon-hkbp.png?v=4",
   },
   openGraph: {
     title: "HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci",
@@ -74,7 +74,22 @@ export default function RootLayout({
       >
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(churchJsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(churchJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                  for (var i = 0; i < registrations.length; i++) {
+                    registrations[i].unregister();
+                  }
+                });
+              }
+            `,
+          }}
         />
         {children}
         <BackgroundMusic />
