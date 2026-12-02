@@ -50,7 +50,7 @@ export default function Navbar() {
   const [dropdownBukuTerbuka, setDropdownBukuTerbuka] = useState(false);
   const [mobileBukuTerbuka, setMobileBukuTerbuka] = useState(false);
 
-  const dropdownRef = useRef<HTMLDivElement null |>(null);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const tampilkanUlos = pathname !== "/";
 
@@ -79,7 +79,7 @@ export default function Navbar() {
         <nav className="bg-[#061c33] text-white border-b border-white/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             {/* Logo & Identitas */}
-            <Link className="flex items-center gap-3 shrink-0" href="/">
+            <Link href="/" className="flex items-center gap-3 shrink-0">
               <img
                 src="/images/logo-hkbp.png"
                 alt="Logo HKBP"
@@ -101,7 +101,11 @@ export default function Navbar() {
             {/* Navigasi Desktop */}
             <div className="hidden lg:flex items-center gap-4 xl:gap-5">
               {MENU_LINKS.map((item) => (
-                <Link className="text-sm font-medium text-slate-200 hover:text-amber-400 transition" href="{item.href}" key="{item.href}">
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="text-sm font-medium text-slate-200 hover:text-amber-400 transition"
+                >
                   {item.label}
                 </Link>
               ))}
@@ -146,7 +150,10 @@ export default function Navbar() {
                     <div className="bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200/90 p-5">
                       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                         {BUKU_DIGITAL_ITEMS.map((buku) => (
-                          <Link href="{buku.href}" key="{buku.href}" onClick="{()"> setDropdownBukuTerbuka(false)}
+                          <Link
+                            key={buku.href}
+                            href={buku.href}
+                            onClick={() => setDropdownBukuTerbuka(false)}
                             className="group rounded-xl p-2.5 hover:bg-slate-50 transition block"
                           >
                             <p className="text-sm font-bold text-[#061c33] group-hover:text-amber-600 transition">
@@ -160,7 +167,9 @@ export default function Navbar() {
                       </div>
 
                       <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <Link href="/buku-digital" onClick="{()"> setDropdownBukuTerbuka(false)}
+                        <Link
+                          href="/buku-digital"
+                          onClick={() => setDropdownBukuTerbuka(false)}
                           className="font-bold text-[#061c33] hover:text-amber-600 transition"
                         >
                           Buka Semua Buku Digital &rarr;
@@ -179,11 +188,17 @@ export default function Navbar() {
                 )}
               </div>
 
-              <Link className="px-3.5 py-2 rounded-xl border border-amber-400/50 bg-amber-400/10 text-amber-300 text-xs font-bold hover:bg-amber-400/20 transition whitespace-nowrap" href="/pelayanan">
+              <Link
+                href="/pelayanan"
+                className="px-3.5 py-2 rounded-xl border border-amber-400/50 bg-amber-400/10 text-amber-300 text-xs font-bold hover:bg-amber-400/20 transition whitespace-nowrap"
+              >
                 Pelayanan &amp; Pendaftaran
               </Link>
 
-              <Link className="px-4 py-2 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition shadow-sm" href="/admin">
+              <Link
+                href="/admin"
+                className="px-4 py-2 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition shadow-sm"
+              >
                 Admin
               </Link>
             </div>
@@ -231,7 +246,10 @@ export default function Navbar() {
           {menuTerbuka && (
             <div className="lg:hidden bg-[#041424] border-t border-white/10 px-4 py-4 space-y-1.5 max-h-[82vh] overflow-y-auto">
               {MENU_LINKS.map((item) => (
-                <Link href="{item.href}" key="{item.href}" onClick="{()"> setMenuTerbuka(false)}
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuTerbuka(false)}
                   className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-amber-400 transition"
                 >
                   {item.label}
@@ -266,7 +284,10 @@ export default function Navbar() {
                 {mobileBukuTerbuka && (
                   <div className="px-3 pb-3 space-y-1.5 border-t border-white/10 pt-2">
                     {BUKU_DIGITAL_ITEMS.map((buku) => (
-                      <Link href="{buku.href}" key="{buku.href}" onClick="{()"> setMenuTerbuka(false)}
+                      <Link
+                        key={buku.href}
+                        href={buku.href}
+                        onClick={() => setMenuTerbuka(false)}
                         className="block rounded-lg px-2.5 py-2 hover:bg-white/10 transition"
                       >
                         <p className="text-xs font-bold text-white">
@@ -282,12 +303,16 @@ export default function Navbar() {
               </div>
 
               <div className="pt-2 flex flex-col gap-2">
-                <Link href="/pelayanan" onClick="{()"> setMenuTerbuka(false)}
+                <Link
+                  href="/pelayanan"
+                  onClick={() => setMenuTerbuka(false)}
                   className="block text-center px-4 py-2.5 rounded-xl border border-amber-400/50 bg-amber-400/10 text-amber-300 text-xs font-bold hover:bg-amber-400/20 transition"
                 >
                   Pelayanan &amp; Pendaftaran
                 </Link>
-                <Link href="/admin" onClick="{()"> setMenuTerbuka(false)}
+                <Link
+                  href="/admin"
+                  onClick={() => setMenuTerbuka(false)}
                   className="block text-center px-4 py-2.5 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition"
                 >
                   Admin
@@ -297,11 +322,11 @@ export default function Navbar() {
           )}
         </nav>
 
-        {tampilkanUlos && <MotifUlos/>}
-        <PelacakPengunjung/>
+        {tampilkanUlos && <MotifUlos />}
+        <PelacakPengunjung />
       </header>
 
-      <AsistenGereja/>
+      <AsistenGereja />
     </>
   );
 }
