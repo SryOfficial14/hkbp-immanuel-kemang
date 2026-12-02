@@ -8,7 +8,7 @@ interface RiwayatPesan {
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
       return NextResponse.json(
         {
@@ -22,63 +22,40 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const pesanBaru: string = (body.pesan || "").trim();
     const riwayat: RiwayatPesan[] = Array.isArray(body.riwayat)
-      ? body.riwayat.slice(-8)
+      ? body.riwayat.slice(-4)
       : [];
 
     if (!pesanBaru) {
       return NextResponse.json({ jawaban: "Silakan tuliskan pertanyaan Anda." });
     }
 
-    // Ambil data asli gereja dari Supabase secara realtime
     const [resJadwal, resWarta, resWijik, resStat] = await Promise.all([
       supabase
         .from("jadwal_ibadah")
-        .select("nama_ibadah, hari, waktu, bahasa, keterangan")
+        .select("nama_ibadah, hari, waktu, bahasa")
         .order("id", { ascending: true }),
       supabase
         .from("warta_jemaat")
-        .select("judul, tanggal, isi")
+        .select("judul, tanggal")
         .order("created_at", { ascending: false })
-        .limit(5),
+        .limit(3),
       supabase
         .from("wijik")
-        .select("nama_wijik, wilayah, pelayan, sintua, kontak")
+        .select("nama_wijik, wilayah, pelayan, sintua")
         .order("id", { ascending: true }),
       supabase.from("statistik_jemaat").select("*").limit(1).maybeSingle(),
     ]);
 
     const konteksGereja = `
-Kamu adalah Asisten Virtual resmi gereja HKBP Immanuel Kemang (Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan, Riau).
-Gaya bahasa: Ramah, sopan, hangat, menggunakan sapaan "Horas" atau "Syalom" jika sesuai, dan jawab dengan jelas, ringkas, serta langsung ke inti pertanyaan.
-Jika pengunjung menyapa ("halo", "pagi", "terima kasih") atau bertanya hal umum, jawab secara alami layaknya asisten manusia yang ramah.
-Jika pengunjung bertanya tentang gereja, gunakan DATA REALTIME GEREJA di bawah ini (jangan mengarang jadwal atau angka yang tidak ada di data):
-
-[DATA JADWAL IBADAH]
-${JSON.stringify(resJadwal.data || [])}
-
-[DATA WARTA JEMAAT TERBARU]
-${JSON.stringify(resWarta.data || [])}
-
-[DATA WIJIK & PELAYAN]
-${JSON.stringify(resWijik.data || [])}
-
-[DATA STATISTIK JEMAAT]
-${JSON.stringify(resStat.data || {})}
-
-[HALAMAN WEBSITE YANG TERSEDIA]
-- Beranda & Jadwal Ibadah: /#jadwal
-- Lokasi & Peta Gereja: /#lokasi
-- Warta Jemaat & PDF Tingting: /warta
-- Daftar Wijik & Pelayan: /wijik
-- Galeri Kegiatan: /galeri
-- Permohonan Doa & Ucapan Syukur (terhubung WhatsApp): /doa
-- Almanak HKBP Realtime (warna liturgi, topik, ayat): /kalender
-- Pendaftaran Pelayanan (Baptis, Sidi, Nikah, dll): /pelayanan
-- Kontak langsung Uluan: tombol hijau "Hubungi Uluan" di pojok kiri bawah website.
-
-Aturan tambahan:
-- Jawab dalam bahasa Indonesia yang natural (boleh sesekali sisipkan sapaan Batak yang sopan seperti Horas / Mauliate jika cocok).
-- Jangan gunakan format markdown yang berlebihan (seperti heading ##). Gunakan paragraf pendek atau poin strip (-) saja agar rapi di kotak chat kecil.
+Kamu adalah Asisten Virtual resmi gereja HKBP Immanuel Kemang (Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan).
+Jawab singkat, jelas, ramah, dan langsung ke inti dalam bahasa Indonesia (boleh pakai sapaan Horas/Syalom).
+Jika menyapa ("halo", "pagi", "kamu siapa", dll), balas ramah dan tawarkan bantuan seputar gereja.
+Jika bertanya soal gereja, pakai data berikut apa adanya:
+- Jadwal Ibadah: ${JSON.stringify(resJadwal.data || [])}
+- Warta Terbaru: ${JSON.stringify(resWarta.data || [])}
+- Wijik & Pelayan: ${JSON.stringify(resWijik.data || [])}
+- Statistik Jemaat: ${JSON.stringify(resStat.data || {})}
+- Rute web: Beranda (/), Jadwal (/#jadwal), Warta (/warta), Wijik (/wijik), Galeri (/galeri), Doa (/doa), Kalender (/kalender), Pelayanan (/pelayanan), Lokasi (/#lokasi).
 `.trim();
 
     const contents = [
@@ -93,7 +70,9 @@ Aturan tambahan:
     ];
 
     const resGemini = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -103,35 +82,35 @@ Aturan tambahan:
           },
           contents,
           generationConfig: {
-            temperature: 0.6,
-            maxOutputTokens: 500,
+            temperature: 0.5,
+            maxOutputTokens: 350,
           },
         }),
       }
     );
 
+    const dataGemini = await resGemini.json().catch(() => null);
+
     if (!resGemini.ok) {
       return NextResponse.json(
         {
-          jawaban:
-            "Maaf, asisten sedang sibuk sebentar. Silakan coba kirim ulang pertanyaan Anda.",
+          jawaban: `Gagal memuat respons AI: ${
+            dataGemini?.error?.message || `HTTP ${resGemini.status}`
+          }`,
         },
         { status: 200 }
       );
     }
 
-    const dataGemini = await resGemini.json();
     const jawaban =
       dataGemini?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-      "Maaf, saya belum bisa memproses jawaban saat ini. Silakan coba lagi.";
+      "Maaf, belum ada jawaban. Silakan coba lagi.";
 
     return NextResponse.json({ jawaban });
-  } catch {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Terjadi kesalahan.";
     return NextResponse.json(
-      {
-        jawaban:
-          "Terjadi gangguan koneksi ke asisten. Silakan coba beberapa saat lagi.",
-      },
+      { jawaban: `Gangguan koneksi asisten: ${msg}` },
       { status: 200 }
     );
   }
