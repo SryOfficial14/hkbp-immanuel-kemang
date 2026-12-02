@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import HeroGaleri from "@/components/HeroGaleri";
 import StatistikJemaat from "@/components/StatistikJemaat";
 
 export const revalidate = 60;
@@ -44,51 +45,17 @@ export default async function Home() {
         .from("galeri")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(3),
+        .limit(6),
     ]);
+
+  const daftarGaleri = (galeri as Galeri[]) || [];
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans scroll-smooth">
       <Navbar />
 
-      {/* Hero Section */}
-      <section
-        className="relative bg-[#041424] text-white overflow-hidden bg-cover bg-center"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(4,20,36,0.92), rgba(8,36,66,0.75)), url('/images/gereja.jpg')",
-        }}
-      >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 relative z-10">
-          <span className="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-5">
-            Huria Kristen Batak Protestan &bull; {tahunBerjalan}
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-2xl">
-            Selamat Datang di <br />
-            <span className="text-amber-400">HKBP Immanuel Kemang</span>
-          </h1>
-          <p className="mt-4 text-slate-300 text-base sm:text-lg max-w-xl leading-relaxed">
-            Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten
-            Pelalawan. Mari bersekutu, bersaksi, dan melayani bersama dalam
-            kasih Kristus.
-          </p>
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a
-              href="#jadwal"
-              className="px-6 py-3 rounded-lg bg-amber-400 text-[#041424] font-semibold text-sm hover:bg-amber-300 transition shadow-lg shadow-amber-400/20"
-            >
-              Lihat Jadwal Ibadah
-            </a>
-            <a
-              href="#warta"
-              className="px-6 py-3 rounded-lg bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/20 transition"
-            >
-              Baca Warta Jemaat
-            </a>
-          </div>
-        </div>
-      </section>
+      {/* Hero Section (Slide Redup Otomatis dari Galeri) */}
+      <HeroGaleri items={daftarGaleri} tahunBerjalan={tahunBerjalan} />
 
       {/* Jadwal Ibadah */}
       <section id="jadwal" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
@@ -205,7 +172,7 @@ export default async function Home() {
       </section>
 
       {/* Galeri Terbaru */}
-      {galeri && galeri.length > 0 && (
+      {daftarGaleri.length > 0 && (
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
@@ -225,7 +192,7 @@ export default async function Home() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(galeri as Galeri[]).map((item) => (
+            {daftarGaleri.slice(0, 3).map((item) => (
               <a
                 key={item.id}
                 href="/galeri"
