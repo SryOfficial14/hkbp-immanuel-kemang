@@ -2,89 +2,96 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type MasaLagu = "advent" | "natal" | "paskah" | "umum";
+type MasaHKBP = "advent" | "natal" | "paskah" | "basic";
 
-interface LaguItem {
-  judul: string;
-  album: string;
-  masa: MasaLagu;
+interface KonfigurasiMasa {
+  masa: MasaHKBP;
+  labelMasa: string;
+  judulAlbum: string;
   src: string;
 }
 
 const PUTAR_OTOMATIS_SAAT_KLIK_PERTAMA = true;
 
-const KOLEKSI_LAGU: LaguItem[] = [
-  // Masa Advent (awal Desember - sebelum 25 Desember)
-  {
-    judul: "Ringgas Ma Ho Tondingku",
-    album: "Masa Advent HKBP",
-    masa: "advent",
-    src: "/audio/ringgas-ma-ho-tondingku.mp3",
-  },
-  {
-    judul: "Barita Na Uli",
-    album: "Masa Advent HKBP",
-    masa: "advent",
-    src: "/audio/barita-na-uli.mp3",
-  },
+// Hitung tanggal Paskah Gregorian untuk tahun tertentu (Anonymous Gregorian algorithm)
+function tanggalPaskah(tahun: number): Date {
+  const a = tahun % 19;
+  const b = Math.floor(tahun / 100);
+  const c = tahun % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const bulan = Math.floor((h + l - 7 * m + 114) / 31) - 1; // 0-indexed
+  const hari = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(tahun, bulan, hari);
+}
 
-  // Masa Natal (25 Desember - awal Januari)
-  {
-    judul: "Sonang Ni Bornginna I",
-    album: "Masa Natal HKBP",
-    masa: "natal",
-    src: "/audio/sonang-ni-bornginna-i.mp3",
-  },
-  {
-    judul: "O Betlehem Etkata",
-    album: "Masa Natal HKBP",
-    masa: "natal",
-    src: "/audio/o-betlehem-etkata.mp3",
-  },
+function deteksiMasaHKBP(sekarang: Date = new Date()): KonfigurasiMasa {
+  const tahun = sekarang.getFullYear();
+  const bulan = sekarang.getMonth() + 1; // 1 - 12
+  const hari = sekarang.getDate();
 
-  // Masa Paskah / Umum
-  {
-    judul: "Sai Topat Ma Hamu Tuhan",
-    album: "Kidung Pujian HKBP",
-    masa: "umum",
-    src: "/audio/sai-topat-ma-hamu-tuhan.mp3",
-  },
-];
-
-function deteksiMasaSekarang(tanggal: Date = new Date()): {
-  masa: MasaLagu;
-  labelMasa: string;
-} {
-  const bulan = tanggal.getMonth() + 1; // 1 - 12
-  const hari = tanggal.getDate();
-
-  // Masa Advent: 1 - 24 Desember
+  // 1. Masa Advent: 1 - 24 Desember
   if (bulan === 12 && hari >= 1 && hari <= 24) {
-    return { masa: "advent", labelMasa: "Masa Advent" };
+    return {
+      masa: "advent",
+      labelMasa: "Masa Advent",
+      judulAlbum: "Kumpulan Lagu Advent HKBP",
+      src: "/audio/advent.mp3",
+    };
   }
 
-  // Masa Natal: 25 Desember - 6 Januari
+  // 2. Masa Natal: 25 Desember - 6 Januari (Epifani)
   if ((bulan === 12 && hari >= 25) || (bulan === 1 && hari <= 6)) {
-    return { masa: "natal", labelMasa: "Masa Natal" };
+    return {
+      masa: "natal",
+      labelMasa: "Masa Natal",
+      judulAlbum: "Kumpulan Lagu Natal HKBP",
+      src: "/audio/natal.mp3",
+    };
   }
 
-  // Selain itu: Masa Umum / Tahun Gerejawi
-  return { masa: "umum", labelMasa: "Masa Ibadah" };
+  // 3. Masa Pra-Paskah & Paskah: H-40 sebelum Paskah sampai H+7 setelah Paskah
+  const paskah = tanggalPaskah(tahun);
+  const mulaiPraPaskah = new Date(paskah);
+  mulaiPraPaskah.setDate(paskah.getDate() - 40);
+  const akhirPaskah = new Date(paskah);
+  akhirPaskah.setDate(paskah.getDate() + 7);
+
+  const waktuHariIni = new Date(tahun, sekarang.getMonth(), hari).getTime();
+  if (
+    waktuHariIni >= mulaiPraPaskah.getTime() &&
+    waktuHariIni <= akhirPaskah.getTime()
+  ) {
+    return {
+      masa: "paskah",
+      labelMasa: "Masa Paskah",
+      judulAlbum: "Kumpulan Lagu Paskah HKBP",
+      src: "/audio/paskah.mp3",
+    };
+  }
+
+  // 4. Masa Biasa / Tahun Gerejawi
+  return {
+    masa: "basic",
+    labelMasa: "Tahun Gerejawi",
+    judulAlbum: "Kumpulan Lagu Ibadah HKBP",
+    src: "/audio/basic.mp3",
+  };
 }
 
 export default function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const infoMasa = deteksiMasaHKBP();
 
-  const infoMasa = deteksiMasaSekarang();
-  const daftarLaguMasa = KOLEKSI_LAGU.filter((item) => item.masa === infoMasa.masa);
-  const daftarAktif =
-    daftarLaguMasa.length > 0 ? daftarLaguMasa : KOLEKSI_LAGU;
-
-  const [indexLagu, setIndexLagu] = useState(0);
   const [muted, setMuted] = useState(true);
   const [memutar, setMemutar] = useState(false);
-
-  const laguAktif = daftarAktif[indexLagu % daftarAktif.length] || daftarAktif[0];
 
   useEffect(() => {
     const el = audioRef.current;
@@ -143,18 +150,14 @@ export default function BackgroundMusic() {
     }
   }
 
-  function gantiLaguBerikutnya() {
-    setIndexLagu((prev) => (prev + 1) % daftarAktif.length);
-  }
-
   return (
     <div className="fixed bottom-16 left-4 z-40">
       <audio
         ref={audioRef}
-        src={laguAktif.src}
+        src={infoMasa.src}
         preload="none"
+        loop
         muted={muted}
-        onEnded={gantiLaguBerikutnya}
         onError={() => {
           setMemutar(false);
         }}
@@ -169,15 +172,15 @@ export default function BackgroundMusic() {
         <span className="w-7 h-7 rounded-full bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 text-xs shrink-0">
           {muted || !memutar ? "🔇" : "🎵"}
         </span>
-        <div className="leading-tight max-w-[190px]">
+        <div className="leading-tight max-w-[195px]">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
             {infoMasa.labelMasa} &bull; {muted ? "SENYAP" : "AKTIF"}
           </p>
           <p className="text-xs font-semibold text-white truncate">
-            {laguAktif.judul}
+            {infoMasa.judulAlbum}
           </p>
           <p className="text-[10px] text-slate-300 truncate">
-            {laguAktif.album}
+            HKBP Immanuel Kemang
           </p>
         </div>
       </button>
