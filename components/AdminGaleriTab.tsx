@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+const BATAS_UKURAN_MB = 2;
+const BATAS_UKURAN_BYTE = BATAS_UKURAN_MB * 1024 * 1024;
+
 interface GaleriItem {
   id: number;
   judul: string;
@@ -53,6 +56,39 @@ export default function AdminGaleriTab({
     setUrlLama("");
   }
 
+  function handlePilihFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files ? e.target.files[0] : null;
+    setPesan("");
+    setIsError(false);
+
+    if (!file) {
+      setFileFoto(null);
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setIsError(true);
+      setPesan("File harus berupa gambar (JPG, PNG, WEBP).");
+      e.target.value = "";
+      setFileFoto(null);
+      return;
+    }
+
+    if (file.size > BATAS_UKURAN_BYTE) {
+      setIsError(true);
+      setPesan(
+        `Ukuran gambar terlalu besar (${(file.size / (1024 * 1024)).toFixed(
+          2
+        )} MB). Maksimal ${BATAS_UKURAN_MB} MB.`
+      );
+      e.target.value = "";
+      setFileFoto(null);
+      return;
+    }
+
+    setFileFoto(file);
+  }
+
   async function handleSimpan(e: React.FormEvent) {
     e.preventDefault();
     setPesan("");
@@ -62,6 +98,12 @@ export default function AdminGaleriTab({
     if (!editId && !fileFoto) {
       setIsError(true);
       setPesan("Silakan pilih file foto terlebih dahulu.");
+      return;
+    }
+
+    if (fileFoto && fileFoto.size > BATAS_UKURAN_BYTE) {
+      setIsError(true);
+      setPesan(`Ukuran gambar melebihi batas maksimal ${BATAS_UKURAN_MB} MB.`);
       return;
     }
 
@@ -107,7 +149,11 @@ export default function AdminGaleriTab({
       setPesan(`Gagal menyimpan data galeri: ${error.message}`);
     } else {
       setIsError(false);
-      setPesan(editId ? "Foto galeri berhasil diperbarui." : "Foto galeri berhasil disimpan.");
+      setPesan(
+        editId
+          ? "Foto galeri berhasil diperbarui."
+          : "Foto galeri berhasil disimpan."
+      );
       resetForm();
       muatGaleri();
     }
@@ -189,15 +235,15 @@ export default function AdminGaleriTab({
 
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">
-            {editId ? "Ganti File Foto (Opsional)" : "Pilih File Foto *"}
+            {editId
+              ? `Ganti File Foto (Opsional, maks. ${BATAS_UKURAN_MB} MB)`
+              : `Pilih File Foto * (maks. ${BATAS_UKURAN_MB} MB)`}
           </label>
           <input
             type="file"
             accept="image/*"
             required={!editId}
-            onChange={(e) =>
-              setFileFoto(e.target.files ? e.target.files[0] : null)
-            }
+            onChange={handlePilihFile}
             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#061c33] file:text-white file:font-semibold"
           />
         </div>
