@@ -1,117 +1,147 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export interface WijikItem {
-  id: number;
-  nama_wijik: string;
-  wilayah: string;
-  sintua: string;
-  kontak?: string;
+  id: number | string;
+  nama_wijik?: string;
+  nama?: string;
+  wilayah?: string | null;
+  pelayan?: string | null;
+  sintua?: string | string[] | null;
+  nama_sintua?: string | string[] | null;
+  koordinator?: string | null;
+  kontak?: string | null;
+  keterangan?: string | null;
 }
 
-function formatWaLink(kontak: string, namaWijik: string, sintua: string) {
-  const digits = kontak.replace(/\D/g, "");
-  if (!digits) return null;
-  const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
-  const pesan = `Horas, selamat pagi/siang/malam ${sintua} (${namaWijik} HKBP Immanuel Kemang). Saya ingin bertanya terkait pelayanan jemaat.`;
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(pesan)}`;
+interface WijikListProps {
+  data: WijikItem[];
 }
 
-export default function WijikList({ items }: { items: WijikItem[] }) {
-  const [query, setQuery] = useState("");
+function ekstrakDaftarSintua(item: WijikItem): string[] {
+  const sumber = item.sintua ?? item.nama_sintua ?? item.koordinator ?? item.pelayan ?? "";
 
-  const filtered = items.filter((item) => {
-    const keyword = query.toLowerCase().trim();
-    if (!keyword) return true;
-    return (
-      item.nama_wijik.toLowerCase().includes(keyword) ||
-      item.wilayah.toLowerCase().includes(keyword) ||
-      item.sintua.toLowerCase().includes(keyword)
-    );
-  });
+  if (Array.isArray(sumber)) {
+    return sumber.map((s) => String(s).trim()).filter(Boolean);
+  }
+
+  if (typeof sumber === "string") {
+    return sumber
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  return [];
+}
+
+export default function WijikList({ data }: WijikListProps) {
+  const [cari, setCari] = useState("");
+
+  const daftarTerfilter = useMemo(() => {
+    const q = cari.trim().toLowerCase();
+    if (!q) return data;
+
+    return data.filter((item) => {
+      const namaWijik = (item.nama_wijik || item.nama || "").toLowerCase();
+      const wilayah = (item.wilayah || "").toLowerCase();
+      const pelayan = (item.pelayan || "").toLowerCase();
+      const keterangan = (item.keterangan || "").toLowerCase();
+      const sintuaList = ekstrakDaftarSintua(item)
+        .join(" ")
+        .toLowerCase();
+
+      return (
+        namaWijik.includes(q) ||
+        wilayah.includes(q) ||
+        pelayan.includes(q) ||
+        keterangan.includes(q) ||
+        sintuaList.includes(q)
+      );
+    });
+  }, [data, cari]);
 
   return (
-    <div>
-      {/* Kolom Pencarian */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="relative w-full sm:max-w-md">
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama wijik, wilayah, atau sintua..."
-            className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#061c33]"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Hapus pencarian"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold text-sm"
-            >
-              &times;
-            </button>
-          )}
-        </div>
-        <p className="text-xs text-slate-500">
-          Menampilkan <span className="font-semibold text-[#061c33]">{filtered.length}</span> dari{" "}
-          {items.length} wijik
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <input
+          type="text"
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder="Cari nama wijik, wilayah, atau sintua..."
+          className="w-full sm:max-w-md px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#0b2545]"
+        />
+        <p className="text-sm text-slate-600">
+          Menampilkan <strong>{daftarTerfilter.length}</strong> dari{" "}
+          <strong>{data.length}</strong> wijik
         </p>
       </div>
 
-      {/* Daftar Wijik */}
-      {filtered.length > 0 ? (
+      {daftarTerfilter.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500 text-sm">
+          Belum ada data wijik yang cocok atau tersimpan.
+        </div>
+      ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((item) => {
-            const waUrl = item.kontak
-              ? formatWaLink(item.kontak, item.nama_wijik, item.sintua)
-              : null;
+          {daftarTerfilter.map((item) => {
+            const namaWijik = item.nama_wijik || item.nama || "Wijik";
+            const daftarSintua = ekstrakDaftarSintua(item);
 
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col justify-between"
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4"
               >
-                <div>
-                  <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 mb-3">
-                    {item.nama_wijik}
-                  </span>
-                  <h2 className="text-lg font-bold text-[#061c33] leading-snug">
-                    {item.wilayah}
-                  </h2>
-                  <p className="text-sm text-slate-600 mt-2">
-                    <span className="text-slate-400">Sintua / Koordinator:</span>{" "}
-                    <span className="font-semibold text-slate-800">{item.sintua}</span>
-                  </p>
-                  {item.kontak && (
-                    <p className="text-xs text-slate-500 mt-1">
-                      Kontak: {item.kontak}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-block px-3 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-sm">
+                      {namaWijik}
+                    </span>
+                    {item.wilayah && (
+                      <span className="text-xs font-medium text-slate-500">
+                        {item.wilayah}
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                      Sintua / Pelayan ({daftarSintua.length})
+                    </p>
+                    {daftarSintua.length > 0 ? (
+                      <ul className="space-y-1.5">
+                        {daftarSintua.map((namaSintua, idx) => (
+                          <li
+                            key={`${item.id}-sintua-${idx}`}
+                            className="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5"
+                          >
+                            {namaSintua}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-slate-400 italic">
+                        Belum ada data sintua
+                      </p>
+                    )}
+                  </div>
+
+                  {item.keterangan && (
+                    <p className="text-xs text-slate-600 pt-1">
+                      {item.keterangan}
                     </p>
                   )}
                 </div>
 
-                {waUrl && (
-                  <div className="mt-5 pt-4 border-t border-slate-100">
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition"
-                    >
-                      Hubungi via WhatsApp
-                    </a>
+                {item.kontak && (
+                  <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">
+                    Kontak: <span className="font-medium">{item.kontak}</span>
                   </div>
                 )}
               </div>
             );
           })}
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl p-10 border border-slate-200 text-center text-slate-500 text-sm">
-          {query
-            ? `Tidak ada data wijik yang cocok dengan "${query}".`
-            : "Belum ada data wijik yang ditambahkan."}
         </div>
       )}
     </div>
