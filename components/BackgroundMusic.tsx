@@ -2,38 +2,131 @@
 
 import { useEffect, useRef, useState } from "react";
 
+type MasaLagu = "advent" | "natal" | "paskah" | "umum";
+
 interface LaguItem {
   judul: string;
   album: string;
+  masa: MasaLagu;
   src: string;
 }
 
-const DAFTAR_LAGU: LaguItem[] = [
+const PUTAR_OTOMATIS_SAAT_KLIK_PERTAMA = true;
+
+const KOLEKSI_LAGU: LaguItem[] = [
+  // Masa Advent (awal Desember - sebelum 25 Desember)
   {
     judul: "Ringgas Ma Ho Tondingku",
-    album: "Album Advent HKBP",
+    album: "Masa Advent HKBP",
+    masa: "advent",
     src: "/audio/ringgas-ma-ho-tondingku.mp3",
   },
   {
     judul: "Barita Na Uli",
-    album: "Album Advent HKBP",
+    album: "Masa Advent HKBP",
+    masa: "advent",
     src: "/audio/barita-na-uli.mp3",
+  },
+
+  // Masa Natal (25 Desember - awal Januari)
+  {
+    judul: "Sonang Ni Bornginna I",
+    album: "Masa Natal HKBP",
+    masa: "natal",
+    src: "/audio/sonang-ni-bornginna-i.mp3",
+  },
+  {
+    judul: "O Betlehem Etkata",
+    album: "Masa Natal HKBP",
+    masa: "natal",
+    src: "/audio/o-betlehem-etkata.mp3",
+  },
+
+  // Masa Paskah / Umum
+  {
+    judul: "Sai Topat Ma Hamu Tuhan",
+    album: "Kidung Pujian HKBP",
+    masa: "umum",
+    src: "/audio/sai-topat-ma-hamu-tuhan.mp3",
   },
 ];
 
+function deteksiMasaSekarang(tanggal: Date = new Date()): {
+  masa: MasaLagu;
+  labelMasa: string;
+} {
+  const bulan = tanggal.getMonth() + 1; // 1 - 12
+  const hari = tanggal.getDate();
+
+  // Masa Advent: 1 - 24 Desember
+  if (bulan === 12 && hari >= 1 && hari <= 24) {
+    return { masa: "advent", labelMasa: "Masa Advent" };
+  }
+
+  // Masa Natal: 25 Desember - 6 Januari
+  if ((bulan === 12 && hari >= 25) || (bulan === 1 && hari <= 6)) {
+    return { masa: "natal", labelMasa: "Masa Natal" };
+  }
+
+  // Selain itu: Masa Umum / Tahun Gerejawi
+  return { masa: "umum", labelMasa: "Masa Ibadah" };
+}
+
 export default function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const infoMasa = deteksiMasaSekarang();
+  const daftarLaguMasa = KOLEKSI_LAGU.filter((item) => item.masa === infoMasa.masa);
+  const daftarAktif =
+    daftarLaguMasa.length > 0 ? daftarLaguMasa : KOLEKSI_LAGU;
+
   const [indexLagu, setIndexLagu] = useState(0);
   const [muted, setMuted] = useState(true);
   const [memutar, setMemutar] = useState(false);
 
-  const laguAktif = DAFTAR_LAGU[indexLagu] || DAFTAR_LAGU[0];
+  const laguAktif = daftarAktif[indexLagu % daftarAktif.length] || daftarAktif[0];
 
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     el.muted = muted;
   }, [muted]);
+
+  async function mulaiPutarDenganSuara() {
+    const el = audioRef.current;
+    if (!el) return;
+
+    try {
+      el.muted = false;
+      setMuted(false);
+      await el.play();
+      setMemutar(true);
+    } catch {
+      setMemutar(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!PUTAR_OTOMATIS_SAAT_KLIK_PERTAMA) return;
+
+    let sudahDipicu = false;
+
+    function handleInteraksiPertama() {
+      if (sudahDipicu) return;
+      sudahDipicu = true;
+      mulaiPutarDenganSuara();
+      window.removeEventListener("pointerdown", handleInteraksiPertama);
+      window.removeEventListener("keydown", handleInteraksiPertama);
+    }
+
+    window.addEventListener("pointerdown", handleInteraksiPertama, { once: true });
+    window.addEventListener("keydown", handleInteraksiPertama, { once: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", handleInteraksiPertama);
+      window.removeEventListener("keydown", handleInteraksiPertama);
+    };
+  }, []);
 
   async function toggleMute(e: React.MouseEvent) {
     e.preventDefault();
@@ -43,14 +136,7 @@ export default function BackgroundMusic() {
     if (!el) return;
 
     if (muted) {
-      try {
-        el.muted = false;
-        setMuted(false);
-        await el.play();
-        setMemutar(true);
-      } catch {
-        setMemutar(false);
-      }
+      await mulaiPutarDenganSuara();
     } else {
       el.muted = true;
       setMuted(true);
@@ -58,7 +144,7 @@ export default function BackgroundMusic() {
   }
 
   function gantiLaguBerikutnya() {
-    setIndexLagu((prev) => (prev + 1) % DAFTAR_LAGU.length);
+    setIndexLagu((prev) => (prev + 1) % daftarAktif.length);
   }
 
   return (
@@ -83,9 +169,9 @@ export default function BackgroundMusic() {
         <span className="w-7 h-7 rounded-full bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 text-xs shrink-0">
           {muted || !memutar ? "🔇" : "🎵"}
         </span>
-        <div className="leading-tight max-w-[180px]">
+        <div className="leading-tight max-w-[190px]">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-            {muted ? "MODE SENYAP (MUTE)" : "SEDANG DIPUTAR"}
+            {infoMasa.labelMasa} &bull; {muted ? "SENYAP" : "AKTIF"}
           </p>
           <p className="text-xs font-semibold text-white truncate">
             {laguAktif.judul}
