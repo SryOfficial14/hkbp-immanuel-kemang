@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import AdminPelayananTab from "@/components/AdminPelayananTab";
 import AdminStatistikTab from "@/components/AdminStatistikTab";
 import AdminWartaPdfForm from "@/components/AdminWartaPdfForm";
+import AdminGaleriTab from "@/components/AdminGaleriTab";
 
 type TabAktif =
   | "statistik"
@@ -43,14 +44,6 @@ interface WijikItem {
   keterangan?: string;
 }
 
-interface GaleriItem {
-  id: number;
-  judul: string;
-  tanggal?: string;
-  url_foto: string;
-  created_at?: string;
-}
-
 interface DoaItem {
   id: number;
   nama?: string;
@@ -77,7 +70,7 @@ export default function HalamanAdmin() {
   const [jadwalList, setJadwalList] = useState<JadwalItem[]>([]);
   const [wartaList, setWartaList] = useState<WartaItem[]>([]);
   const [wijikList, setWijikList] = useState<WijikItem[]>([]);
-  const [galeriList, setGaleriList] = useState<GaleriItem[]>([]);
+  const [jumlahGaleri, setJumlahGaleri] = useState<number>(0);
   const [doaList, setDoaList] = useState<DoaItem[]>([]);
   const [pengunjungList, setPengunjungList] = useState<PengunjungItem[]>([]);
   const [jumlahPendaftaran, setJumlahPendaftaran] = useState<number>(0);
@@ -106,20 +99,13 @@ export default function HalamanAdmin() {
   const [pelayanWijik, setPelayanWijik] = useState("");
   const [ketWijik, setKetWijik] = useState("");
 
-  // Galeri
-  const [editGaleriId, setEditGaleriId] = useState<number | null>(null);
-  const [judulGaleri, setJudulGaleri] = useState("");
-  const [tanggalGaleri, setTanggalGaleri] = useState("");
-  const [fileGaleri, setFileGaleri] = useState<File | null>(null);
-  const [urlFotoGaleri, setUrlFotoGaleri] = useState("");
-
   async function muatSemuaData() {
     const [resJadwal, resWarta, resWijik, resGaleri, resDoa, resPengunjung] =
       await Promise.all([
         supabase.from("jadwal_ibadah").select("*").order("id", { ascending: true }),
         supabase.from("warta_jemaat").select("*").order("created_at", { ascending: false }),
         supabase.from("wijik").select("*").order("id", { ascending: true }),
-        supabase.from("galeri").select("*").order("created_at", { ascending: false }),
+        supabase.from("galeri").select("id"),
         supabase.from("permohonan_doa").select("*").order("created_at", { ascending: false }),
         supabase
           .from("pengunjung_web")
@@ -131,7 +117,7 @@ export default function HalamanAdmin() {
     if (resJadwal.data) setJadwalList(resJadwal.data as JadwalItem[]);
     if (resWarta.data) setWartaList(resWarta.data as WartaItem[]);
     if (resWijik.data) setWijikList(resWijik.data as WijikItem[]);
-    if (resGaleri.data) setGaleriList(resGaleri.data as GaleriItem[]);
+    if (resGaleri.data) setJumlahGaleri(resGaleri.data.length);
     if (resDoa.data) setDoaList(resDoa.data as DoaItem[]);
     if (resPengunjung.data) setPengunjungList(resPengunjung.data as PengunjungItem[]);
 
@@ -279,73 +265,6 @@ export default function HalamanAdmin() {
     }
   }
 
-  // --- GALERI ---
-  function resetFormGaleri() {
-    setEditGaleriId(null);
-    setJudulGaleri("");
-    setTanggalGaleri("");
-    setFileGaleri(null);
-    setUrlFotoGaleri("");
-  }
-
-  async function handleSimpanGaleri(e: React.FormEvent) {
-    e.preventDefault();
-    setPesanGlobal("");
-    if (!judulGaleri.trim()) return;
-
-    setMenyimpan(true);
-    let finalUrl = urlFotoGaleri.trim();
-
-    if (fileGaleri) {
-      const ext = fileGaleri.name.split(".").pop() || "jpg";
-      const filePath = `kegiatan-${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("galeri")
-        .upload(filePath, fileGaleri);
-
-      if (!uploadError) {
-        const { data: publicUrlData } = supabase.storage
-          .from("galeri")
-          .getPublicUrl(filePath);
-        finalUrl = publicUrlData.publicUrl;
-      }
-    }
-
-    if (!finalUrl) {
-      setMenyimpan(false);
-      setPesanGlobal("Pilih file foto atau masukkan URL foto terlebih dahulu.");
-      return;
-    }
-
-    const payload = {
-      judul: judulGaleri.trim(),
-      tanggal: tanggalGaleri || null,
-      url_foto: finalUrl,
-    };
-
-    const { error } = editGaleriId
-      ? await supabase.from("galeri").update(payload).eq("id", editGaleriId)
-      : await supabase.from("galeri").insert(payload);
-
-    setMenyimpan(false);
-    if (error) setPesanGlobal(`Gagal menyimpan foto: ${error.message}`);
-    else {
-      setPesanGlobal(editGaleriId ? "Foto galeri diperbarui." : "Foto galeri disimpan.");
-      resetFormGaleri();
-      muatSemuaData();
-    }
-  }
-
-  async function handleHapusGaleri(id: number) {
-    if (!confirm("Hapus foto galeri ini?")) return;
-    const { error } = await supabase.from("galeri").delete().eq("id", id);
-    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
-    else {
-      setPesanGlobal("Foto galeri berhasil dihapus.");
-      muatSemuaData();
-    }
-  }
-
   // --- DOA & PENGUNJUNG ---
   async function handleHapusDoa(id: number) {
     if (!confirm("Hapus permohonan doa ini?")) return;
@@ -364,7 +283,7 @@ export default function HalamanAdmin() {
     { key: "jadwal", label: "Jadwal Ibadah", count: jadwalList.length },
     { key: "warta", label: "Warta Jemaat", count: wartaList.length },
     { key: "wijik", label: "Wijik & Pelayan", count: wijikList.length },
-    { key: "galeri", label: "Galeri", count: galeriList.length },
+    { key: "galeri", label: "Galeri", count: jumlahGaleri },
     { key: "doa", label: "Permohonan Doa", count: doaList.length },
     { key: "pendaftaran", label: "Pendaftaran", count: jumlahPendaftaran },
     { key: "pengunjung", label: "Pengunjung", count: pengunjungList.length },
@@ -440,9 +359,12 @@ export default function HalamanAdmin() {
         )}
 
         {tabAktif === "statistik" && <AdminStatistikTab />}
+        {tabAktif === "galeri" && (
+          <AdminGaleriTab onUpdateCount={(c) => setJumlahGaleri(c)} />
+        )}
         {tabAktif === "pendaftaran" && <AdminPelayananTab />}
 
-        {/* TAB WARTA JEMAAT (UPLOAD PDF + EDIT + HAPUS) */}
+        {/* TAB WARTA JEMAAT */}
         {tabAktif === "warta" && (
           <div className="space-y-6">
             <AdminWartaPdfForm onSuccess={muatSemuaData} />
@@ -789,115 +711,6 @@ export default function HalamanAdmin() {
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB GALERI */}
-        {tabAktif === "galeri" && (
-          <div className="space-y-6">
-            <form
-              onSubmit={handleSimpanGaleri}
-              className="bg-white rounded-2xl border border-slate-200 p-6 max-w-md space-y-3.5"
-            >
-              <h2 className="text-lg font-bold text-[#061c33]">
-                {editGaleriId ? "Edit Foto Galeri" : "Tambah Foto Galeri"}
-              </h2>
-              <input
-                type="text"
-                required
-                value={judulGaleri}
-                onChange={(e) => setJudulGaleri(e.target.value)}
-                placeholder="Judul Kegiatan"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="date"
-                value={tanggalGaleri}
-                onChange={(e) => setTanggalGaleri(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) =>
-                  setFileGaleri(e.target.files ? e.target.files[0] : null)
-                }
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
-              />
-              <input
-                type="url"
-                value={urlFotoGaleri}
-                onChange={(e) => setUrlFotoGaleri(e.target.value)}
-                placeholder="Atau tempel Link URL Foto"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={menyimpan}
-                  className="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300"
-                >
-                  {menyimpan ? "Menyimpan..." : editGaleriId ? "Update Foto" : "Simpan Foto"}
-                </button>
-                {editGaleriId && (
-                  <button
-                    type="button"
-                    onClick={resetFormGaleri}
-                    className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm"
-                  >
-                    Batal
-                  </button>
-                )}
-              </div>
-            </form>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {galeriList.map((foto) => (
-                <div
-                  key={foto.id}
-                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="aspect-video bg-slate-100">
-                      <img
-                        src={foto.url_foto}
-                        alt={foto.judul}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="p-4">
-                      {foto.tanggal && (
-                        <p className="text-xs text-slate-400">{foto.tanggal}</p>
-                      )}
-                      <h3 className="font-bold text-[#061c33] mt-0.5">
-                        {foto.judul}
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="px-4 pb-4 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditGaleriId(foto.id);
-                        setJudulGaleri(foto.judul);
-                        setTanggalGaleri(foto.tanggal || "");
-                        setUrlFotoGaleri(foto.url_foto);
-                      }}
-                      className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleHapusGaleri(foto.id)}
-                      className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         )}
