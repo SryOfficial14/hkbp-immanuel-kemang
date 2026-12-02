@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import MotifUlos from "@/components/MotifUlos";
+import PelacakPengunjung from "@/components/PelacakPengunjung";
 
 const MENU_LINKS = [
   { href: "/profil", label: "Profil" },
@@ -16,12 +18,13 @@ const MENU_LINKS = [
 
 export default function Navbar() {
   const [menuTerbuka, setMenuTerbuka] = useState(false);
+  const pathname = usePathname();
+  const tampilkanUlos = pathname !== "/";
 
   return (
     <header className="sticky top-0 z-50">
       <nav className="bg-[#061c33] text-white border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Logo & Nama Gereja */}
           <Link href="/" className="flex items-center gap-3 shrink-0">
             <img
               src="/images/logo-hkbp.png"
@@ -41,7 +44,6 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Menu Desktop */}
           <div className="hidden lg:flex items-center gap-5">
             {MENU_LINKS.map((item) => (
               <Link
@@ -68,7 +70,6 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Tombol Hamburger Mobile */}
           <button
             type="button"
             onClick={() => setMenuTerbuka((prev) => !prev)}
@@ -76,38 +77,17 @@ export default function Navbar() {
             aria-label="Toggle menu navigasi"
           >
             {menuTerbuka ? (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             ) : (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             )}
           </button>
         </div>
 
-        {/* Menu Mobile */}
         {menuTerbuka && (
           <div className="lg:hidden bg-[#041424] border-t border-white/10 px-4 py-4 space-y-2">
             {MENU_LINKS.map((item) => (
@@ -141,8 +121,8 @@ export default function Navbar() {
         )}
       </nav>
 
-      {/* Pita Motif Ulos di Bawah Navbar */}
-      <MotifUlos />
+      {tampilkanUlos && <MotifUlos />}
+      <PelacakPengunjung />
     </header>
   );
 }

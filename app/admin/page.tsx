@@ -7,13 +7,14 @@ import AdminPelayananTab from "@/components/AdminPelayananTab";
 import AdminStatistikTab from "@/components/AdminStatistikTab";
 
 type TabAktif =
+  | "statistik"
   | "jadwal"
   | "warta"
   | "wijik"
   | "galeri"
   | "doa"
   | "pendaftaran"
-  | "statistik";
+  | "pengunjung";
 
 interface JadwalItem {
   id: number;
@@ -56,6 +57,17 @@ interface DoaItem {
   created_at?: string;
 }
 
+interface PengunjungItem {
+  id: number;
+  halaman: string;
+  perangkat?: string;
+  sistem_operasi?: string;
+  browser?: string;
+  lokasi?: string;
+  ip_address?: string;
+  waktu_kunjung?: string;
+}
+
 export default function HalamanAdmin() {
   const tahunBerjalan = new Date().getFullYear();
   const [tabAktif, setTabAktif] = useState<TabAktif>("statistik");
@@ -65,32 +77,53 @@ export default function HalamanAdmin() {
   const [wijikList, setWijikList] = useState<WijikItem[]>([]);
   const [galeriList, setGaleriList] = useState<GaleriItem[]>([]);
   const [doaList, setDoaList] = useState<DoaItem[]>([]);
+  const [pengunjungList, setPengunjungList] = useState<PengunjungItem[]>([]);
   const [jumlahPendaftaran, setJumlahPendaftaran] = useState<number>(0);
 
+  const [pesanGlobal, setPesanGlobal] = useState("");
+  const [menyimpan, setMenyimpan] = useState(false);
+
+  // Jadwal
+  const [editJadwalId, setEditJadwalId] = useState<number | null>(null);
+  const [namaIbadah, setNamaIbadah] = useState("");
+  const [hariIbadah, setHariIbadah] = useState("");
+  const [waktuIbadah, setWaktuIbadah] = useState("");
+  const [bahasaIbadah, setBahasaIbadah] = useState("");
+  const [ketIbadah, setKetIbadah] = useState("");
+
+  // Warta
+  const [editWartaId, setEditWartaId] = useState<number | null>(null);
+  const [judulWarta, setJudulWarta] = useState("");
+  const [tanggalWarta, setTanggalWarta] = useState("");
+  const [isiWarta, setIsiWarta] = useState("");
+
+  // Wijik
+  const [editWijikId, setEditWijikId] = useState<number | null>(null);
+  const [namaWijik, setNamaWijik] = useState("");
+  const [wilayahWijik, setWilayahWijik] = useState("");
+  const [pelayanWijik, setPelayanWijik] = useState("");
+  const [ketWijik, setKetWijik] = useState("");
+
+  // Galeri
+  const [editGaleriId, setEditGaleriId] = useState<number | null>(null);
   const [judulGaleri, setJudulGaleri] = useState("");
   const [tanggalGaleri, setTanggalGaleri] = useState("");
   const [fileGaleri, setFileGaleri] = useState<File | null>(null);
   const [urlFotoGaleri, setUrlFotoGaleri] = useState("");
-  const [menyimpanGaleri, setMenyimpanGaleri] = useState(false);
-  const [pesanGaleri, setPesanGaleri] = useState("");
 
   async function muatSemuaData() {
-    const [resJadwal, resWarta, resWijik, resGaleri, resDoa] =
+    const [resJadwal, resWarta, resWijik, resGaleri, resDoa, resPengunjung] =
       await Promise.all([
         supabase.from("jadwal_ibadah").select("*").order("id", { ascending: true }),
-        supabase
-          .from("warta_jemaat")
-          .select("*")
-          .order("created_at", { ascending: false }),
+        supabase.from("warta_jemaat").select("*").order("created_at", { ascending: false }),
         supabase.from("wijik").select("*").order("id", { ascending: true }),
+        supabase.from("galeri").select("*").order("created_at", { ascending: false }),
+        supabase.from("permohonan_doa").select("*").order("created_at", { ascending: false }),
         supabase
-          .from("galeri")
+          .from("pengunjung_web")
           .select("*")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("permohonan_doa")
-          .select("*")
-          .order("created_at", { ascending: false }),
+          .order("waktu_kunjung", { ascending: false })
+          .limit(100),
       ]);
 
     if (resJadwal.data) setJadwalList(resJadwal.data as JadwalItem[]);
@@ -98,16 +131,15 @@ export default function HalamanAdmin() {
     if (resWijik.data) setWijikList(resWijik.data as WijikItem[]);
     if (resGaleri.data) setGaleriList(resGaleri.data as GaleriItem[]);
     if (resDoa.data) setDoaList(resDoa.data as DoaItem[]);
+    if (resPengunjung.data) setPengunjungList(resPengunjung.data as PengunjungItem[]);
 
     try {
       const { data: resDaftar } = await supabase
         .from("pendaftaran_pelayanan")
         .select("id");
-      if (Array.isArray(resDaftar)) {
-        setJumlahPendaftaran(resDaftar.length);
-      }
+      if (Array.isArray(resDaftar)) setJumlahPendaftaran(resDaftar.length);
     } catch {
-      /* Abaikan jika tabel belum dibuat */
+      /* Abaikan jika tabel belum ada */
     }
   }
 
@@ -115,12 +147,150 @@ export default function HalamanAdmin() {
     muatSemuaData();
   }, []);
 
+  // --- JADWAL ---
+  function resetFormJadwal() {
+    setEditJadwalId(null);
+    setNamaIbadah("");
+    setHariIbadah("");
+    setWaktuIbadah("");
+    setBahasaIbadah("");
+    setKetIbadah("");
+  }
+
+  async function handleSimpanJadwal(e: React.FormEvent) {
+    e.preventDefault();
+    setMenyimpan(true);
+    setPesanGlobal("");
+    const payload = {
+      nama_ibadah: namaIbadah.trim(),
+      hari: hariIbadah.trim(),
+      waktu: waktuIbadah.trim(),
+      bahasa: bahasaIbadah.trim() || null,
+      keterangan: ketIbadah.trim() || null,
+    };
+
+    const { error } = editJadwalId
+      ? await supabase.from("jadwal_ibadah").update(payload).eq("id", editJadwalId)
+      : await supabase.from("jadwal_ibadah").insert(payload);
+
+    setMenyimpan(false);
+    if (error) setPesanGlobal(`Gagal menyimpan jadwal: ${error.message}`);
+    else {
+      setPesanGlobal(editJadwalId ? "Jadwal diperbarui." : "Jadwal ditambahkan.");
+      resetFormJadwal();
+      muatSemuaData();
+    }
+  }
+
+  async function handleHapusJadwal(id: number) {
+    if (!confirm("Hapus jadwal ibadah ini?")) return;
+    const { error } = await supabase.from("jadwal_ibadah").delete().eq("id", id);
+    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
+    else {
+      setPesanGlobal("Jadwal berhasil dihapus.");
+      muatSemuaData();
+    }
+  }
+
+  // --- WARTA ---
+  function resetFormWarta() {
+    setEditWartaId(null);
+    setJudulWarta("");
+    setTanggalWarta("");
+    setIsiWarta("");
+  }
+
+  async function handleSimpanWarta(e: React.FormEvent) {
+    e.preventDefault();
+    setMenyimpan(true);
+    setPesanGlobal("");
+    const payload = {
+      judul: judulWarta.trim(),
+      tanggal: tanggalWarta || null,
+      isi: isiWarta.trim(),
+    };
+
+    const { error } = editWartaId
+      ? await supabase.from("warta_jemaat").update(payload).eq("id", editWartaId)
+      : await supabase.from("warta_jemaat").insert(payload);
+
+    setMenyimpan(false);
+    if (error) setPesanGlobal(`Gagal menyimpan warta: ${error.message}`);
+    else {
+      setPesanGlobal(editWartaId ? "Warta diperbarui." : "Warta ditambahkan.");
+      resetFormWarta();
+      muatSemuaData();
+    }
+  }
+
+  async function handleHapusWarta(id: number) {
+    if (!confirm("Hapus warta jemaat ini?")) return;
+    const { error } = await supabase.from("warta_jemaat").delete().eq("id", id);
+    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
+    else {
+      setPesanGlobal("Warta berhasil dihapus.");
+      muatSemuaData();
+    }
+  }
+
+  // --- WIJIK ---
+  function resetFormWijik() {
+    setEditWijikId(null);
+    setNamaWijik("");
+    setWilayahWijik("");
+    setPelayanWijik("");
+    setKetWijik("");
+  }
+
+  async function handleSimpanWijik(e: React.FormEvent) {
+    e.preventDefault();
+    setMenyimpan(true);
+    setPesanGlobal("");
+    const payload = {
+      nama_wijik: namaWijik.trim(),
+      wilayah: wilayahWijik.trim() || null,
+      pelayan: pelayanWijik.trim() || null,
+      keterangan: ketWijik.trim() || null,
+    };
+
+    const { error } = editWijikId
+      ? await supabase.from("wijik").update(payload).eq("id", editWijikId)
+      : await supabase.from("wijik").insert(payload);
+
+    setMenyimpan(false);
+    if (error) setPesanGlobal(`Gagal menyimpan wijik: ${error.message}`);
+    else {
+      setPesanGlobal(editWijikId ? "Data wijik diperbarui." : "Data wijik ditambahkan.");
+      resetFormWijik();
+      muatSemuaData();
+    }
+  }
+
+  async function handleHapusWijik(id: number) {
+    if (!confirm("Hapus data wijik ini?")) return;
+    const { error } = await supabase.from("wijik").delete().eq("id", id);
+    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
+    else {
+      setPesanGlobal("Data wijik berhasil dihapus.");
+      muatSemuaData();
+    }
+  }
+
+  // --- GALERI ---
+  function resetFormGaleri() {
+    setEditGaleriId(null);
+    setJudulGaleri("");
+    setTanggalGaleri("");
+    setFileGaleri(null);
+    setUrlFotoGaleri("");
+  }
+
   async function handleSimpanGaleri(e: React.FormEvent) {
     e.preventDefault();
-    setPesanGaleri("");
+    setPesanGlobal("");
     if (!judulGaleri.trim()) return;
 
-    setMenyimpanGaleri(true);
+    setMenyimpan(true);
     let finalUrl = urlFotoGaleri.trim();
 
     if (fileGaleri) {
@@ -139,29 +309,50 @@ export default function HalamanAdmin() {
     }
 
     if (!finalUrl) {
-      setMenyimpanGaleri(false);
-      setPesanGaleri("Pilih file foto atau masukkan URL foto terlebih dahulu.");
+      setMenyimpan(false);
+      setPesanGlobal("Pilih file foto atau masukkan URL foto terlebih dahulu.");
       return;
     }
 
-    const { error } = await supabase.from("galeri").insert({
+    const payload = {
       judul: judulGaleri.trim(),
       tanggal: tanggalGaleri || null,
       url_foto: finalUrl,
-    });
+    };
 
-    setMenyimpanGaleri(false);
+    const { error } = editGaleriId
+      ? await supabase.from("galeri").update(payload).eq("id", editGaleriId)
+      : await supabase.from("galeri").insert(payload);
 
-    if (error) {
-      setPesanGaleri(`Gagal menyimpan foto: ${error.message}`);
-      return;
+    setMenyimpan(false);
+    if (error) setPesanGlobal(`Gagal menyimpan foto: ${error.message}`);
+    else {
+      setPesanGlobal(editGaleriId ? "Foto galeri diperbarui." : "Foto galeri disimpan.");
+      resetFormGaleri();
+      muatSemuaData();
     }
+  }
 
-    setJudulGaleri("");
-    setTanggalGaleri("");
-    setFileGaleri(null);
-    setUrlFotoGaleri("");
-    setPesanGaleri("Foto galeri berhasil disimpan.");
+  async function handleHapusGaleri(id: number) {
+    if (!confirm("Hapus foto galeri ini?")) return;
+    const { error } = await supabase.from("galeri").delete().eq("id", id);
+    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
+    else {
+      setPesanGlobal("Foto galeri berhasil dihapus.");
+      muatSemuaData();
+    }
+  }
+
+  // --- DOA & PENGUNJUNG ---
+  async function handleHapusDoa(id: number) {
+    if (!confirm("Hapus permohonan doa ini?")) return;
+    const { error } = await supabase.from("permohonan_doa").delete().eq("id", id);
+    if (!error) muatSemuaData();
+  }
+
+  async function handleHapusSemuaPengunjung() {
+    if (!confirm("Kosongkan semua riwayat pengunjung?")) return;
+    await supabase.from("pengunjung_web").delete().neq("id", 0);
     muatSemuaData();
   }
 
@@ -173,6 +364,7 @@ export default function HalamanAdmin() {
     { key: "galeri", label: "Galeri", count: galeriList.length },
     { key: "doa", label: "Permohonan Doa", count: doaList.length },
     { key: "pendaftaran", label: "Pendaftaran", count: jumlahPendaftaran },
+    { key: "pengunjung", label: "Pengunjung", count: pengunjungList.length },
   ];
 
   return (
@@ -211,7 +403,10 @@ export default function HalamanAdmin() {
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setTabAktif(tab.key)}
+                onClick={() => {
+                  setTabAktif(tab.key);
+                  setPesanGlobal("");
+                }}
                 className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition ${
                   aktif
                     ? "bg-[#061c33] text-white border-[#061c33] shadow-sm"
@@ -235,79 +430,407 @@ export default function HalamanAdmin() {
           })}
         </div>
 
-        {tabAktif === "statistik" && <AdminStatistikTab />}
+        {pesanGlobal && (
+          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium">
+            {pesanGlobal}
+          </div>
+        )}
 
+        {tabAktif === "statistik" && <AdminStatistikTab />}
         {tabAktif === "pendaftaran" && <AdminPelayananTab />}
+
+        {tabAktif === "jadwal" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form
+              onSubmit={handleSimpanJadwal}
+              className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3.5 h-fit"
+            >
+              <h2 className="text-lg font-bold text-[#061c33]">
+                {editJadwalId ? "Edit Jadwal Ibadah" : "Tambah Jadwal Ibadah"}
+              </h2>
+              <input
+                type="text"
+                required
+                value={namaIbadah}
+                onChange={(e) => setNamaIbadah(e.target.value)}
+                placeholder="Nama Ibadah"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={hariIbadah}
+                onChange={(e) => setHariIbadah(e.target.value)}
+                placeholder="Hari (mis. Minggu)"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={waktuIbadah}
+                onChange={(e) => setWaktuIbadah(e.target.value)}
+                placeholder="Waktu (mis. 09:00 WIB)"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                value={bahasaIbadah}
+                onChange={(e) => setBahasaIbadah(e.target.value)}
+                placeholder="Bahasa (opsional)"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <textarea
+                rows={2}
+                value={ketIbadah}
+                onChange={(e) => setKetIbadah(e.target.value)}
+                placeholder="Keterangan (opsional)"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={menyimpan}
+                  className="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300"
+                >
+                  {menyimpan ? "Menyimpan..." : editJadwalId ? "Update" : "Simpan"}
+                </button>
+                {editJadwalId && (
+                  <button
+                    type="button"
+                    onClick={resetFormJadwal}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#061c33]">
+                Daftar Jadwal Ibadah ({jadwalList.length})
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {jadwalList.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <p className="font-bold text-[#061c33]">{item.nama_ibadah}</p>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        {item.hari}, {item.waktu}
+                        {item.bahasa ? ` • ${item.bahasa}` : ""}
+                      </p>
+                      {item.keterangan && (
+                        <p className="text-xs text-slate-500 mt-1">{item.keterangan}</p>
+                      )}
+                    </div>
+                    <div className="flex gap-2 pt-2 border-t border-slate-200/70">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditJadwalId(item.id);
+                          setNamaIbadah(item.nama_ibadah);
+                          setHariIbadah(item.hari);
+                          setWaktuIbadah(item.waktu);
+                          setBahasaIbadah(item.bahasa || "");
+                          setKetIbadah(item.keterangan || "");
+                        }}
+                        className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleHapusJadwal(item.id)}
+                        className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tabAktif === "warta" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form
+              onSubmit={handleSimpanWarta}
+              className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3.5 h-fit"
+            >
+              <h2 className="text-lg font-bold text-[#061c33]">
+                {editWartaId ? "Edit Warta Jemaat" : "Tambah Warta Jemaat"}
+              </h2>
+              <input
+                type="text"
+                required
+                value={judulWarta}
+                onChange={(e) => setJudulWarta(e.target.value)}
+                placeholder="Judul Warta"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="date"
+                value={tanggalWarta}
+                onChange={(e) => setTanggalWarta(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <textarea
+                rows={5}
+                required
+                value={isiWarta}
+                onChange={(e) => setIsiWarta(e.target.value)}
+                placeholder="Isi Warta Jemaat..."
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={menyimpan}
+                  className="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300"
+                >
+                  {menyimpan ? "Menyimpan..." : editWartaId ? "Update" : "Simpan"}
+                </button>
+                {editWartaId && (
+                  <button
+                    type="button"
+                    onClick={resetFormWarta}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#061c33]">
+                Daftar Warta Jemaat ({wartaList.length})
+              </h2>
+              <div className="space-y-3">
+                {wartaList.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-[#061c33]">{item.judul}</p>
+                        {item.tanggal && (
+                          <p className="text-xs text-slate-400">{item.tanggal}</p>
+                        )}
+                      </div>
+                      <div className="flex gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditWartaId(item.id);
+                            setJudulWarta(item.judul);
+                            setTanggalWarta(item.tanggal || "");
+                            setIsiWarta(item.isi);
+                          }}
+                          className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleHapusWarta(item.id)}
+                          className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-600 whitespace-pre-line line-clamp-3">
+                      {item.isi}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tabAktif === "wijik" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form
+              onSubmit={handleSimpanWijik}
+              className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3.5 h-fit"
+            >
+              <h2 className="text-lg font-bold text-[#061c33]">
+                {editWijikId ? "Edit Wijik & Pelayan" : "Tambah Wijik & Pelayan"}
+              </h2>
+              <input
+                type="text"
+                required
+                value={namaWijik}
+                onChange={(e) => setNamaWijik(e.target.value)}
+                placeholder="Nama Wijik"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                value={wilayahWijik}
+                onChange={(e) => setWilayahWijik(e.target.value)}
+                placeholder="Wilayah"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                value={pelayanWijik}
+                onChange={(e) => setPelayanWijik(e.target.value)}
+                placeholder="Nama Pelayan / Sintua"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <textarea
+                rows={2}
+                value={ketWijik}
+                onChange={(e) => setKetWijik(e.target.value)}
+                placeholder="Keterangan (opsional)"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={menyimpan}
+                  className="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300"
+                >
+                  {menyimpan ? "Menyimpan..." : editWijikId ? "Update" : "Simpan"}
+                </button>
+                {editWijikId && (
+                  <button
+                    type="button"
+                    onClick={resetFormWijik}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm"
+                  >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#061c33]">
+                Daftar Wijik &amp; Pelayan ({wijikList.length})
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {wijikList.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <p className="font-bold text-[#061c33]">{item.nama_wijik}</p>
+                      {item.pelayan && (
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          Pelayan: {item.pelayan}
+                        </p>
+                      )}
+                      {item.wilayah && (
+                        <p className="text-xs text-slate-500">
+                          Wilayah: {item.wilayah}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex gap-2 pt-2 border-t border-slate-200/70">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditWijikId(item.id);
+                          setNamaWijik(item.nama_wijik);
+                          setWilayahWijik(item.wilayah || "");
+                          setPelayanWijik(item.pelayan || "");
+                          setKetWijik(item.keterangan || "");
+                        }}
+                        className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleHapusWijik(item.id)}
+                        className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {tabAktif === "galeri" && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 max-w-md space-y-4">
+            <form
+              onSubmit={handleSimpanGaleri}
+              className="bg-white rounded-2xl border border-slate-200 p-6 max-w-md space-y-3.5"
+            >
               <h2 className="text-lg font-bold text-[#061c33]">
-                Tambah Foto Galeri
+                {editGaleriId ? "Edit Foto Galeri" : "Tambah Foto Galeri"}
               </h2>
-
-              {pesanGaleri && (
-                <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                  {pesanGaleri}
-                </p>
-              )}
-
-              <form onSubmit={handleSimpanGaleri} className="space-y-3.5">
-                <input
-                  type="text"
-                  required
-                  value={judulGaleri}
-                  onChange={(e) => setJudulGaleri(e.target.value)}
-                  placeholder="Judul Kegiatan"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#061c33]"
-                />
-
-                <input
-                  type="date"
-                  value={tanggalGaleri}
-                  onChange={(e) => setTanggalGaleri(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#061c33]"
-                />
-
-                <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-600">
-                    Pilih Foto dari HP / Komputer
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) =>
-                      setFileGaleri(e.target.files ? e.target.files[0] : null)
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-700 bg-white"
-                  />
-                </div>
-
-                <input
-                  type="url"
-                  value={urlFotoGaleri}
-                  onChange={(e) => setUrlFotoGaleri(e.target.value)}
-                  placeholder="Atau tempel Link URL Foto (opsional)"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#061c33]"
-                />
-
+              <input
+                type="text"
+                required
+                value={judulGaleri}
+                onChange={(e) => setJudulGaleri(e.target.value)}
+                placeholder="Judul Kegiatan"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="date"
+                value={tanggalGaleri}
+                onChange={(e) => setTanggalGaleri(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) =>
+                  setFileGaleri(e.target.files ? e.target.files[0] : null)
+                }
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"
+              />
+              <input
+                type="url"
+                value={urlFotoGaleri}
+                onChange={(e) => setUrlFotoGaleri(e.target.value)}
+                placeholder="Atau tempel Link URL Foto"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+              />
+              <div className="flex gap-2">
                 <button
                   type="submit"
-                  disabled={menyimpanGaleri}
-                  className="w-full py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300 transition disabled:opacity-60"
+                  disabled={menyimpan}
+                  className="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300"
                 >
-                  {menyimpanGaleri ? "Menyimpan..." : "Simpan Foto"}
+                  {menyimpan ? "Menyimpan..." : editGaleriId ? "Update Foto" : "Simpan Foto"}
                 </button>
-              </form>
-            </div>
-
-            {galeriList.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {galeriList.map((foto) => (
-                  <div
-                    key={foto.id}
-                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
+                {editGaleriId && (
+                  <button
+                    type="button"
+                    onClick={resetFormGaleri}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm"
                   >
+                    Batal
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {galeriList.map((foto) => (
+                <div
+                  key={foto.id}
+                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between"
+                >
+                  <div>
                     <div className="aspect-video bg-slate-100">
                       <img
                         src={foto.url_foto}
@@ -324,130 +847,135 @@ export default function HalamanAdmin() {
                       </h3>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {tabAktif === "jadwal" && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#061c33]">
-              Daftar Jadwal Ibadah ({jadwalList.length})
-            </h2>
-            {jadwalList.length === 0 ? (
-              <p className="text-sm text-slate-500">Belum ada jadwal ibadah.</p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {jadwalList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1"
-                  >
-                    <p className="font-bold text-[#061c33]">
-                      {item.nama_ibadah}
-                    </p>
-                    <p className="text-xs text-slate-600">
-                      {item.hari}, {item.waktu}
-                      {item.bahasa ? ` • ${item.bahasa}` : ""}
-                    </p>
-                    {item.keterangan && (
-                      <p className="text-xs text-slate-500">{item.keterangan}</p>
-                    )}
+                  <div className="px-4 pb-4 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditGaleriId(foto.id);
+                        setJudulGaleri(foto.judul);
+                        setTanggalGaleri(foto.tanggal || "");
+                        setUrlFotoGaleri(foto.url_foto);
+                      }}
+                      className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleHapusGaleri(foto.id)}
+                      className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
+                    >
+                      Hapus
+                    </button>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {tabAktif === "warta" && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#061c33]">
-              Daftar Warta Jemaat ({wartaList.length})
-            </h2>
-            {wartaList.length === 0 ? (
-              <p className="text-sm text-slate-500">Belum ada warta jemaat.</p>
-            ) : (
-              <div className="space-y-3">
-                {wartaList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1"
-                  >
-                    <p className="font-bold text-[#061c33]">{item.judul}</p>
-                    {item.tanggal && (
-                      <p className="text-xs text-slate-400">{item.tanggal}</p>
-                    )}
-                    <p className="text-sm text-slate-600 whitespace-pre-line">
-                      {item.isi}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {tabAktif === "wijik" && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#061c33]">
-              Daftar Wijik &amp; Pelayan ({wijikList.length})
-            </h2>
-            {wijikList.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                Belum ada data wijik atau pelayan.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {wijikList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1"
-                  >
-                    <p className="font-bold text-[#061c33]">{item.nama_wijik}</p>
-                    {item.pelayan && (
-                      <p className="text-xs text-slate-600">
-                        Pelayan: {item.pelayan}
-                      </p>
-                    )}
-                    {item.wilayah && (
-                      <p className="text-xs text-slate-500">
-                        Wilayah: {item.wilayah}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
         {tabAktif === "doa" && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#061c33]">
               Daftar Permohonan Doa ({doaList.length})
             </h2>
             {doaList.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                Belum ada permohonan doa yang masuk.
-              </p>
+              <p className="text-sm text-slate-500">Belum ada permohonan doa.</p>
             ) : (
               <div className="space-y-3">
                 {doaList.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex items-start justify-between gap-4"
                   >
-                    <p className="font-bold text-[#061c33]">
-                      {item.nama || "Jemaat"}
-                      {item.wijik ? ` (${item.wijik})` : ""}
-                    </p>
-                    <p className="text-sm text-slate-600 whitespace-pre-line">
-                      {item.pokok_doa}
-                    </p>
+                    <div className="space-y-1">
+                      <p className="font-bold text-[#061c33]">
+                        {item.nama || "Jemaat"}
+                        {item.wijik ? ` (${item.wijik})` : ""}
+                      </p>
+                      <p className="text-sm text-slate-600 whitespace-pre-line">
+                        {item.pokok_doa}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleHapusDoa(item.id)}
+                      className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 shrink-0"
+                    >
+                      Hapus
+                    </button>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tabAktif === "pengunjung" && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-[#061c33]">
+                  Riwayat Pengunjung Website ({pengunjungList.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Menampilkan 100 kunjungan terakhir beserta perangkat dan lokasi.
+                </p>
+              </div>
+              {pengunjungList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleHapusSemuaPengunjung}
+                  className="px-3.5 py-2 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
+                >
+                  Bersihkan Riwayat
+                </button>
+              )}
+            </div>
+
+            {pengunjungList.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                Belum ada data pengunjung yang tercatat.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                      <th className="py-2.5 pr-4">Waktu</th>
+                      <th className="py-2.5 pr-4">Halaman</th>
+                      <th className="py-2.5 pr-4">Perangkat</th>
+                      <th className="py-2.5 pr-4">OS / Browser</th>
+                      <th className="py-2.5 pr-4">Lokasi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {pengunjungList.map((p) => (
+                      <tr key={p.id} className="hover:bg-slate-50">
+                        <td className="py-2.5 pr-4 whitespace-nowrap text-slate-600">
+                          {p.waktu_kunjung
+                            ? new Date(p.waktu_kunjung).toLocaleString("id-ID", {
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "-"}
+                        </td>
+                        <td className="py-2.5 pr-4 font-semibold text-[#061c33]">
+                          {p.halaman}
+                        </td>
+                        <td className="py-2.5 pr-4">{p.perangkat || "-"}</td>
+                        <td className="py-2.5 pr-4 text-slate-600">
+                          {p.sistem_operasi || "-"} / {p.browser || "-"}
+                        </td>
+                        <td className="py-2.5 pr-4 text-slate-700">
+                          {p.lokasi || "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
