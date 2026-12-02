@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 type MasaHKBP = "advent" | "natal" | "paskah" | "basic";
 
@@ -9,11 +10,11 @@ interface KonfigurasiMasa {
   labelMasa: string;
   judulAlbum: string;
   src: string;
+  perkiraanDurasiDetik: number;
 }
 
-const PUTAR_OTOMATIS_SAAT_KLIK_PERTAMA = true;
+const PUTAR_OTOMATIS_SAAT_INTERAKSI = true;
 
-// Hitung tanggal Paskah Gregorian untuk tahun tertentu (Anonymous Gregorian algorithm)
 function tanggalPaskah(tahun: number): Date {
   const a = tahun % 19;
   const b = Math.floor(tahun / 100);
@@ -27,37 +28,36 @@ function tanggalPaskah(tahun: number): Date {
   const k = c % 4;
   const l = (32 + 2 * e + 2 * i - h - k) % 7;
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const bulan = Math.floor((h + l - 7 * m + 114) / 31) - 1; // 0-indexed
+  const bulan = Math.floor((h + l - 7 * m + 114) / 31) - 1;
   const hari = ((h + l - 7 * m + 114) % 31) + 1;
   return new Date(tahun, bulan, hari);
 }
 
 function deteksiMasaHKBP(sekarang: Date = new Date()): KonfigurasiMasa {
   const tahun = sekarang.getFullYear();
-  const bulan = sekarang.getMonth() + 1; // 1 - 12
+  const bulan = sekarang.getMonth() + 1;
   const hari = sekarang.getDate();
 
-  // 1. Masa Advent: 1 - 24 Desember
   if (bulan === 12 && hari >= 1 && hari <= 24) {
     return {
       masa: "advent",
       labelMasa: "Masa Advent",
       judulAlbum: "Kumpulan Lagu Advent HKBP",
       src: "/audio/advent.mp3",
+      perkiraanDurasiDetik: 600,
     };
   }
 
-  // 2. Masa Natal: 25 Desember - 6 Januari (Epifani)
   if ((bulan === 12 && hari >= 25) || (bulan === 1 && hari <= 6)) {
     return {
       masa: "natal",
       labelMasa: "Masa Natal",
       judulAlbum: "Kumpulan Lagu Natal HKBP",
       src: "/audio/natal.mp3",
+      perkiraanDurasiDetik: 600,
     };
   }
 
-  // 3. Masa Pra-Paskah & Paskah: H-40 sebelum Paskah sampai H+7 setelah Paskah
   const paskah = tanggalPaskah(tahun);
   const mulaiPraPaskah = new Date(paskah);
   mulaiPraPaskah.setDate(paskah.getDate() - 40);
@@ -74,24 +74,109 @@ function deteksiMasaHKBP(sekarang: Date = new Date()): KonfigurasiMasa {
       labelMasa: "Masa Paskah",
       judulAlbum: "Kumpulan Lagu Paskah HKBP",
       src: "/audio/paskah.mp3",
+      perkiraanDurasiDetik: 600,
     };
   }
 
-  // 4. Masa Biasa / Tahun Gerejawi
   return {
     masa: "basic",
     labelMasa: "Tahun Gerejawi",
     judulAlbum: "Kumpulan Lagu Ibadah HKBP",
     src: "/audio/basic.mp3",
+    perkiraanDurasiDetik: 600,
   };
 }
 
-export default function BackgroundMusic() {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const infoMasa = deteksiMasaHKBP();
+function hitungDetikRealtime(durasiDetik: number, sekarangMs: number = Date.now()): number {
+  const durasiValid =
+    Number.isFinite(durasiDetik) && durasiDetik > 1 ? durasiDetik : 600;
+  const detikBerjalan = Math.floor(sekarangMs / 1000);
+  return detikBerjalan % durasiValid;
+}
 
-  const [muted, setMuted] = useState(true);
-  const [memutar, setMemutar] = useState(false);
+export default function BackgroundMusic() {
+  const pathname = usePathname();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [infoMasa, setInfoMasa] = useState<KonfigurasiMasa>(() => deteksiMasaHKBP());
+  const [durasiAudio, setDurasiAudio] = useState<number>(
+    infoMasa.perkiraanDurasiDetik
+  );
+
+  const [muted, setMuted] = useState<boolean>(true);
+  const [memutar, setMemutar] = useState<boolean>(false);
+  const [diaktifkanUser, setDiaktifkanUser] = useState<boolean>(false);
+
+  function sinkronkanKeWaktuRealtime(paksa: boolean = false) {
+    const el = audioRef.current;
+    if (!el) return;
+
+    const durasiAktual =
+      Number.isFinite(el.duration) && el.duration > 1 ? el.duration : durasiAudio;
+    const targetDetik = hitungDetikRealtime(durasiAktual);
+
+    if (
+      paksa ||
+      !Number.isFinite(el.currentTime) ||
+      Math.abs(el.currentTime - targetDetik) > 2
+    ) {
+      try {
+        el.currentTime = targetDetik;
+      } catch {
+        /* Menunggu metadata siap */
+      }
+    }
+  }
+
+  // Pantau pergantian masa gerejawi secara berkala
+  useEffect(() => {
+    const intervalMasa = setInterval(() => {
+      const terbaru = deteksiMasaHKBP(new Date());
+      setInfoMasa((prev) => (prev.masa !== terbaru.masa ? terbaru : prev));
+    }, 60000);
+
+    return () => clearInterval(intervalMasa);
+  }, []);
+
+  // Jaga sinkronisasi waktu realtime antar pengguna secara berkala
+  useEffect(() => {
+    const timerSinkron = setInterval(() => {
+      sinkronkanKeWaktuRealtime(false);
+    }, 5000);
+
+    return () => clearInterval(timerSinkron);
+  }, [durasiAudio, infoMasa.src]);
+
+  // Saat berpindah halaman atau metadata audio siap, samakan ke detik realtime
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+
+    const handleLoadedMetadata = () => {
+      if (Number.isFinite(el.duration) && el.duration > 1) {
+        setDurasiAudio(el.duration);
+        sinkronkanKeWaktuRealtime(true);
+      } else {
+        sinkronkanKeWaktuRealtime(true);
+      }
+    };
+
+    if (el.readyState >= 1) {
+      handleLoadedMetadata();
+    } else {
+      el.addEventListener("loadedmetadata", handleLoadedMetadata, { once: true });
+    }
+
+    if (diaktifkanUser && !muted) {
+      el.muted = false;
+      el.play()
+        .then(() => setMemutar(true))
+        .catch(() => setMemutar(false));
+    }
+
+    return () => {
+      el.removeEventListener("loadedmetadata", handleLoadedMetadata);
+    };
+  }, [pathname, infoMasa.src, diaktifkanUser, muted]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -99,13 +184,14 @@ export default function BackgroundMusic() {
     el.muted = muted;
   }, [muted]);
 
-  async function mulaiPutarDenganSuara() {
+  async function lanjutkanPemutaran(tanpaSuara: boolean = false) {
     const el = audioRef.current;
     if (!el) return;
 
     try {
-      el.muted = false;
-      setMuted(false);
+      sinkronkanKeWaktuRealtime(true);
+      el.muted = tanpaSuara;
+      setMuted(tanpaSuara);
       await el.play();
       setMemutar(true);
     } catch {
@@ -113,27 +199,29 @@ export default function BackgroundMusic() {
     }
   }
 
+  // Lanjutkan otomatis pada interaksi pertama jika sebelumnya diaktifkan pengguna
   useEffect(() => {
-    if (!PUTAR_OTOMATIS_SAAT_KLIK_PERTAMA) return;
+    if (!PUTAR_OTOMATIS_SAAT_INTERAKSI) return;
 
-    let sudahDipicu = false;
+    let diproses = false;
 
-    function handleInteraksiPertama() {
-      if (sudahDipicu) return;
-      sudahDipicu = true;
-      mulaiPutarDenganSuara();
-      window.removeEventListener("pointerdown", handleInteraksiPertama);
-      window.removeEventListener("keydown", handleInteraksiPertama);
+    function handleInteraksi() {
+      if (diproses) return;
+      diproses = true;
+      setDiaktifkanUser(true);
+      lanjutkanPemutaran(false);
+      window.removeEventListener("pointerdown", handleInteraksi);
+      window.removeEventListener("keydown", handleInteraksi);
     }
 
-    window.addEventListener("pointerdown", handleInteraksiPertama, { once: true });
-    window.addEventListener("keydown", handleInteraksiPertama, { once: true });
+    window.addEventListener("pointerdown", handleInteraksi, { once: true });
+    window.addEventListener("keydown", handleInteraksi, { once: true });
 
     return () => {
-      window.removeEventListener("pointerdown", handleInteraksiPertama);
-      window.removeEventListener("keydown", handleInteraksiPertama);
+      window.removeEventListener("pointerdown", handleInteraksi);
+      window.removeEventListener("keydown", handleInteraksi);
     };
-  }, []);
+  }, [pathname]);
 
   async function toggleMute(e: React.MouseEvent) {
     e.preventDefault();
@@ -142,8 +230,9 @@ export default function BackgroundMusic() {
     const el = audioRef.current;
     if (!el) return;
 
-    if (muted) {
-      await mulaiPutarDenganSuara();
+    if (muted || !memutar) {
+      setDiaktifkanUser(true);
+      await lanjutkanPemutaran(false);
     } else {
       el.muted = true;
       setMuted(true);
@@ -155,9 +244,18 @@ export default function BackgroundMusic() {
       <audio
         ref={audioRef}
         src={infoMasa.src}
-        preload="none"
+        preload="metadata"
         loop
         muted={muted}
+        onLoadedMetadata={() => {
+          const el = audioRef.current;
+          if (el && Number.isFinite(el.duration) && el.duration > 1) {
+            setDurasiAudio(el.duration);
+          }
+          sinkronkanKeWaktuRealtime(true);
+        }}
+        onPlay={() => setMemutar(true)}
+        onPause={() => setMemutar(false)}
         onError={() => {
           setMemutar(false);
         }}
@@ -174,7 +272,7 @@ export default function BackgroundMusic() {
         </span>
         <div className="leading-tight max-w-[195px]">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-            {infoMasa.labelMasa} &bull; {muted ? "SENYAP" : "AKTIF"}
+            {infoMasa.labelMasa} &bull; {muted || !memutar ? "SENYAP" : "LIVE"}
           </p>
           <p className="text-xs font-semibold text-white truncate">
             {infoMasa.judulAlbum}
