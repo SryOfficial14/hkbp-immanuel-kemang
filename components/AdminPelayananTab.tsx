@@ -8,10 +8,17 @@ interface BerkasItem {
   label: string;
   namaFile: string;
   ukuranKb: number;
+  urlFile?: string;
 }
+
+type StatusVerifikasi =
+  | "Menunggu Verifikasi"
+  | "Berkas Lengkap"
+  | "Dikonfirmasi";
 
 interface PendaftaranAdminItem {
   id: string;
+  dbId?: number;
   jenis: "sidi" | "nikah" | "lainnya" | string;
   modeLainnya?: string;
   namaUtama: string;
@@ -22,7 +29,7 @@ interface PendaftaranAdminItem {
   catatan: string;
   berkas: BerkasItem[];
   dibuatPada: string;
-  status: "Menunggu Verifikasi" | "Berkas Lengkap" | "Dikonfirmasi";
+  status: StatusVerifikasi;
   sumber: "Database" | "Lokal";
 }
 
@@ -33,6 +40,7 @@ export default function AdminPelayananTab() {
   const [daftar, setDaftar] = useState<PendaftaranAdminItem[]>([]);
   const [filterJenis, setFilterJenis] = useState<string>("semua");
   const [memuat, setMemuat] = useState(true);
+  const [pesan, setPesan] = useState("");
 
   const muatData = useCallback(async () => {
     setMemuat(true);
@@ -44,6 +52,7 @@ export default function AdminPelayananTab() {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           for (const item of parsed) {
+            if (item.tersimpanDb) continue;
             hasilGabungan.push({
               id: String(item.id || Math.random()),
               jenis: item.jenis || "sidi",
@@ -62,7 +71,7 @@ export default function AdminPelayananTab() {
           }
         }
       } catch {
-        // Abaikan data lokal yang tidak valid
+        /* Abaikan data lokal yang tidak valid */
       }
     }
 
@@ -75,6 +84,7 @@ export default function AdminPelayananTab() {
       if (!error && Array.isArray(data)) {
         const dariDb: PendaftaranAdminItem[] = data.map((row) => ({
           id: `db-${row.id}`,
+          dbId: Number(row.id),
           jenis: row.jenis || "sidi",
           modeLainnya: row.mode_lainnya || undefined,
           namaUtama: row.nama_utama || "-",
@@ -87,7 +97,7 @@ export default function AdminPelayananTab() {
           dibuatPada: row.created_at
             ? new Date(row.created_at).toLocaleString("id-ID")
             : "-",
-          status: "Menunggu Verifikasi",
+          status: (row.status as StatusVerifikasi) || "Menunggu Verifikasi",
           sumber: "Database",
         }));
 
@@ -96,7 +106,7 @@ export default function AdminPelayananTab() {
         return;
       }
     } catch {
-      // Gunakan hasil lokal bila tabel belum dibuat
+      /* Gunakan hasil lokal bila tabel belum dibuat */
     }
 
     setDaftar(hasilGabungan);
@@ -107,13 +117,49 @@ export default function AdminPelayananTab() {
     muatData();
   }, [muatData]);
 
-  function ubahStatus(
-    id: string,
-    statusBaru: "Menunggu Verifikasi" | "Berkas Lengkap" | "Dikonfirmasi"
+  async function ubahStatus(
+    item: PendaftaranAdminItem,
+    statusBaru: StatusVerifikasi
   ) {
+    setPesan("");
     setDaftar((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: statusBaru } : item))
+      prev.map((row) =>
+        row.id === item.id ? { ...row, status: statusBaru } : row
+      )
     );
+
+    if (item.sumber === "Database" && item.dbId) {
+      const { error } = await supabase
+        .from("pendaftaran_pelayanan")
+        .update({ status: statusBaru })
+        .eq("id", item.dbId);
+
+      if (error) {
+        setPesan(`Gagal memperbarui status: ${error.message}`);
+      } else {
+        setPesan(`Status pendaftaran "${item.namaUtama}" diubah ke ${statusBaru}.`);
+      }
+    }
+  }
+
+  async function handleHapus(item: PendaftaranAdminItem) {
+    if (!confirm(`Hapus data pendaftaran atas nama "${item.namaUtama}"?`)) return;
+    setPesan("");
+
+    if (item.sumber === "Database" && item.dbId) {
+      const { error } = await supabase
+        .from("pendaftaran_pelayanan")
+        .delete()
+        .eq("id", item.dbId);
+
+      if (error) {
+        setPesan(`Gagal menghapus data: ${error.message}`);
+        return;
+      }
+    }
+
+    setDaftar((prev) => prev.filter((row) => row.id !== item.id));
+    setPesan("Data pendaftaran berhasil dihapus.");
   }
 
   function labelLayanan(jenis: string, mode?: string) {
@@ -173,6 +219,12 @@ export default function AdminPelayananTab() {
         </div>
       </div>
 
+      {pesan && (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium">
+          {pesan}
+        </div>
+      )}
+
       {memuat ? (
         <p className="text-sm text-slate-500 py-6 text-center">
           Memuat data pendaftaran {tahunBerjalan}...
@@ -192,9 +244,9 @@ export default function AdminPelayananTab() {
           {dataTersaring.map((item) => (
             <div
               key={item.id}
-              className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+              className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4"
             >
-              <div className="space-y-1 text-sm">
+              <div className="space-y-1.5 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-400/20 text-amber-900 border border-amber-400/40">
                     {labelLayanan(item.jenis, item.modeLainnya)}
@@ -227,15 +279,36 @@ export default function AdminPelayananTab() {
                 )}
 
                 {item.berkas.length > 0 && (
-                  <p className="text-xs text-slate-700">
-                    Berkas ({item.berkas.length}):{" "}
-                    {item.berkas
-                      .map((b) => `${b.label} (${b.namaFile}, ${b.ukuranKb} KB)`)
-                      .join("; ")}
-                  </p>
+                  <div className="pt-1 space-y-1">
+                    <p className="text-xs font-semibold text-slate-700">
+                      Berkas Lampiran ({item.berkas.length}):
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.berkas.map((b, idx) =>
+                        b.urlFile ? (
+                          <a
+                            key={idx}
+                            href={b.urlFile}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#061c33] text-amber-300 hover:bg-slate-800 transition"
+                          >
+                            📄 {b.label} ({b.ukuranKb} KB)
+                          </a>
+                        ) : (
+                          <span
+                            key={idx}
+                            className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700"
+                          >
+                            {b.label} ({b.namaFile}, {b.ukuranKb} KB)
+                          </span>
+                        )
+                      )}
+                    </div>
+                  </div>
                 )}
 
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-400 pt-1">
                   Terdaftar: {item.dibuatPada}
                 </p>
               </div>
@@ -251,7 +324,7 @@ export default function AdminPelayananTab() {
                   <button
                     key={st}
                     type="button"
-                    onClick={() => ubahStatus(item.id, st)}
+                    onClick={() => ubahStatus(item, st)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                       item.status === st
                         ? "bg-[#061c33] text-amber-300 border-[#061c33]"
@@ -261,6 +334,13 @@ export default function AdminPelayananTab() {
                     {st}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => handleHapus(item)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition"
+                >
+                  Hapus
+                </button>
               </div>
             </div>
           ))}

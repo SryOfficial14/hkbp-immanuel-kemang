@@ -1,11 +1,15 @@
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import PelayananPendaftaran from "@/components/PelayananPendaftaran";
 
 export default function HalamanPelayanan() {
   const tahunBerjalan = new Date().getFullYear();
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-800 pb-24">
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
+      <Navbar />
+
       <section
         className="relative bg-[#041424] text-white overflow-hidden bg-cover bg-center border-b border-white/10"
         style={{
@@ -37,7 +41,11 @@ export default function HalamanPelayanan() {
         </div>
       </section>
 
-      <PelayananPendaftaran />
-    </main>
+      <main className="flex-1">
+        <PelayananPendaftaran />
+      </main>
+
+      <Footer />
+    </div>
   );
 }

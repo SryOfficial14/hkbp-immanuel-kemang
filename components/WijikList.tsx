@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 export interface SintuaInfo {
   nama: string;
   nomor?: string;
+  foto?: string;
 }
 
 export interface WijikItem {
@@ -21,7 +22,8 @@ export interface WijikItem {
 }
 
 interface WijikListProps {
-  data: WijikItem[];
+  data?: WijikItem[];
+  items?: WijikItem[];
 }
 
 function bersihkanNomorWa(nomor?: string): string {
@@ -31,6 +33,14 @@ function bersihkanNomorWa(nomor?: string): string {
     digits = "62" + digits.slice(1);
   }
   return digits;
+}
+
+function ambilInisial(nama: string): string {
+  const bersih = nama.replace(/^St\.?\s*/i, "").trim();
+  const bagian = bersih.split(/\s+/).filter(Boolean);
+  if (bagian.length === 0) return "ST";
+  if (bagian.length === 1) return bagian[0].slice(0, 2).toUpperCase();
+  return (bagian[0][0] + bagian[1][0]).toUpperCase();
 }
 
 function normalisasiSintua(item: WijikItem): SintuaInfo[] {
@@ -44,19 +54,21 @@ function normalisasiSintua(item: WijikItem): SintuaInfo[] {
     return sumberArray
       .map((entry) => {
         if (typeof entry === "string") {
-          const [namaPart, nomorPart] = entry.split("|");
+          const [namaPart, nomorPart, fotoPart] = entry.split("|");
           return {
             nama: (namaPart || "").trim(),
             nomor: (nomorPart || "").trim(),
+            foto: (fotoPart || "").trim(),
           };
         }
         if (entry && typeof entry === "object") {
           return {
             nama: String(entry.nama || "").trim(),
             nomor: String(entry.nomor || "").trim(),
+            foto: String(entry.foto || "").trim(),
           };
         }
-        return { nama: "", nomor: "" };
+        return { nama: "", nomor: "", foto: "" };
       })
       .filter((s) => Boolean(s.nama));
   }
@@ -70,7 +82,6 @@ function normalisasiSintua(item: WijikItem): SintuaInfo[] {
 
   if (!mentah.trim()) return [];
 
-  // Coba parse jika berupa JSON string
   const trimmed = mentah.trim();
   if (trimmed.startsWith("[")) {
     try {
@@ -80,6 +91,7 @@ function normalisasiSintua(item: WijikItem): SintuaInfo[] {
           .map((e) => ({
             nama: String(e?.nama || e || "").trim(),
             nomor: String(e?.nomor || "").trim(),
+            foto: String(e?.foto || "").trim(),
           }))
           .filter((s) => Boolean(s.nama));
       }
@@ -93,10 +105,15 @@ function normalisasiSintua(item: WijikItem): SintuaInfo[] {
     .map((baris) => baris.trim())
     .filter(Boolean)
     .flatMap((baris) => {
-      // Jika ada format "Nama (0812...), Nama 2 (0813...)" atau "Nama - 0812..."
       if (baris.includes("|")) {
-        const [nama, nomor] = baris.split("|");
-        return [{ nama: nama.trim(), nomor: (nomor || "").trim() }];
+        const [nama, nomor, foto] = baris.split("|");
+        return [
+          {
+            nama: nama.trim(),
+            nomor: (nomor || "").trim(),
+            foto: (foto || "").trim(),
+          },
+        ];
       }
       return baris
         .split(",")
@@ -108,18 +125,29 @@ function normalisasiSintua(item: WijikItem): SintuaInfo[] {
             return {
               nama: matchKurung[1].trim(),
               nomor: matchKurung[2].trim(),
+              foto: "",
             };
           }
-          return { nama: potongan, nomor: "" };
+          return { nama: potongan, nomor: "", foto: "" };
         });
     });
 }
 
-export default function WijikList({ data }: WijikListProps) {
+export default function WijikList({ data, items }: WijikListProps) {
+  const sumberData = useMemo(
+    () => (Array.isArray(items) ? items : Array.isArray(data) ? data : []),
+    [items, data]
+  );
   const [cari, setCari] = useState("");
+  const [fotoModal, setFotoModal] = useState<{
+    nama: string;
+    wijik: string;
+    nomor?: string;
+    foto: string;
+  } | null>(null);
 
   const dataTerurut = useMemo(() => {
-    return [...data].sort((a, b) => {
+    return [...sumberData].sort((a, b) => {
       const uA = typeof a.urutan === "number" ? a.urutan : 999;
       const uB = typeof b.urutan === "number" ? b.urutan : 999;
       if (uA !== uB) return uA - uB;
@@ -128,7 +156,7 @@ export default function WijikList({ data }: WijikListProps) {
         "id"
       );
     });
-  }, [data]);
+  }, [sumberData]);
 
   const daftarTerfilter = useMemo(() => {
     const q = cari.trim().toLowerCase();
@@ -161,11 +189,11 @@ export default function WijikList({ data }: WijikListProps) {
           value={cari}
           onChange={(e) => setCari(e.target.value)}
           placeholder="Cari nama wijik, wilayah, nama sintua, atau nomor..."
-          className="w-full sm:max-w-md px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#0b2545]"
+          className="w-full sm:max-w-md px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#061c33]"
         />
         <p className="text-sm text-slate-600">
           Menampilkan <strong>{daftarTerfilter.length}</strong> dari{" "}
-          <strong>{data.length}</strong> wijik
+          <strong>{sumberData.length}</strong> wijik
         </p>
       </div>
 
@@ -197,42 +225,74 @@ export default function WijikList({ data }: WijikListProps) {
                   </div>
 
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                      Daftar Sintua ({daftarSintua.length})
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+                      Daftar Sintua ({daftarSintua.length} Sintua)
                     </p>
 
                     {daftarSintua.length > 0 ? (
-                      <ul className="space-y-2">
+                      <ul className="space-y-2.5">
                         {daftarSintua.map((s, idx) => {
                           const waDigits = bersihkanNomorWa(s.nomor);
+                          const pesanWa = encodeURIComponent(
+                            `Horas ${s.nama}, saya jemaat dari ${namaWijik} HKBP Immanuel Kemang ingin menghubungi.`
+                          );
+
                           return (
                             <li
                               key={`${item.id}-sintua-${idx}`}
-                              className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex items-center justify-between gap-2"
+                              className="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 flex items-center justify-between gap-3"
                             >
-                              <div className="min-w-0">
-                                <p className="text-sm font-semibold text-slate-800 truncate">
-                                  {s.nama}
-                                </p>
-                                {s.nomor ? (
-                                  <p className="text-xs text-slate-600">
-                                    No: {s.nomor}
-                                  </p>
+                              <div className="flex items-center gap-3 min-w-0">
+                                {s.foto ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setFotoModal({
+                                        nama: s.nama,
+                                        wijik: namaWijik,
+                                        nomor: s.nomor,
+                                        foto: s.foto!,
+                                      })
+                                    }
+                                    className="w-12 h-12 rounded-full overflow-hidden border-2 border-amber-400/70 shrink-0 focus:outline-none focus:ring-2 focus:ring-[#061c33]"
+                                    title={`Lihat foto ${s.nama}`}
+                                  >
+                                    <img
+                                      src={s.foto}
+                                      alt={s.nama}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </button>
                                 ) : (
-                                  <p className="text-[11px] text-slate-400">
-                                    Nomor belum diisi
-                                  </p>
+                                  <div className="w-12 h-12 rounded-full bg-[#061c33] text-amber-300 font-bold text-xs flex items-center justify-center shrink-0">
+                                    {ambilInisial(s.nama)}
+                                  </div>
                                 )}
+
+                                <div className="min-w-0">
+                                  <p className="text-sm font-bold text-[#061c33] truncate">
+                                    {s.nama}
+                                  </p>
+                                  {s.nomor ? (
+                                    <p className="text-xs text-slate-600 truncate">
+                                      WA: {s.nomor}
+                                    </p>
+                                  ) : (
+                                    <p className="text-[11px] text-slate-400">
+                                      Nomor belum diisi
+                                    </p>
+                                  )}
+                                </div>
                               </div>
 
                               {waDigits && (
                                 <a
-                                  href={`https://wa.me/${waDigits}`}
+                                  href={`https://wa.me/${waDigits}?text=${pesanWa}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                                  className="shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition"
                                 >
-                                  WA
+                                  Chat WA
                                 </a>
                               )}
                             </li>
@@ -255,12 +315,62 @@ export default function WijikList({ data }: WijikListProps) {
 
                 {item.kontak && (
                   <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">
-                    Kontak Wijik: <span className="font-medium">{item.kontak}</span>
+                    Kontak Wijik:{" "}
+                    <span className="font-medium">{item.kontak}</span>
                   </div>
                 )}
               </div>
             );
           })}
+        </div>
+      )}
+
+      {fotoModal && (
+        <div
+          onClick={() => setFotoModal(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl overflow-hidden max-w-sm w-full shadow-2xl border border-slate-200"
+          >
+            <div className="aspect-square bg-slate-100 relative">
+              <img
+                src={fotoModal.foto}
+                alt={fotoModal.nama}
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setFotoModal(null)}
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 text-white font-bold flex items-center justify-center hover:bg-black/80"
+                aria-label="Tutup foto"
+              >
+                &times;
+              </button>
+            </div>
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-amber-600 uppercase">
+                  {fotoModal.wijik}
+                </p>
+                <p className="font-bold text-[#061c33]">{fotoModal.nama}</p>
+                {fotoModal.nomor && (
+                  <p className="text-xs text-slate-500">{fotoModal.nomor}</p>
+                )}
+              </div>
+              {bersihkanNomorWa(fotoModal.nomor) && (
+                <a
+                  href={`https://wa.me/${bersihkanNomorWa(fotoModal.nomor)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition"
+                >
+                  Hubungi WA
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -19,6 +19,11 @@ interface BerkasTerunggah {
   label: string;
   namaFile: string;
   ukuranKb: number;
+  urlFile?: string;
+}
+
+interface BerkasDraftItem extends BerkasTerunggah {
+  fileAsli: File;
 }
 
 interface DataPendaftaran {
@@ -278,7 +283,7 @@ export default function PelayananPendaftaran() {
   const [tanggalTarget, setTanggalTarget] = useState("");
   const [noWa, setNoWa] = useState("");
   const [catatan, setCatatan] = useState("");
-  const [berkasMap, setBerkasMap] = useState<Record<string, BerkasTerunggah[]>>(
+  const [berkasMap, setBerkasMap] = useState<Record<string, BerkasDraftItem[]>>(
     {}
   );
   const [riwayat, setRiwayat] = useState<DataPendaftaran[]>([]);
@@ -371,11 +376,12 @@ export default function PelayananPendaftaran() {
       return;
     }
 
-    const daftarBaru: BerkasTerunggah[] = filesArr.map((file) => ({
+    const daftarBaru: BerkasDraftItem[] = filesArr.map((file) => ({
       syaratId: syarat.id,
       label: syarat.label,
       namaFile: file.name,
       ukuranKb: Math.max(1, Math.round(file.size / 1024)),
+      fileAsli: file,
     }));
 
     setBerkasMap((prev) => {
@@ -407,13 +413,53 @@ export default function PelayananPendaftaran() {
     });
   }
 
+  async function unggahBerkasKeStorage(
+    draft: BerkasDraftItem,
+    urutan: number
+  ): Promise<BerkasTerunggah> {
+    const namaBersih = draft.namaFile.replace(/[^a-zA-Z0-9.-]/g, "_");
+    const filePath = `${jenisForm}/${Date.now()}-${urutan}-${namaBersih}`;
+
+    let urlFile: string | undefined = undefined;
+
+    try {
+      const { error } = await supabase.storage
+        .from("berkas-pelayanan")
+        .upload(filePath, draft.fileAsli, { upsert: true });
+
+      if (!error) {
+        const { data } = supabase.storage
+          .from("berkas-pelayanan")
+          .getPublicUrl(filePath);
+        urlFile = data.publicUrl;
+      }
+    } catch {
+      /* Tetap lanjutkan penyimpanan metadata jika storage belum tersedia */
+    }
+
+    return {
+      syaratId: draft.syaratId,
+      label: draft.label,
+      namaFile: draft.namaFile,
+      ukuranKb: draft.ukuranKb,
+      urlFile,
+    };
+  }
+
   function buatTeksRingkasan(data: DataPendaftaran) {
     const daftarBerkasTeks =
       data.berkas.length > 0
         ? data.berkas
             .map(
               (b) =>
-                "  - " + b.label + " : " + b.namaFile + " (" + b.ukuranKb + " KB)"
+                "  - " +
+                b.label +
+                " : " +
+                b.namaFile +
+                " (" +
+                b.ukuranKb +
+                " KB)" +
+                (b.urlFile ? " -> " + b.urlFile : "")
             )
             .join("\n")
         : "  - Belum ada berkas dipilih";
@@ -431,7 +477,6 @@ export default function PelayananPendaftaran() {
       "- No. WA: " + data.noWa,
       data.catatan ? "- Catatan: " + data.catatan : "",
       "- Berkas Terdaftar:\n" + daftarBerkasTeks,
-      "(Mohon lampirkan file berkas yang sesuai saat mengirim pesan/email)",
     ]
       .filter(Boolean)
       .join("\n");
@@ -501,7 +546,13 @@ export default function PelayananPendaftaran() {
     }
 
     setMenyimpan(true);
-    const semuaBerkas = Object.values(berkasMap).flat();
+    const semuaDraft = Object.values(berkasMap).flat();
+    const semuaBerkas: BerkasTerunggah[] = [];
+
+    for (let i = 0; i < semuaDraft.length; i++) {
+      const hasilUpload = await unggahBerkasKeStorage(semuaDraft[i], i);
+      semuaBerkas.push(hasilUpload);
+    }
 
     const entriBaru: DataPendaftaran = {
       id: String(Date.now()),
@@ -535,6 +586,7 @@ export default function PelayananPendaftaran() {
           no_wa: entriBaru.noWa,
           catatan: entriBaru.catatan ? entriBaru.catatan : null,
           berkas: entriBaru.berkas,
+          status: "Menunggu Verifikasi",
         })
         .select()
         .single();
@@ -845,7 +897,7 @@ export default function PelayananPendaftaran() {
               disabled={menyimpan}
               className="px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition shadow-sm disabled:opacity-60"
             >
-              {menyimpan ? "Menyimpan..." : "Simpan Pendaftaran & Berkas"}
+              {menyimpan ? "Mengunggah & Menyimpan..." : "Simpan Pendaftaran & Berkas"}
             </button>
           </div>
         </form>
@@ -877,12 +929,28 @@ export default function PelayananPendaftaran() {
                       • WA: {item.noWa}
                     </p>
                     {item.berkas.length > 0 && (
-                      <p className="text-xs text-slate-700">
-                        Berkas:{" "}
-                        {item.berkas
-                          .map((b) => b.label + " — " + b.namaFile)
-                          .join(", ")}
-                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {item.berkas.map((b, i) =>
+                          b.urlFile ? (
+                            <a
+                              key={i}
+                              href={b.urlFile}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                            >
+                              📄 {b.label}
+                            </a>
+                          ) : (
+                            <span
+                              key={i}
+                              className="text-[11px] px-2.5 py-1 rounded-md bg-slate-200/70 text-slate-700"
+                            >
+                              {b.label} — {b.namaFile}
+                            </span>
+                          )
+                        )}
+                      </div>
                     )}
                     <p className="text-[11px] text-slate-400">
                       Dicatat: {item.dibuatPada}

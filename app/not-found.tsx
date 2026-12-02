@@ -1,4 +1,5 @@
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 export default function NotFound() {
   return (
@@ -23,12 +24,7 @@ export default function NotFound() {
         </div>
       </main>
 
-      <footer className="bg-[#041424] text-white/60 py-8 px-4 text-center text-sm">
-        <p className="text-white font-semibold mb-1">
-          HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci
-        </p>
-        <p>&copy; 2027 hkbpimmanuelkemang.web.id</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

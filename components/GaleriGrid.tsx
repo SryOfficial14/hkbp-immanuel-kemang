@@ -6,6 +6,7 @@ export interface GaleriItem {
   id: number;
   judul: string;
   tanggal?: string;
+  deskripsi?: string;
   url_foto: string;
 }
 
@@ -14,7 +15,7 @@ export default function GaleriGrid({ items }: { items: GaleriItem[] }) {
 
   if (!items || items.length === 0) {
     return (
-      <div className="bg-white rounded-xl p-10 border border-slate-200 text-center text-slate-500">
+      <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500">
         Belum ada foto kegiatan yang diunggah.
       </div>
     );
@@ -28,20 +29,29 @@ export default function GaleriGrid({ items }: { items: GaleriItem[] }) {
             key={item.id}
             type="button"
             onClick={() => setSelected(item)}
-            className="text-left bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition group focus:outline-none focus:ring-2 focus:ring-amber-400"
+            className="text-left bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition group focus:outline-none focus:ring-2 focus:ring-amber-400 flex flex-col"
           >
-            <div className="aspect-video bg-slate-200 overflow-hidden">
+            <div className="aspect-video bg-slate-200 overflow-hidden w-full">
               <img
                 src={item.url_foto}
                 alt={item.judul}
                 className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
               />
             </div>
-            <div className="p-4">
-              <p className="text-xs text-slate-400">{item.tanggal || ""}</p>
-              <h2 className="font-bold text-[#061c33] mt-1 group-hover:text-amber-600 transition">
+            <div className="p-5 flex-1 flex flex-col">
+              {item.tanggal && (
+                <p className="text-xs font-medium text-slate-400">
+                  {item.tanggal}
+                </p>
+              )}
+              <h2 className="text-lg font-bold text-[#061c33] mt-1 leading-snug group-hover:text-amber-600 transition">
                 {item.judul}
               </h2>
+              {item.deskripsi && (
+                <p className="text-sm text-slate-600 mt-2 leading-relaxed line-clamp-3 whitespace-pre-line">
+                  {item.deskripsi}
+                </p>
+              )}
             </div>
           </button>
         ))}
@@ -74,7 +84,7 @@ export default function GaleriGrid({ items }: { items: GaleriItem[] }) {
               />
             </div>
 
-            <div className="p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-base sm:text-lg">
                   {selected.judul}
@@ -82,6 +92,11 @@ export default function GaleriGrid({ items }: { items: GaleriItem[] }) {
                 {selected.tanggal && (
                   <p className="text-xs text-slate-300 mt-0.5">
                     {selected.tanggal}
+                  </p>
+                )}
+                {selected.deskripsi && (
+                  <p className="text-xs text-slate-300 mt-1.5 whitespace-pre-line">
+                    {selected.deskripsi}
                   </p>
                 )}
               </div>

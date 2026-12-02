@@ -1,17 +1,10 @@
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import GaleriGrid, { GaleriItem } from "@/components/GaleriGrid";
 
-export const revalidate = 60;
-
-interface GaleriItem {
-  id: number;
-  judul: string;
-  tanggal?: string;
-  deskripsi?: string;
-  url_foto: string;
-  created_at?: string;
-}
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function GaleriPage() {
   const tahunBerjalan = new Date().getFullYear();
@@ -35,49 +28,13 @@ export default async function GaleriPage() {
           </h1>
           <p className="text-slate-300 mt-2 max-w-xl text-sm sm:text-base">
             Kumpulan momen persekutuan, ibadah, dan kegiatan pelayanan HKBP
-            Immanuel Kemang.
+            Immanuel Kemang. Klik foto untuk memperbesar.
           </p>
         </div>
       </section>
 
       <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
-        {galeri && galeri.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(galeri as GaleriItem[]).map((item) => (
-              <article
-                key={item.id}
-                className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col"
-              >
-                <div className="aspect-video bg-slate-200 overflow-hidden">
-                  <img
-                    src={item.url_foto}
-                    alt={item.judul}
-                    className="w-full h-full object-cover hover:scale-105 transition duration-300"
-                  />
-                </div>
-                <div className="p-5 flex-1 flex flex-col">
-                  {item.tanggal && (
-                    <p className="text-xs font-medium text-slate-400">
-                      {item.tanggal}
-                    </p>
-                  )}
-                  <h2 className="text-lg font-bold text-[#061c33] mt-1 leading-snug">
-                    {item.judul}
-                  </h2>
-                  {item.deskripsi && (
-                    <p className="text-sm text-slate-600 mt-2 leading-relaxed whitespace-pre-line">
-                      {item.deskripsi}
-                    </p>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500">
-            Belum ada foto kegiatan yang diunggah.
-          </div>
-        )}
+        <GaleriGrid items={(galeri as GaleriItem[]) || []} />
       </main>
 
       <Footer />

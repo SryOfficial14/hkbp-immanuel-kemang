@@ -7,6 +7,7 @@ import AdminPelayananTab from "@/components/AdminPelayananTab";
 import AdminStatistikTab from "@/components/AdminStatistikTab";
 import AdminWartaPdfForm from "@/components/AdminWartaPdfForm";
 import AdminGaleriTab from "@/components/AdminGaleriTab";
+import AdminWijikTab from "@/components/AdminWijikTab";
 
 type TabAktif =
   | "statistik"
@@ -36,14 +37,6 @@ interface WartaItem {
   created_at?: string;
 }
 
-interface WijikItem {
-  id: number;
-  nama_wijik: string;
-  wilayah?: string;
-  pelayan?: string;
-  keterangan?: string;
-}
-
 interface DoaItem {
   id: number;
   nama?: string;
@@ -63,13 +56,23 @@ interface PengunjungItem {
   waktu_kunjung?: string;
 }
 
+const KUNCI_SESI_ADMIN = "hkbp_admin_terautentikasi";
+const PASSWORD_ADMIN_DEFAULT =
+  process.env.NEXT_PUBLIC_ADMIN_PASSWORD || "hkbpkemang2026";
+
 export default function HalamanAdmin() {
   const tahunBerjalan = new Date().getFullYear();
+
+  const [sudahLogin, setSudahLogin] = useState(false);
+  const [cekSesiSelesai, setCekSesiSelesai] = useState(false);
+  const [inputPassword, setInputPassword] = useState("");
+  const [errorLogin, setErrorLogin] = useState("");
+
   const [tabAktif, setTabAktif] = useState<TabAktif>("statistik");
 
   const [jadwalList, setJadwalList] = useState<JadwalItem[]>([]);
   const [wartaList, setWartaList] = useState<WartaItem[]>([]);
-  const [wijikList, setWijikList] = useState<WijikItem[]>([]);
+  const [jumlahWijik, setJumlahWijik] = useState<number>(0);
   const [jumlahGaleri, setJumlahGaleri] = useState<number>(0);
   const [doaList, setDoaList] = useState<DoaItem[]>([]);
   const [pengunjungList, setPengunjungList] = useState<PengunjungItem[]>([]);
@@ -92,19 +95,20 @@ export default function HalamanAdmin() {
   const [tanggalWarta, setTanggalWarta] = useState("");
   const [isiWarta, setIsiWarta] = useState("");
 
-  // Wijik
-  const [editWijikId, setEditWijikId] = useState<number | null>(null);
-  const [namaWijik, setNamaWijik] = useState("");
-  const [wilayahWijik, setWilayahWijik] = useState("");
-  const [pelayanWijik, setPelayanWijik] = useState("");
-  const [ketWijik, setKetWijik] = useState("");
+  useEffect(() => {
+    const tersimpan = sessionStorage.getItem(KUNCI_SESI_ADMIN);
+    if (tersimpan === "1") {
+      setSudahLogin(true);
+    }
+    setCekSesiSelesai(true);
+  }, []);
 
   async function muatSemuaData() {
     const [resJadwal, resWarta, resWijik, resGaleri, resDoa, resPengunjung] =
       await Promise.all([
         supabase.from("jadwal_ibadah").select("*").order("id", { ascending: true }),
         supabase.from("warta_jemaat").select("*").order("created_at", { ascending: false }),
-        supabase.from("wijik").select("*").order("id", { ascending: true }),
+        supabase.from("wijik").select("id"),
         supabase.from("galeri").select("id"),
         supabase.from("permohonan_doa").select("*").order("created_at", { ascending: false }),
         supabase
@@ -116,7 +120,7 @@ export default function HalamanAdmin() {
 
     if (resJadwal.data) setJadwalList(resJadwal.data as JadwalItem[]);
     if (resWarta.data) setWartaList(resWarta.data as WartaItem[]);
-    if (resWijik.data) setWijikList(resWijik.data as WijikItem[]);
+    if (resWijik.data) setJumlahWijik(resWijik.data.length);
     if (resGaleri.data) setJumlahGaleri(resGaleri.data.length);
     if (resDoa.data) setDoaList(resDoa.data as DoaItem[]);
     if (resPengunjung.data) setPengunjungList(resPengunjung.data as PengunjungItem[]);
@@ -132,8 +136,28 @@ export default function HalamanAdmin() {
   }
 
   useEffect(() => {
-    muatSemuaData();
-  }, []);
+    if (sudahLogin) {
+      muatSemuaData();
+    }
+  }, [sudahLogin]);
+
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorLogin("");
+    if (inputPassword.trim() === PASSWORD_ADMIN_DEFAULT) {
+      sessionStorage.setItem(KUNCI_SESI_ADMIN, "1");
+      setSudahLogin(true);
+      setInputPassword("");
+    } else {
+      setErrorLogin("Kata sandi admin salah. Silakan coba lagi.");
+    }
+  }
+
+  function handleLogout() {
+    sessionStorage.removeItem(KUNCI_SESI_ADMIN);
+    setSudahLogin(false);
+    setInputPassword("");
+  }
 
   // --- JADWAL ---
   function resetFormJadwal() {
@@ -222,49 +246,6 @@ export default function HalamanAdmin() {
     }
   }
 
-  // --- WIJIK ---
-  function resetFormWijik() {
-    setEditWijikId(null);
-    setNamaWijik("");
-    setWilayahWijik("");
-    setPelayanWijik("");
-    setKetWijik("");
-  }
-
-  async function handleSimpanWijik(e: React.FormEvent) {
-    e.preventDefault();
-    setMenyimpan(true);
-    setPesanGlobal("");
-    const payload = {
-      nama_wijik: namaWijik.trim(),
-      wilayah: wilayahWijik.trim() || null,
-      pelayan: pelayanWijik.trim() || null,
-      keterangan: ketWijik.trim() || null,
-    };
-
-    const { error } = editWijikId
-      ? await supabase.from("wijik").update(payload).eq("id", editWijikId)
-      : await supabase.from("wijik").insert(payload);
-
-    setMenyimpan(false);
-    if (error) setPesanGlobal(`Gagal menyimpan wijik: ${error.message}`);
-    else {
-      setPesanGlobal(editWijikId ? "Data wijik diperbarui." : "Data wijik ditambahkan.");
-      resetFormWijik();
-      muatSemuaData();
-    }
-  }
-
-  async function handleHapusWijik(id: number) {
-    if (!confirm("Hapus data wijik ini?")) return;
-    const { error } = await supabase.from("wijik").delete().eq("id", id);
-    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
-    else {
-      setPesanGlobal("Data wijik berhasil dihapus.");
-      muatSemuaData();
-    }
-  }
-
   // --- DOA & PENGUNJUNG ---
   async function handleHapusDoa(id: number) {
     if (!confirm("Hapus permohonan doa ini?")) return;
@@ -278,11 +259,85 @@ export default function HalamanAdmin() {
     muatSemuaData();
   }
 
+  if (!cekSesiSelesai) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-[#061c33] rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!sudahLogin) {
+    return (
+      <div className="min-h-screen bg-[#041424] flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white rounded-2xl p-7 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/logo-hkbp.png"
+              alt="Logo HKBP"
+              className="w-10 h-10 object-contain"
+            />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-600">
+                Portal Administrasi
+              </p>
+              <h1 className="text-lg font-extrabold text-[#061c33]">
+                Login Admin HKBP Immanuel Kemang
+              </h1>
+            </div>
+          </div>
+
+          {errorLogin && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+              {errorLogin}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-semibold text-slate-700 mb-1.5"
+              >
+                Kata Sandi Admin
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                required
+                value={inputPassword}
+                onChange={(e) => setInputPassword(e.target.value)}
+                placeholder="Masukkan kata sandi sekretariat/admin..."
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#061c33]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#061c33] text-amber-300 font-bold text-sm hover:bg-slate-800 transition"
+            >
+              Masuk ke Dashboard
+            </button>
+          </form>
+
+          <div className="pt-2 border-t border-slate-100 text-center">
+            <Link
+              href="/"
+              className="text-xs font-semibold text-slate-500 hover:text-[#061c33] transition"
+            >
+              &larr; Kembali ke Halaman Utama
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const daftarTab: { key: TabAktif; label: string; count?: number }[] = [
     { key: "statistik", label: "Jumlah Jemaat" },
     { key: "jadwal", label: "Jadwal Ibadah", count: jadwalList.length },
     { key: "warta", label: "Warta Jemaat", count: wartaList.length },
-    { key: "wijik", label: "Wijik & Pelayan", count: wijikList.length },
+    { key: "wijik", label: "Wijik & Pelayan", count: jumlahWijik },
     { key: "galeri", label: "Galeri", count: jumlahGaleri },
     { key: "doa", label: "Permohonan Doa", count: doaList.length },
     { key: "pendaftaran", label: "Pendaftaran", count: jumlahPendaftaran },
@@ -307,12 +362,13 @@ export default function HalamanAdmin() {
             >
               Lihat Web
             </Link>
-            <Link
-              href="/"
+            <button
+              type="button"
+              onClick={handleLogout}
               className="px-3.5 py-1.5 rounded-lg bg-rose-950 text-rose-100 text-xs font-semibold hover:bg-rose-900 transition"
             >
               Keluar
-            </Link>
+            </button>
           </div>
         </div>
       </header>
@@ -363,6 +419,9 @@ export default function HalamanAdmin() {
           <AdminGaleriTab onUpdateCount={(c) => setJumlahGaleri(c)} />
         )}
         {tabAktif === "pendaftaran" && <AdminPelayananTab />}
+        {tabAktif === "wijik" && (
+          <AdminWijikTab onUpdateCount={(c) => setJumlahWijik(c)} />
+        )}
 
         {/* TAB WARTA JEMAAT */}
         {tabAktif === "warta" && (
@@ -592,117 +651,6 @@ export default function HalamanAdmin() {
                       <button
                         type="button"
                         onClick={() => handleHapusJadwal(item.id)}
-                        className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB WIJIK & PELAYAN */}
-        {tabAktif === "wijik" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <form
-              onSubmit={handleSimpanWijik}
-              className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3.5 h-fit"
-            >
-              <h2 className="text-lg font-bold text-[#061c33]">
-                {editWijikId ? "Edit Wijik & Pelayan" : "Tambah Wijik & Pelayan"}
-              </h2>
-              <input
-                type="text"
-                required
-                value={namaWijik}
-                onChange={(e) => setNamaWijik(e.target.value)}
-                placeholder="Nama Wijik"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                value={wilayahWijik}
-                onChange={(e) => setWilayahWijik(e.target.value)}
-                placeholder="Wilayah"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                value={pelayanWijik}
-                onChange={(e) => setPelayanWijik(e.target.value)}
-                placeholder="Nama Pelayan / Sintua"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <textarea
-                rows={2}
-                value={ketWijik}
-                onChange={(e) => setKetWijik(e.target.value)}
-                placeholder="Keterangan (opsional)"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={menyimpan}
-                  className="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300"
-                >
-                  {menyimpan ? "Menyimpan..." : editWijikId ? "Update" : "Simpan"}
-                </button>
-                {editWijikId && (
-                  <button
-                    type="button"
-                    onClick={resetFormWijik}
-                    className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm"
-                  >
-                    Batal
-                  </button>
-                )}
-              </div>
-            </form>
-
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-              <h2 className="text-lg font-bold text-[#061c33]">
-                Daftar Wijik &amp; Pelayan ({wijikList.length})
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {wijikList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <p className="font-bold text-[#061c33]">{item.nama_wijik}</p>
-                      {item.pelayan && (
-                        <p className="text-xs text-slate-600 mt-0.5">
-                          Pelayan: {item.pelayan}
-                        </p>
-                      )}
-                      {item.wilayah && (
-                        <p className="text-xs text-slate-500">
-                          Wilayah: {item.wilayah}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex gap-2 pt-2 border-t border-slate-200/70">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditWijikId(item.id);
-                          setNamaWijik(item.nama_wijik);
-                          setWilayahWijik(item.wilayah || "");
-                          setPelayanWijik(item.pelayan || "");
-                          setKetWijik(item.keterangan || "");
-                        }}
-                        className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleHapusWijik(item.id)}
                         className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
                       >
                         Hapus

@@ -5,12 +5,13 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import WijikList, { WijikItem } from "@/components/WijikList";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Daftar Wijik & Pelayan – HKBP Immanuel Kemang",
   description:
-    "Daftar pembagian wilayah pelayanan (Wijik) beserta kontak WhatsApp Sintua koordinator HKBP Immanuel Kemang.",
+    "Daftar pembagian wilayah pelayanan (Wijik) beserta foto dan kontak WhatsApp Sintua koordinator HKBP Immanuel Kemang.",
 };
 
 export default async function WijikPage() {
@@ -34,8 +35,8 @@ export default async function WijikPage() {
             Daftar Wijik &amp; Pelayan
           </h1>
           <p className="text-slate-300 mt-2 max-w-xl text-sm sm:text-base">
-            Informasi pembagian wilayah pelayanan (Wijik) beserta Sintua
-            koordinator HKBP Immanuel Kemang.
+            Informasi pembagian wilayah pelayanan (Wijik) beserta daftar Sintua,
+            foto, dan kontak WhatsApp HKBP Immanuel Kemang.
           </p>
         </div>
       </section>

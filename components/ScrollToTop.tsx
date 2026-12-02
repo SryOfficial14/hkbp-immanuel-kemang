@@ -20,7 +20,7 @@ export default function ScrollToTop() {
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label="Kembali ke atas"
-      className="fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#061c33] text-amber-400 shadow-lg border border-white/15 hover:bg-[#0d355e] transition flex items-center justify-center"
+      className="fixed bottom-20 right-5 z-40 w-11 h-11 rounded-full bg-[#061c33] text-amber-400 shadow-lg border border-white/15 hover:bg-[#0d355e] transition flex items-center justify-center"
     >
       <svg
         className="w-5 h-5"
