@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 
 type KategoriBuku =
   | "alkitab"
@@ -11,257 +10,794 @@ type KategoriBuku =
   | "kidung-jemaat"
   | "ende-sekolah-minggu";
 
-interface InfoKategori {
-  id: KategoriBuku;
-  judul: string;
-  subjudul: string;
-  kodeSingkat: string;
-  ringkasan: string;
-  rentangNomor: string;
-  bahasa: string;
-  kegunaanIbadah: string;
-  labelInput: string;
-  placeholderInput: string;
-  urlPortalResmi: string;
+type VersiAlkitab = "toba" | "tb" | "nkjv";
+
+interface KitabMeta {
+  slugId: string;
+  enName: string;
+  toba: string;
+  tb: string;
+  nkjv: string;
+  perjanjian: "PL" | "PB";
+  jumlahPasal: number;
 }
 
-const DAFTAR_KATEGORI: InfoKategori[] = [
-  {
-    id: "alkitab",
-    judul: "Alkitab",
-    subjudul: "Baca TB, Batak Toba & NKJV",
-    kodeSingkat: "Bibel / TB / NKJV",
-    ringkasan:
-      "Akses pembacaan Firman Tuhan dalam Terjemahan Baru (Bahasa Indonesia), Bibel Bahasa Batak Toba, serta New King James Version (NKJV) untuk kebaktian dan saat teduh.",
-    rentangNomor: "66 Kitab (Perjanjian Lama & Perjanjian Baru)",
-    bahasa: "Indonesia, Batak Toba & Inggris",
-    kegunaanIbadah: "Pembacaan Epistel, Evangelium & Saat Teduh Harian",
-    labelInput: "Cari Kitab / Pasal",
-    placeholderInput: "Contoh: Mazmur 23 atau Mateus 5:1-12",
-    urlPortalResmi: "https://hkbp.or.id",
-  },
-  {
+interface AyatItem {
+  nomor: number;
+  teks: string;
+}
+
+interface LaguItem {
+  nomor: number;
+  judul: string;
+}
+
+const DAFTAR_KITAB: KitabMeta[] = [
+  // PERJANJIAN LAMA (39 Kitab)
+  { slugId: "Kejadian", enName: "Genesis", toba: "1 Musa", tb: "Kejadian", nkjv: "Genesis", perjanjian: "PL", jumlahPasal: 50 },
+  { slugId: "Keluaran", enName: "Exodus", toba: "2 Musa", tb: "Keluaran", nkjv: "Exodus", perjanjian: "PL", jumlahPasal: 40 },
+  { slugId: "Imamat", enName: "Leviticus", toba: "3 Musa", tb: "Imamat", nkjv: "Leviticus", perjanjian: "PL", jumlahPasal: 27 },
+  { slugId: "Bilangan", enName: "Numbers", toba: "4 Musa", tb: "Bilangan", nkjv: "Numbers", perjanjian: "PL", jumlahPasal: 36 },
+  { slugId: "Ulangan", enName: "Deuteronomy", toba: "5 Musa", tb: "Ulangan", nkjv: "Deuteronomy", perjanjian: "PL", jumlahPasal: 34 },
+  { slugId: "Yosua", enName: "Joshua", toba: "Josua", tb: "Yosua", nkjv: "Joshua", perjanjian: "PL", jumlahPasal: 24 },
+  { slugId: "Hakim-hakim", enName: "Judges", toba: "Panguhum", tb: "Hakim-hakim", nkjv: "Judges", perjanjian: "PL", jumlahPasal: 21 },
+  { slugId: "Rut", enName: "Ruth", toba: "Rut", tb: "Rut", nkjv: "Ruth", perjanjian: "PL", jumlahPasal: 4 },
+  { slugId: "1 Samuel", enName: "1 Samuel", toba: "1 Samuel", tb: "1 Samuel", nkjv: "1 Samuel", perjanjian: "PL", jumlahPasal: 31 },
+  { slugId: "2 Samuel", enName: "2 Samuel", toba: "2 Samuel", tb: "2 Samuel", nkjv: "2 Samuel", perjanjian: "PL", jumlahPasal: 24 },
+  { slugId: "1 Raja-raja", enName: "1 Kings", toba: "1 Raja-raja", tb: "1 Raja-raja", nkjv: "1 Kings", perjanjian: "PL", jumlahPasal: 22 },
+  { slugId: "2 Raja-raja", enName: "2 Kings", toba: "2 Raja-raja", tb: "2 Raja-raja", nkjv: "2 Kings", perjanjian: "PL", jumlahPasal: 25 },
+  { slugId: "1 Tawarikh", enName: "1 Chronicles", toba: "1 Kronika", tb: "1 Tawarikh", nkjv: "1 Chronicles", perjanjian: "PL", jumlahPasal: 29 },
+  { slugId: "2 Tawarikh", enName: "2 Chronicles", toba: "2 Kronika", tb: "2 Tawarikh", nkjv: "2 Chronicles", perjanjian: "PL", jumlahPasal: 36 },
+  { slugId: "Ezra", enName: "Ezra", toba: "Esra", tb: "Ezra", nkjv: "Ezra", perjanjian: "PL", jumlahPasal: 10 },
+  { slugId: "Nehemia", enName: "Nehemiah", toba: "Nehemia", tb: "Nehemia", nkjv: "Nehemiah", perjanjian: "PL", jumlahPasal: 13 },
+  { slugId: "Ester", enName: "Esther", toba: "Ester", tb: "Ester", nkjv: "Esther", perjanjian: "PL", jumlahPasal: 10 },
+  { slugId: "Ayub", enName: "Job", toba: "Job", tb: "Ayub", nkjv: "Job", perjanjian: "PL", jumlahPasal: 42 },
+  { slugId: "Mazmur", enName: "Psalms", toba: "Psalmen", tb: "Mazmur", nkjv: "Psalms", perjanjian: "PL", jumlahPasal: 150 },
+  { slugId: "Amsal", enName: "Proverbs", toba: "Poda", tb: "Amsal", nkjv: "Proverbs", perjanjian: "PL", jumlahPasal: 31 },
+  { slugId: "Pengkhotbah", enName: "Ecclesiastes", toba: "Parjamita", tb: "Pengkhotbah", nkjv: "Ecclesiastes", perjanjian: "PL", jumlahPasal: 12 },
+  { slugId: "Kidung Agung", enName: "Song of Solomon", toba: "Angka Ende", tb: "Kidung Agung", nkjv: "Song of Solomon", perjanjian: "PL", jumlahPasal: 8 },
+  { slugId: "Yesaya", enName: "Isaiah", toba: "Jesaja", tb: "Yesaya", nkjv: "Isaiah", perjanjian: "PL", jumlahPasal: 66 },
+  { slugId: "Yeremia", enName: "Jeremiah", toba: "Jeremia", tb: "Yeremia", nkjv: "Jeremiah", perjanjian: "PL", jumlahPasal: 52 },
+  { slugId: "Ratapan", enName: "Lamentations", toba: "Andung-andung", tb: "Ratapan", nkjv: "Lamentations", perjanjian: "PL", jumlahPasal: 5 },
+  { slugId: "Yehezkiel", enName: "Ezekiel", toba: "Hesekiel", tb: "Yehezkiel", nkjv: "Ezekiel", perjanjian: "PL", jumlahPasal: 48 },
+  { slugId: "Daniel", enName: "Daniel", toba: "Daniel", tb: "Daniel", nkjv: "Daniel", perjanjian: "PL", jumlahPasal: 12 },
+  { slugId: "Hosea", enName: "Hosea", toba: "Hosea", tb: "Hosea", nkjv: "Hosea", perjanjian: "PL", jumlahPasal: 14 },
+  { slugId: "Yoel", enName: "Joel", toba: "Joel", tb: "Yoel", nkjv: "Joel", perjanjian: "PL", jumlahPasal: 3 },
+  { slugId: "Amos", enName: "Amos", toba: "Amos", tb: "Amos", nkjv: "Amos", perjanjian: "PL", jumlahPasal: 9 },
+  { slugId: "Obaja", enName: "Obadiah", toba: "Obaja", tb: "Obaja", nkjv: "Obadiah", perjanjian: "PL", jumlahPasal: 1 },
+  { slugId: "Yunus", enName: "Jonah", toba: "Jona", tb: "Yunus", nkjv: "Jonah", perjanjian: "PL", jumlahPasal: 4 },
+  { slugId: "Mikha", enName: "Micah", toba: "Mika", tb: "Mikha", nkjv: "Micah", perjanjian: "PL", jumlahPasal: 7 },
+  { slugId: "Nahum", enName: "Nahum", toba: "Nahum", tb: "Nahum", nkjv: "Nahum", perjanjian: "PL", jumlahPasal: 3 },
+  { slugId: "Habakuk", enName: "Habakkuk", toba: "Habakuk", tb: "Habakuk", nkjv: "Habakkuk", perjanjian: "PL", jumlahPasal: 3 },
+  { slugId: "Zefanya", enName: "Zephaniah", toba: "Sepania", tb: "Zefanya", nkjv: "Zephaniah", perjanjian: "PL", jumlahPasal: 3 },
+  { slugId: "Hagai", enName: "Haggai", toba: "Haggai", tb: "Hagai", nkjv: "Haggai", perjanjian: "PL", jumlahPasal: 2 },
+  { slugId: "Zakharia", enName: "Zechariah", toba: "Sakaria", tb: "Zakharia", nkjv: "Zechariah", perjanjian: "PL", jumlahPasal: 14 },
+  { slugId: "Maleakhi", enName: "Malachi", toba: "Maleaki", tb: "Maleakhi", nkjv: "Malachi", perjanjian: "PL", jumlahPasal: 4 },
+
+  // PERJANJIAN BARU (27 Kitab)
+  { slugId: "Matius", enName: "Matthew", toba: "Mateus", tb: "Matius", nkjv: "Matthew", perjanjian: "PB", jumlahPasal: 28 },
+  { slugId: "Markus", enName: "Mark", toba: "Markus", tb: "Markus", nkjv: "Mark", perjanjian: "PB", jumlahPasal: 16 },
+  { slugId: "Lukas", enName: "Luke", toba: "Lukas", tb: "Lukas", nkjv: "Luke", perjanjian: "PB", jumlahPasal: 24 },
+  { slugId: "Yohanes", enName: "John", toba: "Johannes", tb: "Yohanes", nkjv: "John", perjanjian: "PB", jumlahPasal: 21 },
+  { slugId: "Kisah Para Rasul", enName: "Acts", toba: "Ulaon ni Apostel", tb: "Kisah Para Rasul", nkjv: "Acts", perjanjian: "PB", jumlahPasal: 28 },
+  { slugId: "Roma", enName: "Romans", toba: "Rom", tb: "Roma", nkjv: "Romans", perjanjian: "PB", jumlahPasal: 16 },
+  { slugId: "1 Korintus", enName: "1 Corinthians", toba: "1 Korint", tb: "1 Korintus", nkjv: "1 Corinthians", perjanjian: "PB", jumlahPasal: 16 },
+  { slugId: "2 Korintus", enName: "2 Corinthians", toba: "2 Korint", tb: "2 Korintus", nkjv: "2 Corinthians", perjanjian: "PB", jumlahPasal: 13 },
+  { slugId: "Galatia", enName: "Galatians", toba: "Galatia", tb: "Galatia", nkjv: "Galatians", perjanjian: "PB", jumlahPasal: 6 },
+  { slugId: "Efesus", enName: "Ephesians", toba: "Epesus", tb: "Efesus", nkjv: "Ephesians", perjanjian: "PB", jumlahPasal: 6 },
+  { slugId: "Filipi", enName: "Philippians", toba: "Pilippi", tb: "Filipi", nkjv: "Philippians", perjanjian: "PB", jumlahPasal: 4 },
+  { slugId: "Kolose", enName: "Colossians", toba: "Kolosse", tb: "Kolose", nkjv: "Colossians", perjanjian: "PB", jumlahPasal: 4 },
+  { slugId: "1 Tesalonika", enName: "1 Thessalonians", toba: "1 Tessalonik", tb: "1 Tesalonika", nkjv: "1 Thessalonians", perjanjian: "PB", jumlahPasal: 5 },
+  { slugId: "2 Tesalonika", enName: "2 Thessalonians", toba: "2 Tessalonik", tb: "2 Tesalonika", nkjv: "2 Thessalonians", perjanjian: "PB", jumlahPasal: 3 },
+  { slugId: "1 Timotius", enName: "1 Timothy", toba: "1 Timoteus", tb: "1 Timotius", nkjv: "1 Timothy", perjanjian: "PB", jumlahPasal: 6 },
+  { slugId: "2 Timotius", enName: "2 Timothy", toba: "2 Timoteus", tb: "2 Timotius", nkjv: "2 Timothy", perjanjian: "PB", jumlahPasal: 4 },
+  { slugId: "Titus", enName: "Titus", toba: "Titus", tb: "Titus", nkjv: "Titus", perjanjian: "PB", jumlahPasal: 3 },
+  { slugId: "Filemon", enName: "Philemon", toba: "Pilemon", tb: "Filemon", nkjv: "Philemon", perjanjian: "PB", jumlahPasal: 1 },
+  { slugId: "Ibrani", enName: "Hebrews", toba: "Heber", tb: "Ibrani", nkjv: "Hebrews", perjanjian: "PB", jumlahPasal: 13 },
+  { slugId: "Yakobus", enName: "James", toba: "Jakobus", tb: "Yakobus", nkjv: "James", perjanjian: "PB", jumlahPasal: 5 },
+  { slugId: "1 Petrus", enName: "1 Peter", toba: "1 Petrus", tb: "1 Petrus", nkjv: "1 Peter", perjanjian: "PB", jumlahPasal: 5 },
+  { slugId: "2 Petrus", enName: "2 Peter", toba: "2 Petrus", tb: "2 Petrus", nkjv: "2 Peter", perjanjian: "PB", jumlahPasal: 3 },
+  { slugId: "1 Yohanes", enName: "1 John", toba: "1 Johannes", tb: "1 Yohanes", nkjv: "1 John", perjanjian: "PB", jumlahPasal: 5 },
+  { slugId: "2 Yohanes", enName: "2 John", toba: "2 Johannes", tb: "2 Yohanes", nkjv: "2 John", perjanjian: "PB", jumlahPasal: 1 },
+  { slugId: "3 Yohanes", enName: "3 John", toba: "3 Johannes", tb: "3 Yohanes", nkjv: "3 John", perjanjian: "PB", jumlahPasal: 1 },
+  { slugId: "Yudas", enName: "Jude", toba: "Judas", tb: "Yudas", nkjv: "Jude", perjanjian: "PB", jumlahPasal: 1 },
+  { slugId: "Wahyu", enName: "Revelation", toba: "Pangungkapon", tb: "Wahyu", nkjv: "Revelation", perjanjian: "PB", jumlahPasal: 22 },
+];
+
+interface MetaNyanyian {
+  id: Exclude<KategoriBuku, "alkitab">;
+  judul: string;
+  singkatan: string;
+  subjudul: string;
+  totalLagu: number;
+  urlResmi: string;
+}
+
+const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
+  "buku-ende": {
     id: "buku-ende",
     judul: "Buku Ende",
+    singkatan: "BE",
     subjudul: "Nyanyian rohani Batak",
-    kodeSingkat: "BE. HKBP",
-    ringkasan:
-      "Kumpulan nyanyian pujian rohani berbahasa Batak Toba yang digunakan dalam kebaktian Minggu, Partangiangan Wijik, maupun ibadah kategorial HKBP.",
-    rentangNomor: "BE. No. 1 – 864",
-    bahasa: "Bahasa Batak Toba",
-    kegunaanIbadah: "Kebaktian Berbahasa Batak & Partangiangan Wijik",
-    labelInput: "Masukkan Nomor Buku Ende (BE)",
-    placeholderInput: "Contoh: 565 atau 697",
-    urlPortalResmi: "https://hkbp.or.id",
+    totalLagu: 864,
+    urlResmi: "https://hkbp.or.id/buku-ende",
   },
-  {
+  "buku-nyanyian": {
     id: "buku-nyanyian",
     judul: "Buku Nyanyian",
+    singkatan: "BN",
     subjudul: "Kidung jemaat HKBP",
-    kodeSingkat: "BN. HKBP",
-    ringkasan:
-      "Terjemahan resmi Buku Ende ke dalam Bahasa Indonesia yang selaras dengan melodi dan tata liturgi ibadah Huria Kristen Batak Protestan.",
-    rentangNomor: "BN. No. 1 – 864",
-    bahasa: "Bahasa Indonesia",
-    kegunaanIbadah: "Kebaktian Umum Berbahasa Indonesia & Remaja/NHKBP",
-    labelInput: "Masukkan Nomor Buku Nyanyian (BN)",
-    placeholderInput: "Contoh: 565 atau 753",
-    urlPortalResmi: "https://hkbp.or.id",
+    totalLagu: 864,
+    urlResmi: "https://hkbp.or.id/buku-nyanyian",
   },
-  {
+  "kidung-jemaat": {
     id: "kidung-jemaat",
     judul: "Kidung Jemaat",
+    singkatan: "KJ",
     subjudul: "Lagu pujian & ibadah",
-    kodeSingkat: "KJ",
-    ringkasan:
-      "Himpunan lagu-lagu pujian oikumenis yang sering dinyanyikan pada kebaktian umum, persekutuan pemuda, maupun perayaan hari besar gerejawi.",
-    rentangNomor: "KJ. No. 1 – 478",
-    bahasa: "Bahasa Indonesia",
-    kegunaanIbadah: "Kebaktian Umum, Kategorial & Persekutuan",
-    labelInput: "Masukkan Nomor Kidung Jemaat (KJ)",
-    placeholderInput: "Contoh: 64 atau 392",
-    urlPortalResmi: "https://hkbp.or.id",
+    totalLagu: 478,
+    urlResmi: "https://hkbp.or.id/kidung-jemaat",
   },
-  {
+  "ende-sekolah-minggu": {
     id: "ende-sekolah-minggu",
     judul: "Ende Sekolah Minggu",
+    singkatan: "ESM",
     subjudul: "Nyanyian anak sekolah minggu",
-    kodeSingkat: "ESM",
-    ringkasan:
-      "Kumpulan lagu pujian rohani ceria dan mendidik iman anak-anak Sekolah Minggu HKBP dalam Bahasa Batak maupun Bahasa Indonesia.",
-    rentangNomor: "Koleksi Nyanyian Sekolah Minggu HKBP",
-    bahasa: "Bahasa Batak & Indonesia",
-    kegunaanIbadah: "Kebaktian Anak Sekolah Minggu & Perayaan Natal Anak",
-    labelInput: "Cari Judul / Nomor Ende Sekolah Minggu",
-    placeholderInput: "Contoh: No. 12 atau judul lagu...",
-    urlPortalResmi: "https://hkbp.or.id",
+    totalLagu: 348,
+    urlResmi: "https://hkbp.or.id/buku-ende-skm",
   },
+};
+
+const TAB_KATEGORI: { id: KategoriBuku; label: string; sub: string }[] = [
+  { id: "alkitab", label: "Alkitab", sub: "Batak Toba, TB & NKJV" },
+  { id: "buku-ende", label: "Buku Ende", sub: "BE. No. 1 – 864" },
+  { id: "buku-nyanyian", label: "Buku Nyanyian", sub: "BN. No. 1 – 864" },
+  { id: "kidung-jemaat", label: "Kidung Jemaat", sub: "KJ. No. 1 – 478" },
+  { id: "ende-sekolah-minggu", label: "Ende Sekolah Minggu", sub: "348 Lagu" },
 ];
 
 export default function BukuDigitalContent() {
   const searchParams = useSearchParams();
   const paramKategori = searchParams.get("kategori") as KategoriBuku | null;
 
-  const [aktif, setAktif] = useState<KategoriBuku>("alkitab");
-  const [kataCari, setKataCari] = useState("");
+  const [kategoriAktif, setKategoriAktif] = useState<KategoriBuku>("alkitab");
+
+  // --- STATE ALKITAB ---
+  const [versiAlkitab, setVersiAlkitab] = useState<VersiAlkitab>("toba");
+  const [kitabAktif, setKitabAktif] = useState<KitabMeta>(DAFTAR_KITAB[0]);
+  const [pasalAktif, setPasalAktif] = useState<number>(1);
+  const [cariKitab, setCariKitab] = useState<string>("");
+  const [memuatAyat, setMemuatAyat] = useState<boolean>(false);
+  const [perikopAktif, setPerikopAktif] = useState<string>("");
+  const [daftarAyat, setDaftarAyat] = useState<AyatItem[]>([]);
+  const [urlSumberAlkitab, setUrlSumberAlkitab] = useState<string>(
+    "https://hkbp.or.id/alkitab?kitab=Kejadian&pasal=1&versi=toba"
+  );
+  const [tersalinBacaan, setTersalinBacaan] = useState<boolean>(false);
+
+  // --- STATE BUKU NYANYIAN ---
+  const [cariLagu, setCariLagu] = useState<string>("");
+  const [daftarLagu, setDaftarLagu] = useState<LaguItem[]>([]);
+  const [memuatDaftarLagu, setMemuatDaftarLagu] = useState<boolean>(false);
+  const [laguTerpilih, setLaguTerpilih] = useState<LaguItem null |>(null);
+  const [memuatDetailLagu, setMemuatDetailLagu] = useState<boolean>(false);
+  const [baitLagu, setBaitLagu] = useState<string[]>([]);
+  const [urlSumberLagu, setUrlSumberLagu] = useState<string>("");
 
   useEffect(() => {
     if (
       paramKategori &&
-      DAFTAR_KATEGORI.some((item) => item.id === paramKategori)
+      TAB_KATEGORI.some((tab) => tab.id === paramKategori)
     ) {
-      setAktif(paramKategori);
-      setKataCari("");
+      setKategoriAktif(paramKategori);
     }
   }, [paramKategori]);
 
-  const kategoriTerpilih =
-    DAFTAR_KATEGORI.find((k) => k.id === aktif) || DAFTAR_KATEGORI[0];
+  // Muat ayat Alkitab setiap kali kitab, pasal, atau versi berubah
+  useEffect(() => {
+    if (kategoriAktif !== "alkitab") return;
 
-  const linkPencarianResmi = kataCari.trim()
-    ? `https://hkbp.or.id/?s=${encodeURIComponent(
-        `${kategoriTerpilih.judul} ${kataCari.trim()}`
-      )}`
-    : kategoriTerpilih.urlPortalResmi;
+    let aktif = true;
+    async function muatAyat() {
+      setMemuatAyat(true);
+      try {
+        const params = new URLSearchParams({
+          kategori: "alkitab",
+          kitab: kitabAktif.slugId,
+          kitabEn: kitabAktif.enName,
+          pasal: String(pasalAktif),
+          versi: versiAlkitab,
+        });
+        const res = await fetch(`/api/buku-digital?${params.toString()}`);
+        const data = await res.json();
+
+        if (!aktif) return;
+        setUrlSumberAlkitab(
+          data.sumberUrl ||
+            `https://hkbp.or.id/alkitab?kitab=${encodeURIComponent(
+              kitabAktif.slugId
+            )}&pasal=${pasalAktif}&versi=${versiAlkitab}`
+        );
+        setPerikopAktif(data.perikop || "");
+        setDaftarAyat(Array.isArray(data.ayat) ? data.ayat : []);
+      } catch {
+        if (aktif) {
+          setDaftarAyat([]);
+          setPerikopAktif("");
+        }
+      } finally {
+        if (aktif) setMemuatAyat(false);
+      }
+    }
+
+    muatAyat();
+    return () => {
+      aktif = false;
+    };
+  }, [kategoriAktif, kitabAktif, pasalAktif, versiAlkitab]);
+
+  // Muat daftar lagu saat membuka kategori nyanyian
+  useEffect(() => {
+    if (kategoriAktif === "alkitab") return;
+
+    const meta = META_NYANYIAN[kategoriAktif];
+    setLaguTerpilih(null);
+    setBaitLagu([]);
+    setCariLagu("");
+    setUrlSumberLagu(meta.urlResmi);
+
+    let aktif = true;
+    async function muatDaftar() {
+      setMemuatDaftarLagu(true);
+      const daftarDefault: LaguItem[] = Array.from(
+        { length: meta.totalLagu },
+        (_, idx) => ({
+          nomor: idx + 1,
+          judul: `${meta.judul} No. ${idx + 1}`,
+        })
+      );
+
+      try {
+        const res = await fetch(
+          `/api/buku-digital?kategori=${encodeURIComponent(
+            kategoriAktif
+          )}&mode=daftar`
+        );
+        const data = await res.json();
+        if (!aktif) return;
+
+        if (Array.isArray(data.daftarLagu) && data.daftarLagu.length > 0) {
+          const petaJudul = new Map<number, string>();
+          for (const item of data.daftarLagu as LaguItem[]) {
+            petaJudul.set(item.nomor, item.judul);
+          }
+          setDaftarLagu(
+            daftarDefault.map((d) => ({
+              nomor: d.nomor,
+              judul: petaJudul.get(d.nomor) || d.judul,
+            }))
+          );
+        } else {
+          setDaftarLagu(daftarDefault);
+        }
+      } catch {
+        if (aktif) setDaftarLagu(daftarDefault);
+      } finally {
+        if (aktif) setMemuatDaftarLagu(false);
+      }
+    }
+
+    muatDaftar();
+    return () => {
+      aktif = false;
+    };
+  }, [kategoriAktif]);
+
+  async function pilihLagu(item: LaguItem) {
+    if (kategoriAktif === "alkitab") return;
+    setLaguTerpilih(item);
+    setMemuatDetailLagu(true);
+    setBaitLagu([]);
+
+    const meta = META_NYANYIAN[kategoriAktif];
+    setUrlSumberLagu(`${meta.urlResmi}`);
+
+    try {
+      const res = await fetch(
+        `/api/buku-digital?kategori=${encodeURIComponent(
+          kategoriAktif
+        )}&mode=detail&nomor=${item.nomor}`
+      );
+      const data = await res.json();
+      setBaitLagu(Array.isArray(data.bait) ? data.bait : []);
+      if (data.sumberUrl) {
+        setUrlSumberLagu(data.sumberUrl);
+      }
+    } catch {
+      setBaitLagu([]);
+    } finally {
+      setMemuatDetailLagu(false);
+    }
+  }
+
+  function namaKitabSesuaiVersi(kitab: KitabMeta): string {
+    if (versiAlkitab === "toba") return kitab.toba;
+    if (versiAlkitab === "tb") return kitab.tb;
+    return kitab.nkjv;
+  }
+
+  const kitabTersaring = useMemo(() => {
+    const q = cariKitab.trim().toLowerCase();
+    if (!q) return DAFTAR_KITAB;
+    return DAFTAR_KITAB.filter(
+      (k) =>
+        k.toba.toLowerCase().includes(q) ||
+        k.tb.toLowerCase().includes(q) ||
+        k.nkjv.toLowerCase().includes(q)
+    );
+  }, [cariKitab]);
+
+  const kitabPL = useMemo(
+    () => kitabTersaring.filter((k) => k.perjanjian === "PL"),
+    [kitabTersaring]
+  );
+  const kitabPB = useMemo(
+    () => kitabTersaring.filter((k) => k.perjanjian === "PB"),
+    [kitabTersaring]
+  );
+
+  const laguTersaring = useMemo(() => {
+    const q = cariLagu.trim().toLowerCase();
+    if (!q) return daftarLagu;
+    return daftarLagu.filter(
+      (l) =>
+        String(l.nomor).includes(q) || l.judul.toLowerCase().includes(q)
+    );
+  }, [daftarLagu, cariLagu]);
+
+  async function salinTeksBacaan() {
+    const namaKitab = namaKitabSesuaiVersi(kitabAktif);
+    const isi =
+      daftarAyat.length > 0
+        ? `${namaKitab} ${pasalAktif}\n\n` +
+          daftarAyat.map((a) => `${a.nomor}. ${a.teks}`).join("\n")
+        : `${namaKitab} ${pasalAktif} (${urlSumberAlkitab})`;
+
+    try {
+      await navigator.clipboard.writeText(isi);
+      setTersalinBacaan(true);
+      setTimeout(() => setTersalinBacaan(false), 2000);
+    } catch {
+      /* Abaikan jika clipboard tidak tersedia */
+    }
+  }
 
   return (
-    <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
-      {/* Tab Pilihan 5 Buku Digital */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        {DAFTAR_KATEGORI.map((item) => {
-          const sedangAktif = item.id === aktif;
+    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+      {/* Bar Pemilihan 5 Koleksi Buku Digital */}
+      <div className="flex flex-wrap gap-2">
+        {TAB_KATEGORI.map((tab) => {
+          const aktif = tab.id === kategoriAktif;
           return (
             <button
-              key={item.id}
+              key={tab.id}
               type="button"
-              onClick={() => {
-                setAktif(item.id);
-                setKataCari("");
-              }}
-              className={`text-left rounded-2xl p-4 border transition ${
-                sedangAktif
-                  ? "bg-[#061c33] text-white border-[#061c33] shadow-md"
-                  : "bg-white text-slate-800 border-slate-200 hover:border-amber-400 hover:bg-amber-50/30"
+              onClick={() => setKategoriAktif(tab.id)}
+              className={`px-4 py-2.5 rounded-xl border text-left transition ${
+                aktif
+                  ? "bg-[#061c33] text-white border-[#061c33] shadow-sm"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-amber-400 hover:bg-slate-50"
               }`}
             >
-              <span
-                className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md mb-2 ${
-                  sedangAktif
-                    ? "bg-amber-400 text-[#061c33]"
-                    : "bg-slate-100 text-slate-600"
-                }`}
-              >
-                {item.kodeSingkat}
-              </span>
-              <p
-                className={`text-base font-extrabold ${
-                  sedangAktif ? "text-white" : "text-[#061c33]"
-                }`}
-              >
-                {item.judul}
+              <p className="text-xs sm:text-sm font-extrabold leading-tight">
+                {tab.label}
               </p>
               <p
-                className={`text-xs mt-0.5 ${
-                  sedangAktif ? "text-slate-300" : "text-slate-500"
+                className={`text-[11px] mt-0.5 ${
+                  aktif ? "text-amber-300" : "text-slate-400"
                 }`}
               >
-                {item.subjudul}
+                {tab.sub}
               </p>
             </button>
           );
         })}
       </div>
 
-      {/* Kartu Detail & Pencarian Cepat */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
-              {kategoriTerpilih.kodeSingkat}
-            </span>
-            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
-              {kategoriTerpilih.bahasa}
-            </span>
-          </div>
+      {/* =====================================================================
+          TAMPILAN 1: PEMBACA ALKITAB (2 KOLOM SEPERTI PORTAL HKBP)
+         ===================================================================== */}
+      {kategoriAktif === "alkitab" && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
+          {/* Sidebar Kiri: Versi Bahasa & Daftar 66 Kitab */}
+          <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70 flex flex-col">
+            <div className="p-4 border-b border-slate-200 bg-white space-y-3">
+              <h2 className="text-lg font-extrabold text-[#061c33]">Alkitab</h2>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#061c33]">
-            {kategoriTerpilih.judul}
-          </h2>
-          <p className="text-sm font-semibold text-amber-600">
-            {kategoriTerpilih.subjudul}
-          </p>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            {kategoriTerpilih.ringkasan}
-          </p>
+              {/* Tombol Versi Bahasa */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: "toba", label: "Batak Toba" },
+                    { id: "tb", label: "Indonesia (TB)" },
+                    { id: "nkjv", label: "English (NKJV)" },
+                  ] as const
+                ).map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setVersiAlkitab(v.id)}
+                    className={`px-2 py-2 rounded-lg text-[11px] font-bold border transition text-center leading-tight ${
+                      versiAlkitab === v.id
+                        ? "bg-[#1d4ed8] text-white border-[#1d4ed8] shadow-sm"
+                        : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Cakupan Koleksi
-              </p>
-              <p className="text-sm font-bold text-[#061c33] mt-1">
-                {kategoriTerpilih.rentangNomor}
-              </p>
+              <input
+                type="text"
+                value={cariKitab}
+                onChange={(e) => setCariKitab(e.target.value)}
+                placeholder="Cari nama kitab..."
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#1d4ed8]"
+              />
             </div>
-            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Penggunaan Ibadah
-              </p>
-              <p className="text-sm font-bold text-[#061c33] mt-1">
-                {kategoriTerpilih.kegunaanIbadah}
-              </p>
+
+            {/* Daftar Kitab Scrollable */}
+            <div className="overflow-y-auto max-h-[300px] lg:max-h-[540px] divide-y divide-slate-100">
+              {kitabPL.length > 0 && (
+                <div>
+                  <p className="px-4 py-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-100/80 sticky top-0">
+                    Perjanjian Lama
+                  </p>
+                  {kitabPL.map((kitab) => {
+                    const terpilih = kitab.slugId === kitabAktif.slugId;
+                    return (
+                      <button
+                        key={kitab.slugId}
+                        type="button"
+                        onClick={() => {
+                          setKitabAktif(kitab);
+                          setPasalAktif(1);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-sm transition flex items-center justify-between ${
+                          terpilih
+                            ? "bg-blue-50 text-[#1d4ed8] font-bold border-l-4 border-[#1d4ed8]"
+                            : "text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        <span>{namaKitabSesuaiVersi(kitab)}</span>
+                        <span className="text-[11px] text-slate-400">
+                          {kitab.jumlahPasal}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {kitabPB.length > 0 && (
+                <div>
+                  <p className="px-4 py-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-100/80 sticky top-0">
+                    Perjanjian Baru
+                  </p>
+                  {kitabPB.map((kitab) => {
+                    const terpilih = kitab.slugId === kitabAktif.slugId;
+                    return (
+                      <button
+                        key={kitab.slugId}
+                        type="button"
+                        onClick={() => {
+                          setKitabAktif(kitab);
+                          setPasalAktif(1);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-sm transition flex items-center justify-between ${
+                          terpilih
+                            ? "bg-blue-50 text-[#1d4ed8] font-bold border-l-4 border-[#1d4ed8]"
+                            : "text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        <span>{namaKitabSesuaiVersi(kitab)}</span>
+                        <span className="text-[11px] text-slate-400">
+                          {kitab.jumlahPasal}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* Kolom Kanan: Bar Nomor Pasal & Area Bacaan Ayat */}
+          <div className="lg:col-span-9 flex flex-col bg-white">
+            {/* Bar Atas Nomor Pasal */}
+            <div className="px-4 sm:px-6 py-3 border-b border-slate-200 flex items-center gap-3 bg-white">
+              <div className="font-extrabold text-sm sm:text-base text-[#061c33] shrink-0">
+                {namaKitabSesuaiVersi(kitabAktif)}
+              </div>
+
+              <div className="flex-1 overflow-x-auto flex items-center gap-1.5 py-1">
+                {Array.from(
+                  { length: kitabAktif.jumlahPasal },
+                  (_, idx) => idx + 1
+                ).map((noPasal) => {
+                  const aktif = noPasal === pasalAktif;
+                  return (
+                    <button
+                      key={noPasal}
+                      type="button"
+                      onClick={() => setPasalAktif(noPasal)}
+                      className={`min-w-[34px] h-8 px-2 rounded-lg text-xs font-bold transition shrink-0 ${
+                        aktif
+                          ? "bg-[#1d4ed8] text-white shadow-sm"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      {noPasal}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Navigasi Pasal Sebelum / Sesudah */}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={pasalAktif <= 1}
+                  onClick={() => setPasalAktif((p) => Math.max(1, p - 1))}
+                  className="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 font-bold text-sm"
+                  aria-label="Pasal sebelumnya"
+                >
+                  &lsaquo;
+                </button>
+                <button
+                  type="button"
+                  disabled={pasalAktif >= kitabAktif.jumlahPasal}
+                  onClick={() =>
+                    setPasalAktif((p) =>
+                      Math.min(kitabAktif.jumlahPasal, p + 1)
+                    )
+                  }
+                  className="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 font-bold text-sm"
+                  aria-label="Pasal berikutnya"
+                >
+                  &rsaquo;
+                </button>
+                <button
+                  type="button"
+                  onClick={salinTeksBacaan}
+                  className="px-2.5 h-8 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  title="Salin ayat pasal ini"
+                >
+                  {tersalinBacaan ? "Tersalin" : "Salin"}
+                </button>
+              </div>
+            </div>
+
+            {/* Area Isi Ayat */}
+            <div className="p-6 sm:p-10 flex-1 overflow-y-auto max-h-[580px]">
+              <div className="max-w-3xl mx-auto space-y-6">
+                <div>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-[#061c33]">
+                    {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif}
+                  </h3>
+                  {perikopAktif && (
+                    <p className="text-sm sm:text-base italic text-slate-600 mt-3 leading-relaxed">
+                      {perikopAktif}
+                    </p>
+                  )}
+                </div>
+
+                {memuatAyat ? (
+                  <div className="py-12 flex items-center gap-3 text-sm text-slate-500">
+                    <span className="w-5 h-5 border-2 border-slate-300 border-t-[#1d4ed8] rounded-full animate-spin" />
+                    <span>
+                      Memuat {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif}...
+                    </span>
+                  </div>
+                ) : daftarAyat.length > 0 ? (
+                  <div className="space-y-4">
+                    {daftarAyat.map((item) => (
+                      <p
+                        key={item.nomor}
+                        className="text-base sm:text-lg text-slate-800 leading-relaxed flex items-baseline gap-3"
+                      >
+                        <sup className="text-xs font-bold text-slate-400 select-none w-5 shrink-0 text-right">
+                          {item.nomor}
+                        </sup>
+                        <span>{item.teks}</span>
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
+                    <p className="text-sm font-semibold text-[#061c33]">
+                      Teks {namaKitabSesuaiVersi(kitabAktif)} Pasal {pasalAktif}{" "}
+                      siap dibaca melalui sumber resmi HKBP.
+                    </p>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Jika koneksi server ke portal HKBP sedang sibuk, Anda dapat
+                      membuka pasal ini secara langsung melalui tautan berikut:
+                    </p>
+                    <a
+                      href={urlSumberAlkitab}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                    >
+                      Buka {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif} di
+                      HKBP.or.id &rarr;
+                    </a>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Panel Akses & Pencarian Nomor/Kitab */}
-        <div className="lg:col-span-5 rounded-2xl bg-[#061c33] text-white p-6 space-y-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
-              Akses Digital Resmi HKBP
-            </p>
-            <h3 className="text-lg font-bold mt-1">
-              Buka {kategoriTerpilih.judul}
-            </h3>
-            <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-              Masukkan nomor nyanyian atau nama kitab untuk mencari langsung di
-              portal resmi HKBP.
-            </p>
-          </div>
+      {/* =====================================================================
+          TAMPILAN 2: PEMBACA BUKU ENDE / BN / KJ / ENDE SEKOLAH MINGGU
+         ===================================================================== */}
+      {kategoriAktif !== "alkitab" && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+          {/* Sidebar Kiri: Pencarian & Daftar Lagu Bernomor */}
+          <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/60 flex flex-col">
+            <div className="p-4 border-b border-slate-200 bg-white space-y-2.5">
+              <h2 className="text-lg font-extrabold text-[#061c33]">
+                {META_NYANYIAN[kategoriAktif].judul}
+              </h2>
 
-          <div>
-            <label
-              htmlFor="cari-buku-digital"
-              className="block text-xs font-semibold text-amber-300 mb-1.5"
-            >
-              {kategoriTerpilih.labelInput}
-            </label>
-            <input
-              id="cari-buku-digital"
-              type="text"
-              value={kataCari}
-              onChange={(e) => setKataCari(e.target.value)}
-              placeholder={kategoriTerpilih.placeholderInput}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
-            />
-          </div>
+              <input
+                type="text"
+                value={cariLagu}
+                onChange={(e) => setCariLagu(e.target.value)}
+                placeholder={`Cari judul atau nomor ${META_NYANYIAN[kategoriAktif].singkatan}...`}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#1d4ed8]"
+              />
 
-          <div className="flex flex-col gap-2.5 pt-1">
-            <a
-              href={linkPencarianResmi}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full text-center px-5 py-3 rounded-xl bg-amber-400 text-[#061c33] font-extrabold text-sm hover:bg-amber-300 transition"
-            >
-              Buka di Portal Resmi HKBP.or.id &rarr;
-            </a>
+              <p className="text-xs text-slate-500">
+                {memuatDaftarLagu
+                  ? "Memuat daftar lagu..."
+                  : `${laguTersaring.length} lagu`}
+              </p>
+            </div>
 
-            <Link className="w-full text-center px-5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white font-semibold text-xs hover:bg-white/20 transition" href="/kalender">
-              Lihat Nats &amp; Buku Ende Harian (Almanak)
-            </Link>
+            <div className="overflow-y-auto max-h-[320px] lg:max-h-[510px] divide-y divide-slate-100">
+              {laguTersaring.map((lagu) => {
+                const terpilih = laguTerpilih?.nomor === lagu.nomor;
+                return (
+                  <button
+                    key={lagu.nomor}
+                    type="button"
+                    onClick={() => pilihLagu(lagu)}
+                    className={`w-full text-left px-4 py-3 transition flex items-start gap-3.5 ${
+                      terpilih
+                        ? "bg-blue-50 text-[#1d4ed8] font-bold"
+                        : "hover:bg-slate-100/80 text-slate-800"
+                    }`}
+                  >
+                    <span className="text-xs font-bold text-[#1d4ed8] w-8 shrink-0 pt-0.5">
+                      {lagu.nomor}
+                    </span>
+                    <span className="text-xs sm:text-sm font-semibold uppercase tracking-wide leading-snug">
+                      {lagu.judul}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* Kolom Kanan: Isi Nyanyian */}
+          <div className="lg:col-span-8 flex flex-col bg-white">
+            {!laguTerpilih ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+                <h3 className="text-xl font-extrabold text-[#061c33]">
+                  {META_NYANYIAN[kategoriAktif].judul}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1.5">
+                  Pilih lagu dari daftar di sebelah kiri.
+                </p>
+              </div>
+            ) : (
+              <div className="p-6 sm:p-10 flex-1 overflow-y-auto max-h-[600px]">
+                <div className="max-w-2xl mx-auto space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div>
+                      <span className="inline-block px-2.5 py-1 rounded-md bg-blue-50 text-[#1d4ed8] text-xs font-extrabold">
+                        {META_NYANYIAN[kategoriAktif].singkatan}. No.{" "}
+                        {laguTerpilih.nomor}
+                      </span>
+                      <h3 className="text-xl sm:text-2xl font-extrabold text-[#061c33] mt-2">
+                        {laguTerpilih.judul}
+                      </h3>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={laguTerpilih.nomor <= 1}
+                        onClick={() => {
+                          const prev = daftarLagu.find(
+                            (l) => l.nomor === laguTerpilih.nomor - 1
+                          );
+                          if (prev) pilihLagu(prev);
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        &larr; Sebelumnya
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          laguTerpilih.nomor >=
+                          META_NYANYIAN[kategoriAktif].totalLagu
+                        }
+                        onClick={() => {
+                          const next = daftarLagu.find(
+                            (l) => l.nomor === laguTerpilih.nomor + 1
+                          );
+                          if (next) pilihLagu(next);
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        Berikutnya &rarr;
+                      </button>
+                    </div>
+                  </div>
+
+                  {memuatDetailLagu ? (
+                    <div className="py-10 flex items-center gap-3 text-sm text-slate-500">
+                      <span className="w-5 h-5 border-2 border-slate-300 border-t-[#1d4ed8] rounded-full animate-spin" />
+                      <span>
+                        Memuat lirik {META_NYANYIAN[kategoriAktif].singkatan}.
+                        No. {laguTerpilih.nomor}...
+                      </span>
+                    </div>
+                  ) : baitLagu.length > 0 ? (
+                    <div className="space-y-4">
+                      {baitLagu.map((bait, idx) => (
+                        <p
+                          key={idx}
+                          className="text-base text-slate-800 leading-relaxed whitespace-pre-line"
+                        >
+                          {bait}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
+                      <p className="text-sm font-semibold text-[#061c33]">
+                        {META_NYANYIAN[kategoriAktif].judul} Nomor{" "}
+                        {laguTerpilih.nomor}
+                      </p>
+                      <p className="text-xs text-slate-500 leading-relaxed">
+                        Buka teks lengkap beserta notasi lagu ini di portal
+                        resmi HKBP:
+                      </p>
+                      <a
+                        href={urlSumberLagu}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                      >
+                        Buka {META_NYANYIAN[kategoriAktif].singkatan}. No.{" "}
+                        {laguTerpilih.nomor} di HKBP.or.id &rarr;
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
