@@ -49,6 +49,14 @@ export default function Footer() {
               </a>
             </li>
             <li>
+              <a
+                href="/buku-digital"
+                className="hover:text-amber-400 transition"
+              >
+                Buku Digital HKBP
+              </a>
+            </li>
+            <li>
               <a href="/galeri" className="hover:text-amber-400 transition">
                 Galeri Kegiatan
               </a>
