@@ -1,28 +1,28 @@
-// app/galeri/page.tsx
-import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import GaleriGrid from "@/components/GaleriGrid";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Galeri Kegiatan – HKBP Immanuel Kemang",
-  description:
-    "Dokumentasi foto ibadah, perayaan gerejawi, dan kegiatan jemaat HKBP Immanuel Kemang – Resort Agape Pangkalan Kerinci.",
-};
+interface GaleriItem {
+  id: number;
+  judul: string;
+  tanggal?: string;
+  deskripsi?: string;
+  url_foto: string;
+  created_at?: string;
+}
 
 export default async function GaleriPage() {
   const tahunBerjalan = new Date().getFullYear();
 
-  const { data: galeriList } = await supabase
+  const { data: galeri } = await supabase
     .from("galeri")
     .select("*")
     .order("created_at", { ascending: false });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
       <Navbar />
 
       <section className="bg-[#061c33] text-white py-14 px-4 sm:px-6">
@@ -41,7 +41,43 @@ export default async function GaleriPage() {
       </section>
 
       <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
-        <GaleriGrid items={galeriList || []} />
+        {galeri && galeri.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {(galeri as GaleriItem[]).map((item) => (
+              <article
+                key={item.id}
+                className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col"
+              >
+                <div className="aspect-video bg-slate-200 overflow-hidden">
+                  <img
+                    src={item.url_foto}
+                    alt={item.judul}
+                    className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                  />
+                </div>
+                <div className="p-5 flex-1 flex flex-col">
+                  {item.tanggal && (
+                    <p className="text-xs font-medium text-slate-400">
+                      {item.tanggal}
+                    </p>
+                  )}
+                  <h2 className="text-lg font-bold text-[#061c33] mt-1 leading-snug">
+                    {item.judul}
+                  </h2>
+                  {item.deskripsi && (
+                    <p className="text-sm text-slate-600 mt-2 leading-relaxed whitespace-pre-line">
+                      {item.deskripsi}
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500">
+            Belum ada foto kegiatan yang diunggah.
+          </div>
+        )}
       </main>
 
       <Footer />
