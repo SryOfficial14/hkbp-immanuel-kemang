@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import AdminPelayananTab from "@/components/AdminPelayananTab";
 import AdminStatistikTab from "@/components/AdminStatistikTab";
+import AdminWartaPdfForm from "@/components/AdminWartaPdfForm";
 
 type TabAktif =
   | "statistik"
@@ -30,6 +31,7 @@ interface WartaItem {
   judul: string;
   tanggal?: string;
   isi: string;
+  file_pdf_url?: string;
   created_at?: string;
 }
 
@@ -91,7 +93,7 @@ export default function HalamanAdmin() {
   const [bahasaIbadah, setBahasaIbadah] = useState("");
   const [ketIbadah, setKetIbadah] = useState("");
 
-  // Warta
+  // Edit Warta
   const [editWartaId, setEditWartaId] = useState<number | null>(null);
   const [judulWarta, setJudulWarta] = useState("");
   const [tanggalWarta, setTanggalWarta] = useState("");
@@ -192,33 +194,34 @@ export default function HalamanAdmin() {
     }
   }
 
-  // --- WARTA ---
-  function resetFormWarta() {
+  // --- EDIT & HAPUS WARTA ---
+  function resetEditWarta() {
     setEditWartaId(null);
     setJudulWarta("");
     setTanggalWarta("");
     setIsiWarta("");
   }
 
-  async function handleSimpanWarta(e: React.FormEvent) {
+  async function handleUpdateWarta(e: React.FormEvent) {
     e.preventDefault();
+    if (!editWartaId) return;
     setMenyimpan(true);
     setPesanGlobal("");
-    const payload = {
-      judul: judulWarta.trim(),
-      tanggal: tanggalWarta || null,
-      isi: isiWarta.trim(),
-    };
 
-    const { error } = editWartaId
-      ? await supabase.from("warta_jemaat").update(payload).eq("id", editWartaId)
-      : await supabase.from("warta_jemaat").insert(payload);
+    const { error } = await supabase
+      .from("warta_jemaat")
+      .update({
+        judul: judulWarta.trim(),
+        tanggal: tanggalWarta.trim() || null,
+        isi: isiWarta.trim(),
+      })
+      .eq("id", editWartaId);
 
     setMenyimpan(false);
-    if (error) setPesanGlobal(`Gagal menyimpan warta: ${error.message}`);
+    if (error) setPesanGlobal(`Gagal memperbarui warta: ${error.message}`);
     else {
-      setPesanGlobal(editWartaId ? "Warta diperbarui." : "Warta ditambahkan.");
-      resetFormWarta();
+      setPesanGlobal("Warta jemaat berhasil diperbarui.");
+      resetEditWarta();
       muatSemuaData();
     }
   }
@@ -439,6 +442,129 @@ export default function HalamanAdmin() {
         {tabAktif === "statistik" && <AdminStatistikTab />}
         {tabAktif === "pendaftaran" && <AdminPelayananTab />}
 
+        {/* TAB WARTA JEMAAT (UPLOAD PDF + EDIT + HAPUS) */}
+        {tabAktif === "warta" && (
+          <div className="space-y-6">
+            <AdminWartaPdfForm onSuccess={muatSemuaData} />
+
+            {editWartaId && (
+              <form
+                onSubmit={handleUpdateWarta}
+                className="bg-amber-50/70 rounded-2xl border border-amber-200 p-6 space-y-3.5"
+              >
+                <h3 className="text-base font-bold text-[#061c33]">
+                  Edit Teks Warta Jemaat
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={judulWarta}
+                    onChange={(e) => setJudulWarta(e.target.value)}
+                    placeholder="Judul Warta"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={tanggalWarta}
+                    onChange={(e) => setTanggalWarta(e.target.value)}
+                    placeholder="Tanggal Minggu"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <textarea
+                  rows={3}
+                  required
+                  value={isiWarta}
+                  onChange={(e) => setIsiWarta(e.target.value)}
+                  placeholder="Ringkasan / Isi Warta"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={menyimpan}
+                    className="px-5 py-2 rounded-lg bg-[#061c33] text-amber-300 font-bold text-xs hover:bg-slate-800"
+                  >
+                    {menyimpan ? "Menyimpan..." : "Simpan Perubahan"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetEditWarta}
+                    className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-xs"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#061c33]">
+                Daftar Warta Jemaat ({wartaList.length})
+              </h2>
+              {wartaList.length === 0 ? (
+                <p className="text-sm text-slate-500">Belum ada warta jemaat.</p>
+              ) : (
+                <div className="space-y-3">
+                  {wartaList.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-bold text-[#061c33]">{item.judul}</p>
+                          {item.tanggal && (
+                            <p className="text-xs text-slate-400">{item.tanggal}</p>
+                          )}
+                        </div>
+                        <div className="flex gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditWartaId(item.id);
+                              setJudulWarta(item.judul);
+                              setTanggalWarta(item.tanggal || "");
+                              setIsiWarta(item.isi);
+                            }}
+                            className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleHapusWarta(item.id)}
+                            className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-sm text-slate-600 whitespace-pre-line line-clamp-3">
+                        {item.isi}
+                      </p>
+                      {item.file_pdf_url && (
+                        <div className="pt-1">
+                          <a
+                            href={item.file_pdf_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#061c33] text-amber-300 text-xs font-semibold hover:bg-slate-800 transition"
+                          >
+                            📄 Lihat / Unduh PDF Warta
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB JADWAL IBADAH */}
         {tabAktif === "jadwal" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form
@@ -556,106 +682,7 @@ export default function HalamanAdmin() {
           </div>
         )}
 
-        {tabAktif === "warta" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <form
-              onSubmit={handleSimpanWarta}
-              className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3.5 h-fit"
-            >
-              <h2 className="text-lg font-bold text-[#061c33]">
-                {editWartaId ? "Edit Warta Jemaat" : "Tambah Warta Jemaat"}
-              </h2>
-              <input
-                type="text"
-                required
-                value={judulWarta}
-                onChange={(e) => setJudulWarta(e.target.value)}
-                placeholder="Judul Warta"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="date"
-                value={tanggalWarta}
-                onChange={(e) => setTanggalWarta(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <textarea
-                rows={5}
-                required
-                value={isiWarta}
-                onChange={(e) => setIsiWarta(e.target.value)}
-                placeholder="Isi Warta Jemaat..."
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={menyimpan}
-                  className="flex-1 py-2.5 rounded-xl bg-amber-400 text-[#061c33] font-bold text-sm hover:bg-amber-300"
-                >
-                  {menyimpan ? "Menyimpan..." : editWartaId ? "Update" : "Simpan"}
-                </button>
-                {editWartaId && (
-                  <button
-                    type="button"
-                    onClick={resetFormWarta}
-                    className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm"
-                  >
-                    Batal
-                  </button>
-                )}
-              </div>
-            </form>
-
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-              <h2 className="text-lg font-bold text-[#061c33]">
-                Daftar Warta Jemaat ({wartaList.length})
-              </h2>
-              <div className="space-y-3">
-                {wartaList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-bold text-[#061c33]">{item.judul}</p>
-                        {item.tanggal && (
-                          <p className="text-xs text-slate-400">{item.tanggal}</p>
-                        )}
-                      </div>
-                      <div className="flex gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditWartaId(item.id);
-                            setJudulWarta(item.judul);
-                            setTanggalWarta(item.tanggal || "");
-                            setIsiWarta(item.isi);
-                          }}
-                          className="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleHapusWarta(item.id)}
-                          className="px-3 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-sm text-slate-600 whitespace-pre-line line-clamp-3">
-                      {item.isi}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
+        {/* TAB WIJIK & PELAYAN */}
         {tabAktif === "wijik" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form
@@ -766,6 +793,7 @@ export default function HalamanAdmin() {
           </div>
         )}
 
+        {/* TAB GALERI */}
         {tabAktif === "galeri" && (
           <div className="space-y-6">
             <form
@@ -874,6 +902,7 @@ export default function HalamanAdmin() {
           </div>
         )}
 
+        {/* TAB DOA */}
         {tabAktif === "doa" && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#061c33]">
@@ -911,6 +940,7 @@ export default function HalamanAdmin() {
           </div>
         )}
 
+        {/* TAB PENGUNJUNG */}
         {tabAktif === "pengunjung" && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
