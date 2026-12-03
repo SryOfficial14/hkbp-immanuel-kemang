@@ -41,11 +41,11 @@ const NAMA_KOLEKSI: Record<Exclude<KategoriBuku, "alkitab">, string> = {
 };
 
 const MODEL_PRIORITAS = [
-  "gemini-flash-latest",
+  "gemini-3.5-flash-lite",
   "gemini-3.6-flash-lite",
   "gemini-3.6-flash",
-  "gemini-3.5-flash-lite",
   "gemini-3.5-flash",
+  "gemini-flash-latest",
   "gemini-3-flash-preview",
 ];
 
@@ -209,7 +209,6 @@ async function daftarModelAktifDariGoogle(apiKey: string): Promise<string[]> {
       .map((m) => (m.name || "").replace(/^models\//, ""))
       .filter(Boolean);
 
-    // Urutkan agar model flash terbaru berada di urutan paling atas
     return kandidat.sort((a, b) => {
       const aFlash = a.includes("flash") ? 1 : 0;
       const bFlash = b.includes("flash") ? 1 : 0;
