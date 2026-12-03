@@ -18,38 +18,18 @@ interface AyatItem {
 interface LaguRingkas {
   nomor: number;
   judul: string;
-}
-
-interface CacheAlkitab {
-  perikop: string;
-  ayat: AyatItem[];
+  url?: string;
 }
 
 interface CacheLagu {
   judul: string;
   bait: string[];
+  sumberUrl?: string;
 }
 
-const CACHE_ALKITAB = new Map<string, CacheAlkitab>();
-const CACHE_LAGU = new Map<string, CacheLagu>();
-
-const NAMA_KOLEKSI: Record<Exclude<KategoriBuku, "alkitab">, string> = {
-  "buku-ende": "Buku Ende HKBP (Bahasa Batak Toba)",
-  "buku-nyanyian": "Buku Nyanyian HKBP (Bahasa Indonesia)",
-  "kidung-jemaat": "Kidung Jemaat (KJ - Bahasa Indonesia)",
-  "ende-sekolah-minggu": "Ende Sekolah Minggu HKBP (ESM)",
-};
-
-const MODEL_PRIORITAS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.6-flash-lite",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
-  "gemini-flash-latest",
-  "gemini-3-flash-preview",
-];
-
-let cacheModelAktif: string | null = null;
+const CACHE_ALKITAB = new Map<string, AyatItem[]>();
+const CACHE_DAFTAR_LAGU = new Map<string, LaguRingkas[]>();
+const CACHE_DETAIL_LAGU = new Map<string, CacheLagu>();
 
 function decodeHtmlEntities(input: string): string {
   return input
@@ -69,43 +49,25 @@ function decodeHtmlEntities(input: string): string {
     );
 }
 
-function ekstrakJsonDariTeks<T>(rawText: string): T | null {
-  const cleaned = rawText
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
+function bersihkanHtmlKeTeks(html: string): string {
+  return decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|h1|h2|h3|h4|tr|blockquote)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+  )
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
-
-  try {
-    return JSON.parse(cleaned) as T;
-  } catch {
-    const firstBrace = cleaned.indexOf("{");
-    const lastBrace = cleaned.lastIndexOf("}");
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      try {
-        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1)) as T;
-      } catch {
-        /* lanjut cek array */
-      }
-    }
-
-    const firstBracket = cleaned.indexOf("[");
-    const lastBracket = cleaned.lastIndexOf("]");
-    if (firstBracket !== -1 && lastBracket > firstBracket) {
-      try {
-        return JSON.parse(cleaned.slice(firstBracket, lastBracket + 1)) as T;
-      } catch {
-        /* gagal parse */
-      }
-    }
-    return null;
-  }
 }
 
-async function fetchJsonAman(
+async function fetchAman(
   url: string,
-  timeoutMs: number = 5500
-): Promise<unknown | null> {
+  timeoutMs = 8000
+): Promise<{ ok: boolean; text: string }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -113,15 +75,18 @@ async function fetchJsonAman(
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        Accept: "application/json",
-        "User-Agent": "Mozilla/5.0",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "text/html,application/json,*/*",
       },
       cache: "no-store",
     });
-    if (!res.ok) return null;
-    return await res.json();
+
+    if (!res.ok) return { ok: false, text: "" };
+    const text = await res.text();
+    return { ok: true, text };
   } catch {
-    return null;
+    return { ok: false, text: "" };
   } finally {
     clearTimeout(timeout);
   }
@@ -133,25 +98,33 @@ async function ambilDariBollsBible(
   pasal: number
 ): Promise<AyatItem[]> {
   const url =
-    "[https://bolls.life/get-text/](https://bolls.life/get-text/)" +
+    "https://bolls.life/get-text/" +
     translation +
     "/" +
     bookNumber +
     "/" +
     pasal +
     "/";
-  const data = await fetchJsonAman(url, 6000);
-  if (!Array.isArray(data)) return [];
 
-  return data
-    .map((item: { verse?: number; text?: string }) => ({
-      nomor: Number(item.verse || 0),
-      teks: decodeHtmlEntities(String(item.text || ""))
-        .replace(/<[^>]+>/g, "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    }))
-    .filter((a) => a.nomor > 0 && a.teks.length > 0);
+  const res = await fetchAman(url, 7000);
+  if (!res.ok || !res.text) return [];
+
+  try {
+    const parsed = JSON.parse(res.text) as { verse?: number; text?: string }[];
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .map((item) => ({
+        nomor: Number(item.verse || 0),
+        teks: decodeHtmlEntities(String(item.text || ""))
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      }))
+      .filter((a) => a.nomor > 0 && a.teks.length > 0);
+  } catch {
+    return [];
+  }
 }
 
 async function ambilDariBibleApiEn(
@@ -159,473 +132,349 @@ async function ambilDariBibleApiEn(
   pasal: number
 ): Promise<AyatItem[]> {
   const url =
-    "[https://bible-api.com/](https://bible-api.com/)" +
+    "https://bible-api.com/" +
     encodeURIComponent(kitabEn + " " + pasal) +
     "?translation=kjv";
-  const data = (await fetchJsonAman(url, 5500)) as {
-    verses?: { verse?: number; text?: string }[];
-  } | null;
 
-  if (!data || !Array.isArray(data.verses)) return [];
+  const res = await fetchAman(url, 6500);
+  if (!res.ok || !res.text) return [];
 
-  return data.verses
-    .map((v) => ({
-      nomor: Number(v.verse || 0),
-      teks: String(v.text || "").replace(/\s+/g, " ").trim(),
-    }))
-    .filter((a) => a.nomor > 0 && a.teks.length > 0);
-}
-
-async function daftarModelAktifDariGoogle(apiKey: string): Promise<string[]> {
   try {
-    const endpoint =
-      "[https://generativelanguage.googleapis.com/v1beta/models?key=](https://generativelanguage.googleapis.com/v1beta/models?key=)" +
-      encodeURIComponent(apiKey);
-    const res = await fetch(endpoint, { cache: "no-store" });
-    if (!res.ok) return [];
-
-    const json = (await res.json()) as {
-      models?: {
-        name?: string;
-        supportedGenerationMethods?: string[];
-      }[];
+    const parsed = JSON.parse(res.text) as {
+      verses?: { verse?: number; text?: string }[];
     };
+    if (!Array.isArray(parsed.verses)) return [];
 
-    const daftar = Array.isArray(json.models) ? json.models : [];
-    const kandidat = daftar
-      .filter((m) => {
-        const nama = (m.name || "").toLowerCase();
-        const methods = m.supportedGenerationMethods || [];
-        return (
-          methods.includes("generateContent") &&
-          nama.includes("gemini") &&
-          !nama.includes("1.0") &&
-          !nama.includes("1.5") &&
-          !nama.includes("2.0") &&
-          !nama.includes("2.5") &&
-          !nama.includes("image") &&
-          !nama.includes("audio") &&
-          !nama.includes("tts") &&
-          !nama.includes("embedding") &&
-          !nama.includes("robotics") &&
-          !nama.includes("computer-use") &&
-          !nama.includes("deep-research")
-        );
-      })
-      .map((m) => (m.name || "").replace(/^models\//, ""))
-      .filter(Boolean);
-
-    return kandidat.sort((a, b) => {
-      const aFlash = a.includes("flash") ? 1 : 0;
-      const bFlash = b.includes("flash") ? 1 : 0;
-      if (aFlash !== bFlash) return bFlash - aFlash;
-      return b.localeCompare(a);
-    });
+    return parsed.verses
+      .map((v) => ({
+        nomor: Number(v.verse || 0),
+        teks: String(v.text || "").replace(/\s+/g, " ").trim(),
+      }))
+      .filter((a) => a.nomor > 0 && a.teks.length > 0);
   } catch {
     return [];
   }
 }
 
-async function eksekusiRequestModel(
-  apiKey: string,
-  model: string,
-  prompt: string,
-  modeConfig: "json_no_think" | "json_standard" | "plain"
-): Promise<{
-  ok: boolean;
-  status: number;
-  rawText: string;
-  errorMsg: string;
-}> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
-
-  const generationConfig: Record<string, unknown> = {
-    temperature: 0.1,
-    maxOutputTokens: 8192,
-  };
-
-  if (modeConfig === "json_no_think") {
-    generationConfig.responseMimeType = "application/json";
-    generationConfig.thinkingConfig = { thinkingBudget: 0 };
-  } else if (modeConfig === "json_standard") {
-    generationConfig.responseMimeType = "application/json";
+function normalisasiUrlLagu(href: string, baseDomain: string): string {
+  const cleanHref = href.trim();
+  if (!cleanHref || cleanHref === "#" || cleanHref.startsWith("javascript:")) {
+    return "";
   }
-
-  try {
-    const endpoint =
-      "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" +
-      model +
-      ":generateContent?key=" +
-      encodeURIComponent(apiKey);
-
-    const res = await fetch(endpoint, {
-      method: "POST",
-      signal: controller.signal,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig,
-      }),
-    });
-
-    if (!res.ok) {
-      const errBody = await res.text();
-      return {
-        ok: false,
-        status: res.status,
-        rawText: "",
-        errorMsg: `HTTP ${res.status} (${model}): ${errBody.slice(0, 140)}`,
-      };
-    }
-
-    const json = await res.json();
-    const rawText: string =
-      json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-
-    return {
-      ok: Boolean(rawText),
-      status: 200,
-      rawText,
-      errorMsg: rawText ? "" : `Respons kosong dari ${model}`,
-    };
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      status: 0,
-      rawText: "",
-      errorMsg:
-        err instanceof Error
-          ? `${model}: ${err.message}`
-          : `${model}: Gagal terhubung ke API`,
-    };
-  } finally {
-    clearTimeout(timeout);
+  if (cleanHref.startsWith("http://") || cleanHref.startsWith("https://")) {
+    return cleanHref;
   }
+  if (cleanHref.startsWith("//")) {
+    return "https:" + cleanHref;
+  }
+  if (cleanHref.startsWith("/")) {
+    return baseDomain + cleanHref;
+  }
+  return baseDomain + "/" + cleanHref;
 }
 
-async function panggilGeminiJson<T>(prompt: string): Promise<{
-  data: T | null;
-  alasanGagal?: string;
-}> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return {
-      data: null,
-      alasanGagal:
-        "GEMINI_API_KEY belum terpasang di Environment Variables Vercel.",
-    };
-  }
+function ekstrakDaftarLaguDariHkbpLaguGereja(
+  html: string,
+  prefixKode: string,
+  baseDomain = "https://hkbp.lagu-gereja.com"
+): LaguRingkas[] {
+  const hasilMap = new Map<number, LaguRingkas>();
+  const regexAnchor = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
 
-  const kandidatAwal = cacheModelAktif
-    ? [cacheModelAktif, ...MODEL_PRIORITAS.filter((m) => m !== cacheModelAktif)]
-    : [...MODEL_PRIORITAS];
+  let match: RegExpExecArray | null;
+  while ((match = regexAnchor.exec(html)) !== null) {
+    const rawHref = match[1];
+    const teksLink = bersihkanHtmlKeTeks(match[2]).replace(/\s+/g, " ").trim();
+    if (!teksLink) continue;
 
-  const catatanError: string[] = [];
+    // Pola contoh: "ESM 1 - MARTATAHUAK MANUK I LIRIK" atau "ESM - 32 NUAENG..." atau "BE 565 - LAS ROHANGKU..."
+    const pola = new RegExp(
+      "^" + prefixKode + "\\s*[-.:]?\\s*(\\d{1,3})\\s*[-.:]?\\s*(.+)$",
+      "i"
+    );
+    const cocok = teksLink.match(pola);
+    if (cocok) {
+      const nomor = Number(cocok[1]);
+      const judulBersih = cocok[2]
+        .replace(/\s*LIRIK\s*$/i, "")
+        .replace(/^[-.:]+\s*/, "")
+        .trim();
 
-  async function cobaDaftarModel(daftar: string[]): Promise<T null |> {
-    for (const model of daftar) {
-      let hasil = await eksekusiRequestModel(
-        apiKey!,
-        model,
-        prompt,
-        "json_no_think"
-      );
-
-      if (!hasil.ok && hasil.status === 400) {
-        hasil = await eksekusiRequestModel(
-          apiKey!,
-          model,
-          prompt,
-          "json_standard"
-        );
-      }
-
-      if (!hasil.ok && hasil.status === 400) {
-        hasil = await eksekusiRequestModel(apiKey!, model, prompt, "plain");
-      }
-
-      if (hasil.ok && hasil.rawText) {
-        const parsed = ekstrakJsonDariTeks<T>(hasil.rawText);
-        if (parsed) {
-          cacheModelAktif = model;
-          return parsed;
+      const fullUrl = normalisasiUrlLagu(rawHref, baseDomain);
+      if (nomor >= 1 && nomor <= 950 && judulBersih.length >= 2) {
+        if (!hasilMap.has(nomor) || fullUrl) {
+          hasilMap.set(nomor, {
+            nomor,
+            judul: judulBersih.toUpperCase(),
+            url: fullUrl || undefined,
+          });
         }
-        catatanError.push(`${model}: Format JSON tidak lengkap`);
-        continue;
       }
-
-      catatanError.push(hasil.errorMsg);
-    }
-    return null;
-  }
-
-  // 1. Coba daftar model prioritas
-  const hasilPrioritas = await cobaDaftarModel(kandidatAwal);
-  if (hasilPrioritas) {
-    return { data: hasilPrioritas };
-  }
-
-  // 2. Temukan model aktif langsung dari endpoint /v1beta/models
-  const modelDariApi = await daftarModelAktifDariGoogle(apiKey);
-  const modelBaru = modelDariApi.filter((m) => !kandidatAwal.includes(m));
-
-  if (modelBaru.length > 0) {
-    const hasilDinamis = await cobaDaftarModel(modelBaru.slice(0, 5));
-    if (hasilDinamis) {
-      return { data: hasilDinamis };
     }
   }
 
-  return {
-    data: null,
-    alasanGagal:
-      catatanError[catatanError.length - 1] ||
-      catatanError[0] ||
-      "Gagal memuat data dari AI.",
-  };
+  return Array.from(hasilMap.values()).sort((a, b) => a.nomor - b.nomor);
 }
 
-async function ambilAlkitabViaGemini(
-  namaKitab: string,
-  kitabEn: string,
-  pasal: number,
-  versi: string
-): Promise<{ hasil: CacheAlkitab; alasanGagal?: string }> {
-  const instruksiVersi =
-    versi === "toba"
-      ? `Bibel Bahasa Batak Toba resmi HKBP untuk kitab "${namaKitab}" (${kitabEn}) pasal ${pasal}`
-      : versi === "tb"
-      ? `Alkitab Terjemahan Baru (TB) Bahasa Indonesia untuk kitab "${namaKitab}" pasal ${pasal}`
-      : `Holy Bible New King James Version (NKJV) in English for "${kitabEn}" chapter ${pasal}`;
-
-  const prompt = `Tuliskan seluruh ayat lengkap dari ${instruksiVersi}.
-Keluarkan HANYA JSON valid dengan format ringkas:
-{
-  "perikop": "judul perikop pasal ini",
-  "ayat": [
-    [1, "isi ayat 1 lengkap"],
-    [2, "isi ayat 2 lengkap"]
-  ]
-}
-Tulis seluruh ayat dari ayat 1 sampai ayat terakhir secara lengkap tanpa disingkat.`;
-
-  const { data, alasanGagal } = await panggilGeminiJson<{
-    perikop?: string;
-    ayat?: ([number, string] | { nomor: number; teks: string })[];
-  }>(prompt);
-
-  if (!data || !Array.isArray(data.ayat)) {
-    return { hasil: { perikop: "", ayat: [] }, alasanGagal };
+function ekstrakBaitLirikDariArtikelHtml(html: string): {
+  judul: string;
+  bait: string[];
+} {
+  let judul = "";
+  const titleMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  if (titleMatch) {
+    judul = bersihkanHtmlKeTeks(titleMatch[1])
+      .replace(/\s*LIRIK\s*$/i, "")
+      .trim();
   }
 
-  const ayatList: AyatItem[] = data.ayat
-    .map((item) => {
-      if (Array.isArray(item)) {
-        return {
-          nomor: Number(item[0] || 0),
-          teks: String(item[1] || "").trim(),
-        };
+  // Ambil blok konten utama artikel bila tersedia
+  let areaKonten = html;
+  const blokKandidat = [
+    /<div[^>]*class=["'][^"']*(?:artikel|post-body|entry-content|isi_artikel|content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i,
+    /<article[^>]*>([\s\S]*?)<\/article>/i,
+  ];
+
+  for (const regexBlok of blokKandidat) {
+    const m = html.match(regexBlok);
+    if (m && m[1] && m[1].length > 80) {
+      areaKonten = m[1];
+      break;
+    }
+  }
+
+  const teksMentah = bersihkanHtmlKeTeks(areaKonten);
+  const barisList = teksMentah
+    .split("\n")
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  const filterSampah = [
+    "hkbp.lagu-gereja.com",
+    "lagu-gereja.com",
+    "popular pages",
+    "all rights reserved",
+    "kostenlose backlinks",
+    "seitenpartner",
+    "rankingcloud",
+    "suchmaschinenoptimierung",
+    "nama bayi katolik",
+    "tahun liturgi dalam katolik",
+    "kalender liturgi",
+    "renungan katolik",
+    "mp3 musik download",
+    "nyanyian ibadah gereja",
+    "tata ibadah hkbp",
+    "katekhimus kecil",
+    "berita hkbp",
+    "renungan hkbp",
+    "warning:",
+    "include(",
+    "search",
+  ];
+
+  const baitHasil: string[] = [];
+  let paragrafAktif: string[] = [];
+
+  for (const baris of barisList) {
+    const lower = baris.toLowerCase();
+    if (filterSampah.some((kata) => lower.includes(kata))) {
+      continue;
+    }
+    if (baris.length < 2) continue;
+
+    // Jika baris diawali nomor bait (1., 2., dst.) atau Reff/Koor, mulai bait baru
+    if (
+      /^(\d{1,2}\.|Reff|Refrein|Koor|Chorus)/i.test(baris) &&
+      paragrafAktif.length > 0
+    ) {
+      baitHasil.push(paragrafAktif.join("\n"));
+      paragrafAktif = [baris];
+    } else {
+      paragrafAktif.push(baris);
+      if (paragrafAktif.length >= 6) {
+        baitHasil.push(paragrafAktif.join("\n"));
+        paragrafAktif = [];
       }
-      return {
-        nomor: Number(item?.nomor || 0),
-        teks: String(item?.teks || "").trim(),
-      };
-    })
-    .filter((a) => a.nomor > 0 && a.teks.length > 0);
+    }
+  }
 
-  return {
-    hasil: {
-      perikop: String(data.perikop || "").trim(),
-      ayat: ayatList,
-    },
-    alasanGagal,
-  };
-}
-
-async function ambilLaguViaGemini(
-  kategori: Exclude<KategoriBuku, "alkitab">,
-  nomor: number
-): Promise<{ hasil: CacheLagu; alasanGagal?: string }> {
-  const namaKoleksi = NAMA_KOLEKSI[kategori];
-
-  const catatanKhusus =
-    kategori === "ende-sekolah-minggu"
-      ? `Contoh judul Ende Sekolah Minggu HKBP: No. 1 "MARTATAHUAK MANUK I", No. 2 "AYO AYO AYO", No. 3 "SENANG DI GEREJA", No. 4 "ROMA HAMU", No. 5 "KUDATANG KE RUMAHMU TUHAN", No. 6 "MARILAH KITA SEMUA", No. 7 "HATIHATI", No. 8 "KERETA API SEKOLAH".`
-      : kategori === "buku-ende"
-      ? `Contoh Buku Ende HKBP (Bahasa Batak Toba): BE. No. 1 "RINGGAS MA HO TONDINGKU", BE. No. 6 "PUJI JAHOWA NA SANGAP", BE. No. 565 "LAS ROHANGKU LAO MAMUJI", BE. No. 697 "MOLO HO DO HUIHUTHON".`
-      : kategori === "buku-nyanyian"
-      ? `Buku Nyanyian HKBP adalah terjemahan resmi Bahasa Indonesia dari Buku Ende HKBP dengan nomor yang sama.`
-      : `Kidung Jemaat (KJ) adalah buku nyanyian jemaat Bahasa Indonesia terbitan Yamuger.`;
-
-  const prompt = `Berikan judul asli dan seluruh lirik tiap bait (termasuk Reff/Koor jika ada) dari ${namaKoleksi} Nomor ${nomor}.
-${catatanKhusus}
-Keluarkan HANYA JSON valid dengan format:
-{
-  "judul": "JUDUL ASLI LAGU",
-  "bait": [
-    "1. Teks bait 1 lengkap...",
-    "2. Teks bait 2 lengkap..."
-  ]
-}`;
-
-  const { data, alasanGagal } = await panggilGeminiJson<{
-    judul?: string;
-    bait?: string[];
-  }>(prompt);
-
-  if (!data || !Array.isArray(data.bait) || data.bait.length === 0) {
-    return {
-      hasil: { judul: `Nomor ${nomor}`, bait: [] },
-      alasanGagal,
-    };
+  if (paragrafAktif.length > 0) {
+    baitHasil.push(paragrafAktif.join("\n"));
   }
 
   return {
-    hasil: {
-      judul: String(data.judul || `Nomor ${nomor}`).trim(),
-      bait: data.bait.map((b) => String(b).trim()).filter(Boolean),
-    },
+    judul,
+    bait: baitHasil.slice(0, 20),
   };
 }
 
-async function cariLaguViaGemini(
-  kategori: Exclude<KategoriBuku, "alkitab">,
-  kataKunci: string
+async function muatDaftarDariSumber(
+  kategori: Exclude<KategoriBuku, "alkitab">
 ): Promise<LaguRingkas[]> {
-  const namaKoleksi = NAMA_KOLEKSI[kategori];
-  const prompt = `Cari maksimal 15 lagu dari ${namaKoleksi} yang judul atau liriknya mengandung kata kunci "${kataKunci}".
-Keluarkan HANYA JSON valid berupa array:
-[
-  { "nomor": 565, "judul": "LAS ROHANGKU LAO MAMUJI" }
-]`;
+  const cached = CACHE_DAFTAR_LAGU.get(kategori);
+  if (cached && cached.length > 0) return cached;
 
-  const { data } = await panggilGeminiJson<
-    { nomor: number; judul: string }[]
-  >(prompt);
+  if (kategori === "ende-sekolah-minggu") {
+    const res = await fetchAman(
+      "https://hkbp.lagu-gereja.com/index.php?tag=Ende%20Sekolah%20Minggu",
+      9000
+    );
+    if (res.ok && res.text) {
+      const daftar = ekstrakDaftarLaguDariHkbpLaguGereja(
+        res.text,
+        "ESM",
+        "https://hkbp.lagu-gereja.com"
+      );
+      if (daftar.length > 0) {
+        CACHE_DAFTAR_LAGU.set(kategori, daftar);
+        return daftar;
+      }
+    }
+  }
 
-  if (!Array.isArray(data)) return [];
-  return data
-    .map((item) => ({
-      nomor: Number(item.nomor),
-      judul: String(item.judul || "").trim(),
-    }))
-    .filter((item) => item.nomor > 0 && item.judul.length > 0);
+  return [];
+}
+
+async function cariDanAmbilLirikDariWeb(
+  kategori: Exclude<KategoriBuku, "alkitab">,
+  nomor: number,
+  urlLangsung?: string
+): Promise<CacheLagu | null> {
+  const cacheKey = kategori + ":" + nomor;
+  const cached = CACHE_DETAIL_LAGU.get(cacheKey);
+  if (cached && cached.bait.length > 0) return cached;
+
+  // 1. Jika sudah ada URL artikel langsung (misalnya dari daftar Ende Sekolah Minggu)
+  if (urlLangsung) {
+    const resArtikel = await fetchAman(urlLangsung, 8000);
+    if (resArtikel.ok && resArtikel.text) {
+      const parsed = ekstrakBaitLirikDariArtikelHtml(resArtikel.text);
+      if (parsed.bait.length > 0) {
+        const hasil: CacheLagu = {
+          judul: parsed.judul || "Nomor " + nomor,
+          bait: parsed.bait,
+          sumberUrl: urlLangsung,
+        };
+        CACHE_DETAIL_LAGU.set(cacheKey, hasil);
+        return hasil;
+      }
+    }
+  }
+
+  // 2. Cari lewat pencarian internal hkbp.lagu-gereja.com atau lagu-gereja.com
+  const prefixMap: Record<Exclude<KategoriBuku, "alkitab">, string> = {
+    "buku-ende": "BE",
+    "buku-nyanyian": "BN",
+    "kidung-jemaat": "KJ",
+    "ende-sekolah-minggu": "ESM",
+  };
+
+  const domainMap: Record<Exclude<KategoriBuku, "alkitab">, string> = {
+    "buku-ende": "https://hkbp.lagu-gereja.com",
+    "buku-nyanyian": "https://hkbp.lagu-gereja.com",
+    "kidung-jemaat": "https://www.lagu-gereja.com",
+    "ende-sekolah-minggu": "https://hkbp.lagu-gereja.com",
+  };
+
+  const prefix = prefixMap[kategori];
+  const domain = domainMap[kategori];
+  const searchUrl =
+    domain + "/index.php?s=" + encodeURIComponent(prefix + " " + nomor);
+
+  const resSearch = await fetchAman(searchUrl, 8000);
+  if (resSearch.ok && resSearch.text) {
+    const hasilDaftar = ekstrakDaftarLaguDariHkbpLaguGereja(
+      resSearch.text,
+      prefix,
+      domain
+    );
+    const cocok = hasilDaftar.find((item) => item.nomor === nomor);
+    if (cocok && cocok.url) {
+      const resDetail = await fetchAman(cocok.url, 8000);
+      if (resDetail.ok && resDetail.text) {
+        const parsed = ekstrakBaitLirikDariArtikelHtml(resDetail.text);
+        if (parsed.bait.length > 0) {
+          const hasil: CacheLagu = {
+            judul: cocok.judul || parsed.judul || prefix + " " + nomor,
+            bait: parsed.bait,
+            sumberUrl: cocok.url,
+          };
+          CACHE_DETAIL_LAGU.set(cacheKey, hasil);
+          return hasil;
+        }
+      }
+    }
+  }
+
+  return null;
 }
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const kategori = (searchParams.get("kategori") || "alkitab") as KategoriBuku;
 
-  // 1. MODE ALKITAB (BATAK TOBA, INDONESIA TB, ENGLISH NKJV)
+  // 1. MODE ALKITAB (TB & NKJV dari API Alkitab Terbuka, tanpa Gemini)
   if (kategori === "alkitab") {
-    const kitab = searchParams.get("kitab") || "Kejadian";
-    const kitabToba = searchParams.get("kitabToba") || "1 Musa";
     const kitabEn = searchParams.get("kitabEn") || "Genesis";
     const bookId = Math.max(1, Number(searchParams.get("bookId") || "1"));
     const pasal = Math.max(1, Number(searchParams.get("pasal") || "1"));
-    const versi = searchParams.get("versi") || "toba";
+    const versi = searchParams.get("versi") || "tb";
 
-    const cacheKey = `${versi}:${bookId}:${pasal}`;
+    const cacheKey = versi + ":" + bookId + ":" + pasal;
     const dariCache = CACHE_ALKITAB.get(cacheKey);
-    if (dariCache && dariCache.ayat.length > 0) {
-      return NextResponse.json({
-        ok: true,
-        perikop: dariCache.perikop,
-        ayat: dariCache.ayat,
-      });
+    if (dariCache && dariCache.length > 0) {
+      return NextResponse.json({ ok: true, ayat: dariCache });
     }
 
     if (versi === "tb") {
       const ayatTb = await ambilDariBollsBible("TB", bookId, pasal);
       if (ayatTb.length > 0) {
-        CACHE_ALKITAB.set(cacheKey, { perikop: "", ayat: ayatTb });
-        return NextResponse.json({ ok: true, perikop: "", ayat: ayatTb });
+        CACHE_ALKITAB.set(cacheKey, ayatTb);
+        return NextResponse.json({ ok: true, ayat: ayatTb });
       }
     }
 
     if (versi === "nkjv") {
       const ayatNkjv = await ambilDariBollsBible("NKJV", bookId, pasal);
       if (ayatNkjv.length > 0) {
-        CACHE_ALKITAB.set(cacheKey, { perikop: "", ayat: ayatNkjv });
-        return NextResponse.json({ ok: true, perikop: "", ayat: ayatNkjv });
+        CACHE_ALKITAB.set(cacheKey, ayatNkjv);
+        return NextResponse.json({ ok: true, ayat: ayatNkjv });
       }
 
-      const ayatEnFallback = await ambilDariBibleApiEn(kitabEn, pasal);
-      if (ayatEnFallback.length > 0) {
-        CACHE_ALKITAB.set(cacheKey, { perikop: "", ayat: ayatEnFallback });
-        return NextResponse.json({
-          ok: true,
-          perikop: "",
-          ayat: ayatEnFallback,
-        });
+      const ayatKjv = await ambilDariBibleApiEn(kitabEn, pasal);
+      if (ayatKjv.length > 0) {
+        CACHE_ALKITAB.set(cacheKey, ayatKjv);
+        return NextResponse.json({ ok: true, ayat: ayatKjv });
       }
     }
 
-    const namaUntukAi = versi === "toba" ? kitabToba : kitab;
-    const { hasil, alasanGagal } = await ambilAlkitabViaGemini(
-      namaUntukAi,
-      kitabEn,
-      pasal,
-      versi
-    );
-
-    if (hasil.ayat.length > 0) {
-      CACHE_ALKITAB.set(cacheKey, hasil);
-      return NextResponse.json({
-        ok: true,
-        perikop: hasil.perikop,
-        ayat: hasil.ayat,
-      });
-    }
-
-    return NextResponse.json({
-      ok: false,
-      perikop: "",
-      ayat: [],
-      pesanError:
-        alasanGagal || "Ayat belum berhasil dimuat. Silakan coba klik ulang.",
-    });
+    return NextResponse.json({ ok: false, ayat: [] });
   }
 
-  // 2. MODE BUKU NYANYIAN (BUKU ENDE, BUKU NYANYIAN, KIDUNG JEMAAT, ESM)
+  // 2. MODE BUKU NYANYIAN (ESM, BE, BN, KJ dari hkbp.lagu-gereja.com, tanpa Gemini)
   const mode = searchParams.get("mode") || "detail";
   const nomor = Math.max(1, Number(searchParams.get("nomor") || "1"));
+  const urlArtikel = searchParams.get("url") || undefined;
 
-  if (mode === "cari") {
-    const q = (searchParams.get("q") || "").trim();
-    if (!q) {
-      return NextResponse.json({ ok: true, hasilCari: [] });
-    }
-    const hasilCari = await cariLaguViaGemini(kategori, q);
-    return NextResponse.json({ ok: true, hasilCari });
+  if (mode === "daftar") {
+    const daftar = await muatDaftarDariSumber(kategori);
+    return NextResponse.json({ ok: daftar.length > 0, daftar });
   }
 
-  const cacheLaguKey = `${kategori}:${nomor}`;
-  const cachedLagu = CACHE_LAGU.get(cacheLaguKey);
-  if (cachedLagu && cachedLagu.bait.length > 0) {
+  const detail = await cariDanAmbilLirikDariWeb(kategori, nomor, urlArtikel);
+  if (detail && detail.bait.length > 0) {
     return NextResponse.json({
       ok: true,
-      judul: cachedLagu.judul,
-      bait: cachedLagu.bait,
-    });
-  }
-
-  const { hasil, alasanGagal } = await ambilLaguViaGemini(kategori, nomor);
-  if (hasil.bait.length > 0) {
-    CACHE_LAGU.set(cacheLaguKey, hasil);
-    return NextResponse.json({
-      ok: true,
-      judul: hasil.judul,
-      bait: hasil.bait,
+      judul: detail.judul,
+      bait: detail.bait,
+      sumberUrl: detail.sumberUrl,
     });
   }
 
   return NextResponse.json({
     ok: false,
-    judul: `Nomor ${nomor}`,
+    judul: "Nomor " + nomor,
     bait: [],
-    pesanError:
-      alasanGagal || "Lirik lagu belum berhasil dimuat. Silakan coba lagi.",
   });
 }
