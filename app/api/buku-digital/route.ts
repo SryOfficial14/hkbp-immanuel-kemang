@@ -92,6 +92,48 @@ async function fetchAman(
   }
 }
 
+function buatSlugWldeh(namaInggris: string): string {
+  return namaInggris.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+async function ambilDariWldehCdn(
+  versionSlug: string,
+  namaInggris: string,
+  pasal: number
+): Promise<AyatItem[]> {
+  const bookSlug = buatSlugWldeh(namaInggris);
+  const url =
+    "https://cdn.jsdelivr.net/gh/wldeh/bible-api/bibles/" +
+    versionSlug +
+    "/books/" +
+    bookSlug +
+    "/chapters/" +
+    pasal +
+    ".json";
+
+  const res = await fetchAman(url, 6500);
+  if (!res.ok || !res.text) return [];
+
+  try {
+    const parsed = JSON.parse(res.text) as {
+      data?: { verse?: string | number; text?: string }[];
+    };
+    if (!parsed || !Array.isArray(parsed.data)) return [];
+
+    return parsed.data
+      .map((item) => ({
+        nomor: Number(item.verse || 0),
+        teks: decodeHtmlEntities(String(item.text || ""))
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      }))
+      .filter((a) => a.nomor > 0 && a.teks.length > 0);
+  } catch {
+    return [];
+  }
+}
+
 async function ambilDariBollsBible(
   translation: "TB" | "NKJV",
   bookNumber: number,
@@ -187,7 +229,6 @@ function ekstrakDaftarLaguDariHkbpLaguGereja(
     const teksLink = bersihkanHtmlKeTeks(match[2]).replace(/\s+/g, " ").trim();
     if (!teksLink) continue;
 
-    // Pola contoh: "ESM 1 - MARTATAHUAK MANUK I LIRIK" atau "ESM - 32 NUAENG..." atau "BE 565 - LAS ROHANGKU..."
     const pola = new RegExp(
       "^" + prefixKode + "\\s*[-.:]?\\s*(\\d{1,3})\\s*[-.:]?\\s*(.+)$",
       "i"
@@ -228,7 +269,6 @@ function ekstrakBaitLirikDariArtikelHtml(html: string): {
       .trim();
   }
 
-  // Ambil blok konten utama artikel bila tersedia
   let areaKonten = html;
   const blokKandidat = [
     /<div[^>]*class=["'][^"']*(?:artikel|post-body|entry-content|isi_artikel|content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i,
@@ -283,7 +323,6 @@ function ekstrakBaitLirikDariArtikelHtml(html: string): {
     }
     if (baris.length < 2) continue;
 
-    // Jika baris diawali nomor bait (1., 2., dst.) atau Reff/Koor, mulai bait baru
     if (
       /^(\d{1,2}\.|Reff|Refrein|Koor|Chorus)/i.test(baris) &&
       paragrafAktif.length > 0
@@ -345,7 +384,6 @@ async function cariDanAmbilLirikDariWeb(
   const cached = CACHE_DETAIL_LAGU.get(cacheKey);
   if (cached && cached.bait.length > 0) return cached;
 
-  // 1. Jika sudah ada URL artikel langsung (misalnya dari daftar Ende Sekolah Minggu)
   if (urlLangsung) {
     const resArtikel = await fetchAman(urlLangsung, 8000);
     if (resArtikel.ok && resArtikel.text) {
@@ -362,7 +400,6 @@ async function cariDanAmbilLirikDariWeb(
     }
   }
 
-  // 2. Cari lewat pencarian internal hkbp.lagu-gereja.com atau lagu-gereja.com
   const prefixMap: Record<Exclude<KategoriBuku, "alkitab">, string> = {
     "buku-ende": "BE",
     "buku-nyanyian": "BN",
@@ -414,7 +451,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const kategori = (searchParams.get("kategori") || "alkitab") as KategoriBuku;
 
-  // 1. MODE ALKITAB (TB & NKJV dari API Alkitab Terbuka, tanpa Gemini)
+  // 1. MODE ALKITAB (wldeh/bible-api + bolls.life + bible-api.com)
   if (kategori === "alkitab") {
     const kitabEn = searchParams.get("kitabEn") || "Genesis";
     const bookId = Math.max(1, Number(searchParams.get("bookId") || "1"));
@@ -428,18 +465,30 @@ export async function GET(req: NextRequest) {
     }
 
     if (versi === "tb") {
-      const ayatTb = await ambilDariBollsBible("TB", bookId, pasal);
-      if (ayatTb.length > 0) {
-        CACHE_ALKITAB.set(cacheKey, ayatTb);
-        return NextResponse.json({ ok: true, ayat: ayatTb });
+      const ayatWldehTb = await ambilDariWldehCdn("id-tb", kitabEn, pasal);
+      if (ayatWldehTb.length > 0) {
+        CACHE_ALKITAB.set(cacheKey, ayatWldehTb);
+        return NextResponse.json({ ok: true, ayat: ayatWldehTb });
+      }
+
+      const ayatBollsTb = await ambilDariBollsBible("TB", bookId, pasal);
+      if (ayatBollsTb.length > 0) {
+        CACHE_ALKITAB.set(cacheKey, ayatBollsTb);
+        return NextResponse.json({ ok: true, ayat: ayatBollsTb });
       }
     }
 
     if (versi === "nkjv") {
-      const ayatNkjv = await ambilDariBollsBible("NKJV", bookId, pasal);
-      if (ayatNkjv.length > 0) {
-        CACHE_ALKITAB.set(cacheKey, ayatNkjv);
-        return NextResponse.json({ ok: true, ayat: ayatNkjv });
+      const ayatWldehNkjv = await ambilDariWldehCdn("en-nkjv", kitabEn, pasal);
+      if (ayatWldehNkjv.length > 0) {
+        CACHE_ALKITAB.set(cacheKey, ayatWldehNkjv);
+        return NextResponse.json({ ok: true, ayat: ayatWldehNkjv });
+      }
+
+      const ayatBollsNkjv = await ambilDariBollsBible("NKJV", bookId, pasal);
+      if (ayatBollsNkjv.length > 0) {
+        CACHE_ALKITAB.set(cacheKey, ayatBollsNkjv);
+        return NextResponse.json({ ok: true, ayat: ayatBollsNkjv });
       }
 
       const ayatKjv = await ambilDariBibleApiEn(kitabEn, pasal);
@@ -449,10 +498,18 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    if (versi === "toba") {
+      const ayatWldehToba = await ambilDariWldehCdn("bbc-toba", kitabEn, pasal);
+      if (ayatWldehToba.length > 0) {
+        CACHE_ALKITAB.set(cacheKey, ayatWldehToba);
+        return NextResponse.json({ ok: true, ayat: ayatWldehToba });
+      }
+    }
+
     return NextResponse.json({ ok: false, ayat: [] });
   }
 
-  // 2. MODE BUKU NYANYIAN (ESM, BE, BN, KJ dari hkbp.lagu-gereja.com, tanpa Gemini)
+  // 2. MODE BUKU NYANYIAN (ESM, BE, BN, KJ dari hkbp.lagu-gereja.com)
   const mode = searchParams.get("mode") || "detail";
   const nomor = Math.max(1, Number(searchParams.get("nomor") || "1"));
   const urlArtikel = searchParams.get("url") || undefined;
