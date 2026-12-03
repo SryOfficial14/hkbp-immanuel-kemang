@@ -323,63 +323,64 @@ export default function PelayananPendaftaran() {
     mimeType: string;
   } | null>(null);
 
+  // Hanya muat riwayat milik browser/perangkat pengunggah itu sendiri
   useEffect(() => {
     const tersimpan = localStorage.getItem(storageKey);
-    if (tersimpan) {
-      try {
-        const parsed = JSON.parse(tersimpan) as DataPendaftaran[];
-        if (Array.isArray(parsed)) {
-          setRiwayat(
-            parsed.map((item) => ({
-              ...item,
-              status: normalisasiStatus(item.status),
-            }))
-          );
-        }
-      } catch {
-        setRiwayat([]);
-      }
+    if (!tersimpan) {
+      setRiwayat([]);
+      return;
     }
+
+    let daftarLokal: DataPendaftaran[] = [];
+    try {
+      const parsed = JSON.parse(tersimpan) as DataPendaftaran[];
+      if (Array.isArray(parsed)) {
+        daftarLokal = parsed.map((item) => ({
+          ...item,
+          status: normalisasiStatus(item.status),
+        }));
+        setRiwayat(daftarLokal);
+      }
+    } catch {
+      setRiwayat([]);
+      return;
+    }
+
+    // Sinkronkan status terbaru dari Supabase HANYA untuk ID milik perangkat ini
+    const idsMilikSendiri = daftarLokal
+      .filter((item) => item.tersimpanDb && item.id)
+      .map((item) => item.id);
+
+    if (idsMilikSendiri.length === 0) return;
 
     supabase
       .from("pendaftaran_pelayanan")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(20)
+      .select("id, status")
+      .in("id", idsMilikSendiri)
       .then(({ data }) => {
         if (data && Array.isArray(data) && data.length > 0) {
-          const dipetakan: DataPendaftaran[] = data.map((row) => ({
-            id: String(row.id),
-            jenis: row.jenis ? (row.jenis as JenisLayanan) : "sidi",
-            modeLainnya: row.mode_lainnya
-              ? (row.mode_lainnya as ModeLainnya)
-              : undefined,
-            namaUtama: row.nama_utama ? String(row.nama_utama) : "",
-            namaPasanganAtauOrtu: row.nama_pasangan_atau_ortu
-              ? String(row.nama_pasangan_atau_ortu)
-              : "",
-            wijik: row.wijik ? String(row.wijik) : DAFTAR_WIJIK[0],
-            tanggalTarget: row.tanggal_target
-              ? String(row.tanggal_target)
-              : "",
-            noWa: row.no_wa ? String(row.no_wa) : "",
-            catatan: row.catatan ? String(row.catatan) : "",
-            berkas: Array.isArray(row.berkas) ? row.berkas : [],
-            status: normalisasiStatus(row.status),
-            dibuatPada: row.created_at
-              ? new Date(row.created_at).toLocaleString("id-ID")
-              : new Date().toLocaleString("id-ID"),
-            tersimpanDb: true,
-          }));
-          setRiwayat(dipetakan);
-          localStorage.setItem(storageKey, JSON.stringify(dipetakan));
+          const petaStatus = new Map<string, StatusPelayanan>();
+          for (const row of data) {
+            petaStatus.set(String(row.id), normalisasiStatus(row.status));
+          }
+
+          setRiwayat((prev) => {
+            const terupdate = prev.map((item) => {
+              const statusBaru = petaStatus.get(item.id);
+              return statusBaru ? { ...item, status: statusBaru } : item;
+            });
+            localStorage.setItem(storageKey, JSON.stringify(terupdate));
+            return terupdate;
+          });
         }
       });
   }, [storageKey]);
 
   const syaratAktif = getSyaratAktif(jenisForm, modeLainnya);
 
-  function bersihkanSemuaPreviewUrl(mapSekarang: Record<string, BerkasDraftItem[]>) {
+  function bersihkanSemuaPreviewUrl(
+    mapSekarang: Record<string, BerkasDraftItem[]>
+  ) {
     Object.values(mapSekarang)
       .flat()
       .forEach((item) => {
@@ -431,7 +432,11 @@ export default function PelayananPendaftaran() {
       ukuranKb: Math.max(1, Math.round(file.size / 1024)),
       fileAsli: file,
       previewUrl: URL.createObjectURL(file),
-      mimeType: file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg"),
+      mimeType:
+        file.type ||
+        (file.name.toLowerCase().endsWith(".pdf")
+          ? "application/pdf"
+          : "image/jpeg"),
     }));
 
     setBerkasMap((prev) => {
@@ -581,7 +586,6 @@ export default function PelayananPendaftaran() {
       /* Tetap tersimpan lokal jika tabel database belum tersedia */
     }
 
-    // Kirim otomatis ke Email Sekretariat (HTML tema HKBP) & Pemberitahuan WA singkat
     const labelNamaUtama =
       jenisForm === "nikah"
         ? "Nama Calon Mempelai Pria"
@@ -827,7 +831,6 @@ export default function PelayananPendaftaran() {
             />
           </div>
 
-          {/* Unggah Berkas dengan Tombol Preview di Setiap File */}
           <div className="md:col-span-2 pt-3 space-y-3">
             <div>
               <h3 className="text-base font-bold text-[#061c33]">
@@ -935,12 +938,17 @@ export default function PelayananPendaftaran() {
           </div>
         </form>
 
-        {/* Riwayat Pendaftaran: Hanya Status 3 Tahap (Tanpa Tombol Gmail/WA/Salin) */}
+        {/* Riwayat Pendaftaran: HANYA tampil untuk perangkat yang mengunggah */}
         {riwayat.length > 0 && (
           <div className="pt-5 border-t border-slate-200/80 space-y-3">
-            <h3 className="text-sm font-bold text-[#061c33]">
-              Pendaftaran Tercatat ({riwayat.length})
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#061c33]">
+                Pendaftaran Anda ({riwayat.length})
+              </h3>
+              <span className="text-[11px] text-slate-500">
+                Hanya terlihat di perangkat Anda
+              </span>
+            </div>
             <div className="space-y-2.5">
               {riwayat.map((item) => {
                 const idxStatus = TAHAPAN_STATUS.indexOf(item.status);
@@ -993,7 +1001,6 @@ export default function PelayananPendaftaran() {
                       </p>
                     </div>
 
-                    {/* Status 3 Tahap: Diverifikasi | Berkas Lengkap | Dikonfirmasi */}
                     <div className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
                       <span
                         className={
