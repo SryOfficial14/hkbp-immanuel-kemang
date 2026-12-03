@@ -40,7 +40,8 @@ const NAMA_KOLEKSI: Record<Exclude<KategoriBuku, "alkitab">, string> = {
   "ende-sekolah-minggu": "Ende Sekolah Minggu HKBP (ESM)",
 };
 
-const MODEL_GEMINI_LIST = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const MODEL_UTAMA_LIST = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+let cacheModelAktif: string | null = null;
 
 function decodeHtmlEntities(input: string): string {
   return input
@@ -62,7 +63,7 @@ function decodeHtmlEntities(input: string): string {
 
 async function fetchJsonAman(
   url: string,
-  timeoutMs: number = 5000
+  timeoutMs: number = 5500
 ): Promise<unknown | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -91,7 +92,7 @@ async function ambilDariBollsBible(
   pasal: number
 ): Promise<AyatItem[]> {
   const url = `https://bolls.life/get-text/${translation}/${bookNumber}/${pasal}/`;
-  const data = await fetchJsonAman(url, 5500);
+  const data = await fetchJsonAman(url, 6000);
   if (!Array.isArray(data)) return [];
 
   return data
@@ -112,7 +113,7 @@ async function ambilDariBibleApiEn(
   const url = `https://bible-api.com/${encodeURIComponent(
     `${kitabEn} ${pasal}`
   )}?translation=kjv`;
-  const data = (await fetchJsonAman(url, 5000)) as {
+  const data = (await fetchJsonAman(url, 5500)) as {
     verses?: { verse?: number; text?: string }[];
   } | null;
 
@@ -124,6 +125,124 @@ async function ambilDariBibleApiEn(
       teks: String(v.text || "").replace(/\s+/g, " ").trim(),
     }))
     .filter((a) => a.nomor > 0 && a.teks.length > 0);
+}
+
+async function cariModelAktifDariGoogle(apiKey: string): Promise<string | null> {
+  if (cacheModelAktif) return cacheModelAktif;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
+        apiKey
+      )}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as {
+      models?: {
+        name?: string;
+        supportedGenerationMethods?: string[];
+      }[];
+    };
+
+    const daftar = Array.isArray(json.models) ? json.models : [];
+    const kandidat = daftar.find((m) => {
+      const nama = (m.name || "").toLowerCase();
+      const methods = m.supportedGenerationMethods || [];
+      return (
+        methods.includes("generateContent") &&
+        nama.includes("flash") &&
+        !nama.includes("2.0") &&
+        !nama.includes("image") &&
+        !nama.includes("audio") &&
+        !nama.includes("tts")
+      );
+    });
+
+    if (kandidat?.name) {
+      cacheModelAktif = kandidat.name.replace(/^models\//, "");
+      return cacheModelAktif;
+    }
+  } catch {
+    /* Abaikan */
+  }
+  return null;
+}
+
+async function eksekusiRequestModel(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  tanpaThinking: boolean
+): Promise<{
+  ok: boolean;
+  status: number;
+  rawText: string;
+  errorMsg: string;
+}> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 22000);
+
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.1,
+    maxOutputTokens: 8192,
+    responseMimeType: "application/json",
+  };
+
+  if (tanpaThinking) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig,
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      return {
+        ok: false,
+        status: res.status,
+        rawText: "",
+        errorMsg: `HTTP ${res.status} (${model}): ${errBody.slice(0, 140)}`,
+      };
+    }
+
+    const json = await res.json();
+    const rawText: string =
+      json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+    return {
+      ok: Boolean(rawText),
+      status: 200,
+      rawText,
+      errorMsg: rawText ? "" : `Respons kosong dari ${model}`,
+    };
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      status: 0,
+      rawText: "",
+      errorMsg:
+        err instanceof Error
+          ? `${model}: ${err.message}`
+          : `${model}: Gagal terhubung ke API`,
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function panggilGeminiJson<T>(prompt: string): Promise<{
@@ -139,59 +258,68 @@ async function panggilGeminiJson<T>(prompt: string): Promise<{
     };
   }
 
-  let pesanTerakhir = "Server AI belum merespons.";
+  const daftarModel = cacheModelAktif
+    ? [cacheModelAktif, ...MODEL_UTAMA_LIST.filter((m) => m !== cacheModelAktif)]
+    : [...MODEL_UTAMA_LIST];
 
-  for (const model of MODEL_GEMINI_LIST) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 14000);
+  const catatanError: string[] = [];
 
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-          apiKey
-        )}`,
-        {
-          method: "POST",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: "application/json",
-            },
-          }),
-        }
-      );
+  for (const model of daftarModel) {
+    // Coba dengan thinkingBudget: 0 agar sangat cepat
+    let hasil = await eksekusiRequestModel(apiKey, model, prompt, true);
 
-      if (!res.ok) {
-        const errText = await res.text();
-        pesanTerakhir = `HTTP ${res.status}: ${errText.slice(0, 120)}`;
+    // Jika HTTP 400 (parameter thinkingConfig tidak didukung model ini), ulangi tanpa thinkingConfig
+    if (!hasil.ok && hasil.status === 400) {
+      hasil = await eksekusiRequestModel(apiKey, model, prompt, false);
+    }
+
+    if (hasil.ok && hasil.rawText) {
+      try {
+        const cleaned = hasil.rawText
+          .replace(/^```json\s*/i, "")
+          .replace(/```\s*$/i, "")
+          .trim();
+        const parsed = JSON.parse(cleaned) as T;
+        cacheModelAktif = model;
+        return { data: parsed };
+      } catch {
+        catatanError.push(`${model}: Format JSON tidak lengkap`);
         continue;
       }
+    }
 
-      const json = await res.json();
-      const rawText: string =
-        json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    catatanError.push(hasil.errorMsg);
+  }
 
-      if (!rawText) continue;
-
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/i, "")
-        .trim();
-
-      const parsed = JSON.parse(cleaned) as T;
-      return { data: parsed };
-    } catch (err: unknown) {
-      pesanTerakhir =
-        err instanceof Error ? err.message : "Gagal memproses respons AI.";
-    } finally {
-      clearTimeout(timeout);
+  // Cadangan otomatis: temukan model aktif langsung dari endpoint /v1beta/models
+  const modelDinamis = await cariModelAktifDariGoogle(apiKey);
+  if (modelDinamis && !daftarModel.includes(modelDinamis)) {
+    const hasilDinamis = await eksekusiRequestModel(
+      apiKey,
+      modelDinamis,
+      prompt,
+      false
+    );
+    if (hasilDinamis.ok && hasilDinamis.rawText) {
+      try {
+        const cleaned = hasilDinamis.rawText
+          .replace(/^```json\s*/i, "")
+          .replace(/```\s*$/i, "")
+          .trim();
+        const parsed = JSON.parse(cleaned) as T;
+        return { data: parsed };
+      } catch {
+        catatanError.push(`${modelDinamis}: Format JSON tidak valid`);
+      }
+    } else {
+      catatanError.push(hasilDinamis.errorMsg);
     }
   }
 
-  return { data: null, alasanGagal: pesanTerakhir };
+  return {
+    data: null,
+    alasanGagal: catatanError[0] || "Gagal memuat data dari AI.",
+  };
 }
 
 async function ambilAlkitabViaGemini(
@@ -208,29 +336,38 @@ async function ambilAlkitabViaGemini(
       : `Holy Bible New King James Version (NKJV) in English for "${kitabEn}" chapter ${pasal}`;
 
   const prompt = `Tuliskan seluruh ayat lengkap dari ${instruksiVersi}.
-Keluarkan HANYA JSON valid dengan format:
+Keluarkan HANYA JSON valid dengan format ringkas:
 {
   "perikop": "judul perikop pasal ini",
   "ayat": [
-    { "nomor": 1, "teks": "isi ayat 1" }
+    [1, "isi ayat 1 lengkap"],
+    [2, "isi ayat 2 lengkap"]
   ]
 }
 Tulis seluruh ayat dari ayat 1 sampai ayat terakhir secara lengkap tanpa disingkat.`;
 
   const { data, alasanGagal } = await panggilGeminiJson<{
     perikop?: string;
-    ayat?: { nomor: number; teks: string }[];
+    ayat?: ([number, string] | { nomor: number; teks: string })[];
   }>(prompt);
 
   if (!data || !Array.isArray(data.ayat)) {
     return { hasil: { perikop: "", ayat: [] }, alasanGagal };
   }
 
-  const ayatList = data.ayat
-    .map((a) => ({
-      nomor: Number(a.nomor),
-      teks: String(a.teks || "").trim(),
-    }))
+  const ayatList: AyatItem[] = data.ayat
+    .map((item) => {
+      if (Array.isArray(item)) {
+        return {
+          nomor: Number(item[0] || 0),
+          teks: String(item[1] || "").trim(),
+        };
+      }
+      return {
+        nomor: Number(item?.nomor || 0),
+        teks: String(item?.teks || "").trim(),
+      };
+    })
     .filter((a) => a.nomor > 0 && a.teks.length > 0);
 
   return {
