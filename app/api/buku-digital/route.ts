@@ -40,7 +40,15 @@ const NAMA_KOLEKSI: Record<Exclude<KategoriBuku, "alkitab">, string> = {
   "ende-sekolah-minggu": "Ende Sekolah Minggu HKBP (ESM)",
 };
 
-const MODEL_UTAMA_LIST = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const MODEL_PRIORITAS = [
+  "gemini-flash-latest",
+  "gemini-3.6-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3-flash-preview",
+];
+
 let cacheModelAktif: string | null = null;
 
 function decodeHtmlEntities(input: string): string {
@@ -59,6 +67,39 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&#(\d+);/g, (_, num: string) =>
       String.fromCharCode(Number(num))
     );
+}
+
+function ekstrakJsonDariTeks<T>(rawText: string): T | null {
+  const cleaned = rawText
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const firstBrace = cleaned.indexOf("{");
+    const lastBrace = cleaned.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1)) as T;
+      } catch {
+        /* lanjut cek array */
+      }
+    }
+
+    const firstBracket = cleaned.indexOf("[");
+    const lastBracket = cleaned.lastIndexOf("]");
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      try {
+        return JSON.parse(cleaned.slice(firstBracket, lastBracket + 1)) as T;
+      } catch {
+        /* gagal parse */
+      }
+    }
+    return null;
+  }
 }
 
 async function fetchJsonAman(
@@ -91,7 +132,7 @@ async function ambilDariBollsBible(
   bookNumber: number,
   pasal: number
 ): Promise<AyatItem[]> {
-  const url = `https://bolls.life/get-text/${translation}/${bookNumber}/${pasal}/`;
+  const url = `[https://bolls.life/get-text/$](https://bolls.life/get-text/$){translation}/${bookNumber}/${pasal}/`;
   const data = await fetchJsonAman(url, 6000);
   if (!Array.isArray(data)) return [];
 
@@ -110,7 +151,7 @@ async function ambilDariBibleApiEn(
   kitabEn: string,
   pasal: number
 ): Promise<AyatItem[]> {
-  const url = `https://bible-api.com/${encodeURIComponent(
+  const url = `[https://bible-api.com/$](https://bible-api.com/$){encodeURIComponent(
     `${kitabEn} ${pasal}`
   )}?translation=kjv`;
   const data = (await fetchJsonAman(url, 5500)) as {
@@ -127,17 +168,15 @@ async function ambilDariBibleApiEn(
     .filter((a) => a.nomor > 0 && a.teks.length > 0);
 }
 
-async function cariModelAktifDariGoogle(apiKey: string): Promise<string | null> {
-  if (cacheModelAktif) return cacheModelAktif;
-
+async function daftarModelAktifDariGoogle(apiKey: string): Promise<string[]> {
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
+      `[https://generativelanguage.googleapis.com/v1beta/models?key=$](https://generativelanguage.googleapis.com/v1beta/models?key=$){encodeURIComponent(
         apiKey
       )}`,
       { cache: "no-store" }
     );
-    if (!res.ok) return null;
+    if (!res.ok) return [];
 
     const json = (await res.json()) as {
       models?: {
@@ -147,34 +186,46 @@ async function cariModelAktifDariGoogle(apiKey: string): Promise<string | null> 
     };
 
     const daftar = Array.isArray(json.models) ? json.models : [];
-    const kandidat = daftar.find((m) => {
-      const nama = (m.name || "").toLowerCase();
-      const methods = m.supportedGenerationMethods || [];
-      return (
-        methods.includes("generateContent") &&
-        nama.includes("flash") &&
-        !nama.includes("2.0") &&
-        !nama.includes("image") &&
-        !nama.includes("audio") &&
-        !nama.includes("tts")
-      );
-    });
+    const kandidat = daftar
+      .filter((m) => {
+        const nama = (m.name || "").toLowerCase();
+        const methods = m.supportedGenerationMethods || [];
+        return (
+          methods.includes("generateContent") &&
+          nama.includes("gemini") &&
+          !nama.includes("1.0") &&
+          !nama.includes("1.5") &&
+          !nama.includes("2.0") &&
+          !nama.includes("2.5") &&
+          !nama.includes("image") &&
+          !nama.includes("audio") &&
+          !nama.includes("tts") &&
+          !nama.includes("embedding") &&
+          !nama.includes("robotics") &&
+          !nama.includes("computer-use") &&
+          !nama.includes("deep-research")
+        );
+      })
+      .map((m) => (m.name || "").replace(/^models\//, ""))
+      .filter(Boolean);
 
-    if (kandidat?.name) {
-      cacheModelAktif = kandidat.name.replace(/^models\//, "");
-      return cacheModelAktif;
-    }
+    // Urutkan agar model flash terbaru berada di urutan paling atas
+    return kandidat.sort((a, b) => {
+      const aFlash = a.includes("flash") ? 1 : 0;
+      const bFlash = b.includes("flash") ? 1 : 0;
+      if (aFlash !== bFlash) return bFlash - aFlash;
+      return b.localeCompare(a);
+    });
   } catch {
-    /* Abaikan */
+    return [];
   }
-  return null;
 }
 
 async function eksekusiRequestModel(
   apiKey: string,
   model: string,
   prompt: string,
-  tanpaThinking: boolean
+  modeConfig: "json_no_think" | "json_standard" | "plain"
 ): Promise<{
   ok: boolean;
   status: number;
@@ -182,21 +233,23 @@ async function eksekusiRequestModel(
   errorMsg: string;
 }> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 22000);
+  const timeout = setTimeout(() => controller.abort(), 12000);
 
   const generationConfig: Record<string, unknown> = {
     temperature: 0.1,
     maxOutputTokens: 8192,
-    responseMimeType: "application/json",
   };
 
-  if (tanpaThinking) {
+  if (modeConfig === "json_no_think") {
+    generationConfig.responseMimeType = "application/json";
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  } else if (modeConfig === "json_standard") {
+    generationConfig.responseMimeType = "application/json";
   }
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+      `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){model}:generateContent?key=${encodeURIComponent(
         apiKey
       )}`,
       {
@@ -258,67 +311,72 @@ async function panggilGeminiJson<T>(prompt: string): Promise<{
     };
   }
 
-  const daftarModel = cacheModelAktif
-    ? [cacheModelAktif, ...MODEL_UTAMA_LIST.filter((m) => m !== cacheModelAktif)]
-    : [...MODEL_UTAMA_LIST];
+  const kandidatAwal = cacheModelAktif
+    ? [cacheModelAktif, ...MODEL_PRIORITAS.filter((m) => m !== cacheModelAktif)]
+    : [...MODEL_PRIORITAS];
 
   const catatanError: string[] = [];
 
-  for (const model of daftarModel) {
-    // Coba dengan thinkingBudget: 0 agar sangat cepat
-    let hasil = await eksekusiRequestModel(apiKey, model, prompt, true);
+  const cobaDaftarModel = async (daftar: string[]): Promise<T null |> => {
+    for (const model of daftar) {
+      let hasil = await eksekusiRequestModel(
+        apiKey,
+        model,
+        prompt,
+        "json_no_think"
+      );
 
-    // Jika HTTP 400 (parameter thinkingConfig tidak didukung model ini), ulangi tanpa thinkingConfig
-    if (!hasil.ok && hasil.status === 400) {
-      hasil = await eksekusiRequestModel(apiKey, model, prompt, false);
-    }
+      if (!hasil.ok && hasil.status === 400) {
+        hasil = await eksekusiRequestModel(
+          apiKey,
+          model,
+          prompt,
+          "json_standard"
+        );
+      }
 
-    if (hasil.ok && hasil.rawText) {
-      try {
-        const cleaned = hasil.rawText
-          .replace(/^```json\s*/i, "")
-          .replace(/```\s*$/i, "")
-          .trim();
-        const parsed = JSON.parse(cleaned) as T;
-        cacheModelAktif = model;
-        return { data: parsed };
-      } catch {
+      if (!hasil.ok && hasil.status === 400) {
+        hasil = await eksekusiRequestModel(apiKey, model, prompt, "plain");
+      }
+
+      if (hasil.ok && hasil.rawText) {
+        const parsed = ekstrakJsonDariTeks<T>(hasil.rawText);
+        if (parsed) {
+          cacheModelAktif = model;
+          return parsed;
+        }
         catatanError.push(`${model}: Format JSON tidak lengkap`);
         continue;
       }
-    }
 
-    catatanError.push(hasil.errorMsg);
+      catatanError.push(hasil.errorMsg);
+    }
+    return null;
+  };
+
+  // 1. Coba daftar model prioritas
+  const hasilPrioritas = await cobaDaftarModel(kandidatAwal);
+  if (hasilPrioritas) {
+    return { data: hasilPrioritas };
   }
 
-  // Cadangan otomatis: temukan model aktif langsung dari endpoint /v1beta/models
-  const modelDinamis = await cariModelAktifDariGoogle(apiKey);
-  if (modelDinamis && !daftarModel.includes(modelDinamis)) {
-    const hasilDinamis = await eksekusiRequestModel(
-      apiKey,
-      modelDinamis,
-      prompt,
-      false
-    );
-    if (hasilDinamis.ok && hasilDinamis.rawText) {
-      try {
-        const cleaned = hasilDinamis.rawText
-          .replace(/^```json\s*/i, "")
-          .replace(/```\s*$/i, "")
-          .trim();
-        const parsed = JSON.parse(cleaned) as T;
-        return { data: parsed };
-      } catch {
-        catatanError.push(`${modelDinamis}: Format JSON tidak valid`);
-      }
-    } else {
-      catatanError.push(hasilDinamis.errorMsg);
+  // 2. Temukan seluruh model aktif langsung dari endpoint /v1beta/models
+  const modelDariApi = await daftarModelAktifDariGoogle(apiKey);
+  const modelBaru = modelDariApi.filter((m) => !kandidatAwal.includes(m));
+
+  if (modelBaru.length > 0) {
+    const hasilDinamis = await cobaDaftarModel(modelBaru.slice(0, 5));
+    if (hasilDinamis) {
+      return { data: hasilDinamis };
     }
   }
 
   return {
     data: null,
-    alasanGagal: catatanError[0] || "Gagal memuat data dari AI.",
+    alasanGagal:
+      catatanError[catatanError.length - 1] ||
+      catatanError[0] ||
+      "Gagal memuat data dari AI.",
   };
 }
 
