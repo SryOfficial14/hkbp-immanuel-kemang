@@ -13,6 +13,7 @@ type KategoriBuku =
 type VersiAlkitab = "toba" | "tb" | "nkjv";
 
 interface KitabMeta {
+  bookId: number;
   slugId: string;
   enName: string;
   toba: string;
@@ -34,74 +35,74 @@ interface LaguItem {
 
 const DAFTAR_KITAB: KitabMeta[] = [
   // PERJANJIAN LAMA (39 Kitab)
-  { slugId: "Kejadian", enName: "Genesis", toba: "1 Musa", tb: "Kejadian", nkjv: "Genesis", perjanjian: "PL", jumlahPasal: 50 },
-  { slugId: "Keluaran", enName: "Exodus", toba: "2 Musa", tb: "Keluaran", nkjv: "Exodus", perjanjian: "PL", jumlahPasal: 40 },
-  { slugId: "Imamat", enName: "Leviticus", toba: "3 Musa", tb: "Imamat", nkjv: "Leviticus", perjanjian: "PL", jumlahPasal: 27 },
-  { slugId: "Bilangan", enName: "Numbers", toba: "4 Musa", tb: "Bilangan", nkjv: "Numbers", perjanjian: "PL", jumlahPasal: 36 },
-  { slugId: "Ulangan", enName: "Deuteronomy", toba: "5 Musa", tb: "Ulangan", nkjv: "Deuteronomy", perjanjian: "PL", jumlahPasal: 34 },
-  { slugId: "Yosua", enName: "Joshua", toba: "Josua", tb: "Yosua", nkjv: "Joshua", perjanjian: "PL", jumlahPasal: 24 },
-  { slugId: "Hakim-hakim", enName: "Judges", toba: "Panguhum", tb: "Hakim-hakim", nkjv: "Judges", perjanjian: "PL", jumlahPasal: 21 },
-  { slugId: "Rut", enName: "Ruth", toba: "Rut", tb: "Rut", nkjv: "Ruth", perjanjian: "PL", jumlahPasal: 4 },
-  { slugId: "1 Samuel", enName: "1 Samuel", toba: "1 Samuel", tb: "1 Samuel", nkjv: "1 Samuel", perjanjian: "PL", jumlahPasal: 31 },
-  { slugId: "2 Samuel", enName: "2 Samuel", toba: "2 Samuel", tb: "2 Samuel", nkjv: "2 Samuel", perjanjian: "PL", jumlahPasal: 24 },
-  { slugId: "1 Raja-raja", enName: "1 Kings", toba: "1 Raja-raja", tb: "1 Raja-raja", nkjv: "1 Kings", perjanjian: "PL", jumlahPasal: 22 },
-  { slugId: "2 Raja-raja", enName: "2 Kings", toba: "2 Raja-raja", tb: "2 Raja-raja", nkjv: "2 Kings", perjanjian: "PL", jumlahPasal: 25 },
-  { slugId: "1 Tawarikh", enName: "1 Chronicles", toba: "1 Kronika", tb: "1 Tawarikh", nkjv: "1 Chronicles", perjanjian: "PL", jumlahPasal: 29 },
-  { slugId: "2 Tawarikh", enName: "2 Chronicles", toba: "2 Kronika", tb: "2 Tawarikh", nkjv: "2 Chronicles", perjanjian: "PL", jumlahPasal: 36 },
-  { slugId: "Ezra", enName: "Ezra", toba: "Esra", tb: "Ezra", nkjv: "Ezra", perjanjian: "PL", jumlahPasal: 10 },
-  { slugId: "Nehemia", enName: "Nehemiah", toba: "Nehemia", tb: "Nehemia", nkjv: "Nehemiah", perjanjian: "PL", jumlahPasal: 13 },
-  { slugId: "Ester", enName: "Esther", toba: "Ester", tb: "Ester", nkjv: "Esther", perjanjian: "PL", jumlahPasal: 10 },
-  { slugId: "Ayub", enName: "Job", toba: "Job", tb: "Ayub", nkjv: "Job", perjanjian: "PL", jumlahPasal: 42 },
-  { slugId: "Mazmur", enName: "Psalms", toba: "Psalmen", tb: "Mazmur", nkjv: "Psalms", perjanjian: "PL", jumlahPasal: 150 },
-  { slugId: "Amsal", enName: "Proverbs", toba: "Poda", tb: "Amsal", nkjv: "Proverbs", perjanjian: "PL", jumlahPasal: 31 },
-  { slugId: "Pengkhotbah", enName: "Ecclesiastes", toba: "Parjamita", tb: "Pengkhotbah", nkjv: "Ecclesiastes", perjanjian: "PL", jumlahPasal: 12 },
-  { slugId: "Kidung Agung", enName: "Song of Solomon", toba: "Angka Ende", tb: "Kidung Agung", nkjv: "Song of Solomon", perjanjian: "PL", jumlahPasal: 8 },
-  { slugId: "Yesaya", enName: "Isaiah", toba: "Jesaja", tb: "Yesaya", nkjv: "Isaiah", perjanjian: "PL", jumlahPasal: 66 },
-  { slugId: "Yeremia", enName: "Jeremiah", toba: "Jeremia", tb: "Yeremia", nkjv: "Jeremiah", perjanjian: "PL", jumlahPasal: 52 },
-  { slugId: "Ratapan", enName: "Lamentations", toba: "Andung-andung", tb: "Ratapan", nkjv: "Lamentations", perjanjian: "PL", jumlahPasal: 5 },
-  { slugId: "Yehezkiel", enName: "Ezekiel", toba: "Hesekiel", tb: "Yehezkiel", nkjv: "Ezekiel", perjanjian: "PL", jumlahPasal: 48 },
-  { slugId: "Daniel", enName: "Daniel", toba: "Daniel", tb: "Daniel", nkjv: "Daniel", perjanjian: "PL", jumlahPasal: 12 },
-  { slugId: "Hosea", enName: "Hosea", toba: "Hosea", tb: "Hosea", nkjv: "Hosea", perjanjian: "PL", jumlahPasal: 14 },
-  { slugId: "Yoel", enName: "Joel", toba: "Joel", tb: "Yoel", nkjv: "Joel", perjanjian: "PL", jumlahPasal: 3 },
-  { slugId: "Amos", enName: "Amos", toba: "Amos", tb: "Amos", nkjv: "Amos", perjanjian: "PL", jumlahPasal: 9 },
-  { slugId: "Obaja", enName: "Obadiah", toba: "Obaja", tb: "Obaja", nkjv: "Obadiah", perjanjian: "PL", jumlahPasal: 1 },
-  { slugId: "Yunus", enName: "Jonah", toba: "Jona", tb: "Yunus", nkjv: "Jonah", perjanjian: "PL", jumlahPasal: 4 },
-  { slugId: "Mikha", enName: "Micah", toba: "Mika", tb: "Mikha", nkjv: "Micah", perjanjian: "PL", jumlahPasal: 7 },
-  { slugId: "Nahum", enName: "Nahum", toba: "Nahum", tb: "Nahum", nkjv: "Nahum", perjanjian: "PL", jumlahPasal: 3 },
-  { slugId: "Habakuk", enName: "Habakkuk", toba: "Habakuk", tb: "Habakuk", nkjv: "Habakkuk", perjanjian: "PL", jumlahPasal: 3 },
-  { slugId: "Zefanya", enName: "Zephaniah", toba: "Sepania", tb: "Zefanya", nkjv: "Zephaniah", perjanjian: "PL", jumlahPasal: 3 },
-  { slugId: "Hagai", enName: "Haggai", toba: "Haggai", tb: "Hagai", nkjv: "Haggai", perjanjian: "PL", jumlahPasal: 2 },
-  { slugId: "Zakharia", enName: "Zechariah", toba: "Sakaria", tb: "Zakharia", nkjv: "Zechariah", perjanjian: "PL", jumlahPasal: 14 },
-  { slugId: "Maleakhi", enName: "Malachi", toba: "Maleaki", tb: "Maleakhi", nkjv: "Malachi", perjanjian: "PL", jumlahPasal: 4 },
+  { bookId: 1, slugId: "Kejadian", enName: "Genesis", toba: "1 Musa", tb: "Kejadian", nkjv: "Genesis", perjanjian: "PL", jumlahPasal: 50 },
+  { bookId: 2, slugId: "Keluaran", enName: "Exodus", toba: "2 Musa", tb: "Keluaran", nkjv: "Exodus", perjanjian: "PL", jumlahPasal: 40 },
+  { bookId: 3, slugId: "Imamat", enName: "Leviticus", toba: "3 Musa", tb: "Imamat", nkjv: "Leviticus", perjanjian: "PL", jumlahPasal: 27 },
+  { bookId: 4, slugId: "Bilangan", enName: "Numbers", toba: "4 Musa", tb: "Bilangan", nkjv: "Numbers", perjanjian: "PL", jumlahPasal: 36 },
+  { bookId: 5, slugId: "Ulangan", enName: "Deuteronomy", toba: "5 Musa", tb: "Ulangan", nkjv: "Deuteronomy", perjanjian: "PL", jumlahPasal: 34 },
+  { bookId: 6, slugId: "Yosua", enName: "Joshua", toba: "Josua", tb: "Yosua", nkjv: "Joshua", perjanjian: "PL", jumlahPasal: 24 },
+  { bookId: 7, slugId: "Hakim-hakim", enName: "Judges", toba: "Panguhum", tb: "Hakim-hakim", nkjv: "Judges", perjanjian: "PL", jumlahPasal: 21 },
+  { bookId: 8, slugId: "Rut", enName: "Ruth", toba: "Rut", tb: "Rut", nkjv: "Ruth", perjanjian: "PL", jumlahPasal: 4 },
+  { bookId: 9, slugId: "1 Samuel", enName: "1 Samuel", toba: "1 Samuel", tb: "1 Samuel", nkjv: "1 Samuel", perjanjian: "PL", jumlahPasal: 31 },
+  { bookId: 10, slugId: "2 Samuel", enName: "2 Samuel", toba: "2 Samuel", tb: "2 Samuel", nkjv: "2 Samuel", perjanjian: "PL", jumlahPasal: 24 },
+  { bookId: 11, slugId: "1 Raja-raja", enName: "1 Kings", toba: "1 Raja-raja", tb: "1 Raja-raja", nkjv: "1 Kings", perjanjian: "PL", jumlahPasal: 22 },
+  { bookId: 12, slugId: "2 Raja-raja", enName: "2 Kings", toba: "2 Raja-raja", tb: "2 Raja-raja", nkjv: "2 Kings", perjanjian: "PL", jumlahPasal: 25 },
+  { bookId: 13, slugId: "1 Tawarikh", enName: "1 Chronicles", toba: "1 Kronika", tb: "1 Tawarikh", nkjv: "1 Chronicles", perjanjian: "PL", jumlahPasal: 29 },
+  { bookId: 14, slugId: "2 Tawarikh", enName: "2 Chronicles", toba: "2 Kronika", tb: "2 Tawarikh", nkjv: "2 Chronicles", perjanjian: "PL", jumlahPasal: 36 },
+  { bookId: 15, slugId: "Ezra", enName: "Ezra", toba: "Esra", tb: "Ezra", nkjv: "Ezra", perjanjian: "PL", jumlahPasal: 10 },
+  { bookId: 16, slugId: "Nehemia", enName: "Nehemiah", toba: "Nehemia", tb: "Nehemia", nkjv: "Nehemiah", perjanjian: "PL", jumlahPasal: 13 },
+  { bookId: 17, slugId: "Ester", enName: "Esther", toba: "Ester", tb: "Ester", nkjv: "Esther", perjanjian: "PL", jumlahPasal: 10 },
+  { bookId: 18, slugId: "Ayub", enName: "Job", toba: "Job", tb: "Ayub", nkjv: "Job", perjanjian: "PL", jumlahPasal: 42 },
+  { bookId: 19, slugId: "Mazmur", enName: "Psalms", toba: "Psalmen", tb: "Mazmur", nkjv: "Psalms", perjanjian: "PL", jumlahPasal: 150 },
+  { bookId: 20, slugId: "Amsal", enName: "Proverbs", toba: "Poda", tb: "Amsal", nkjv: "Proverbs", perjanjian: "PL", jumlahPasal: 31 },
+  { bookId: 21, slugId: "Pengkhotbah", enName: "Ecclesiastes", toba: "Parjamita", tb: "Pengkhotbah", nkjv: "Ecclesiastes", perjanjian: "PL", jumlahPasal: 12 },
+  { bookId: 22, slugId: "Kidung Agung", enName: "Song of Solomon", toba: "Angka Ende", tb: "Kidung Agung", nkjv: "Song of Solomon", perjanjian: "PL", jumlahPasal: 8 },
+  { bookId: 23, slugId: "Yesaya", enName: "Isaiah", toba: "Jesaja", tb: "Yesaya", nkjv: "Isaiah", perjanjian: "PL", jumlahPasal: 66 },
+  { bookId: 24, slugId: "Yeremia", enName: "Jeremiah", toba: "Jeremia", tb: "Yeremia", nkjv: "Jeremiah", perjanjian: "PL", jumlahPasal: 52 },
+  { bookId: 25, slugId: "Ratapan", enName: "Lamentations", toba: "Andung-andung", tb: "Ratapan", nkjv: "Lamentations", perjanjian: "PL", jumlahPasal: 5 },
+  { bookId: 26, slugId: "Yehezkiel", enName: "Ezekiel", toba: "Hesekiel", tb: "Yehezkiel", nkjv: "Ezekiel", perjanjian: "PL", jumlahPasal: 48 },
+  { bookId: 27, slugId: "Daniel", enName: "Daniel", toba: "Daniel", tb: "Daniel", nkjv: "Daniel", perjanjian: "PL", jumlahPasal: 12 },
+  { bookId: 28, slugId: "Hosea", enName: "Hosea", toba: "Hosea", tb: "Hosea", nkjv: "Hosea", perjanjian: "PL", jumlahPasal: 14 },
+  { bookId: 29, slugId: "Yoel", enName: "Joel", toba: "Joel", tb: "Yoel", nkjv: "Joel", perjanjian: "PL", jumlahPasal: 3 },
+  { bookId: 30, slugId: "Amos", enName: "Amos", toba: "Amos", tb: "Amos", nkjv: "Amos", perjanjian: "PL", jumlahPasal: 9 },
+  { bookId: 31, slugId: "Obaja", enName: "Obadiah", toba: "Obaja", tb: "Obaja", nkjv: "Obadiah", perjanjian: "PL", jumlahPasal: 1 },
+  { bookId: 32, slugId: "Yunus", enName: "Jonah", toba: "Jona", tb: "Yunus", nkjv: "Jonah", perjanjian: "PL", jumlahPasal: 4 },
+  { bookId: 33, slugId: "Mikha", enName: "Micah", toba: "Mika", tb: "Mikha", nkjv: "Micah", perjanjian: "PL", jumlahPasal: 7 },
+  { bookId: 34, slugId: "Nahum", enName: "Nahum", toba: "Nahum", tb: "Nahum", nkjv: "Nahum", perjanjian: "PL", jumlahPasal: 3 },
+  { bookId: 35, slugId: "Habakuk", enName: "Habakkuk", toba: "Habakuk", tb: "Habakuk", nkjv: "Habakkuk", perjanjian: "PL", jumlahPasal: 3 },
+  { bookId: 36, slugId: "Zefanya", enName: "Zephaniah", toba: "Sepania", tb: "Zefanya", nkjv: "Zephaniah", perjanjian: "PL", jumlahPasal: 3 },
+  { bookId: 37, slugId: "Hagai", enName: "Haggai", toba: "Haggai", tb: "Hagai", nkjv: "Haggai", perjanjian: "PL", jumlahPasal: 2 },
+  { bookId: 38, slugId: "Zakharia", enName: "Zechariah", toba: "Sakaria", tb: "Zakharia", nkjv: "Zechariah", perjanjian: "PL", jumlahPasal: 14 },
+  { bookId: 39, slugId: "Maleakhi", enName: "Malachi", toba: "Maleaki", tb: "Maleakhi", nkjv: "Malachi", perjanjian: "PL", jumlahPasal: 4 },
 
   // PERJANJIAN BARU (27 Kitab)
-  { slugId: "Matius", enName: "Matthew", toba: "Mateus", tb: "Matius", nkjv: "Matthew", perjanjian: "PB", jumlahPasal: 28 },
-  { slugId: "Markus", enName: "Mark", toba: "Markus", tb: "Markus", nkjv: "Mark", perjanjian: "PB", jumlahPasal: 16 },
-  { slugId: "Lukas", enName: "Luke", toba: "Lukas", tb: "Lukas", nkjv: "Luke", perjanjian: "PB", jumlahPasal: 24 },
-  { slugId: "Yohanes", enName: "John", toba: "Johannes", tb: "Yohanes", nkjv: "John", perjanjian: "PB", jumlahPasal: 21 },
-  { slugId: "Kisah Para Rasul", enName: "Acts", toba: "Ulaon ni Apostel", tb: "Kisah Para Rasul", nkjv: "Acts", perjanjian: "PB", jumlahPasal: 28 },
-  { slugId: "Roma", enName: "Romans", toba: "Rom", tb: "Roma", nkjv: "Romans", perjanjian: "PB", jumlahPasal: 16 },
-  { slugId: "1 Korintus", enName: "1 Corinthians", toba: "1 Korint", tb: "1 Korintus", nkjv: "1 Corinthians", perjanjian: "PB", jumlahPasal: 16 },
-  { slugId: "2 Korintus", enName: "2 Corinthians", toba: "2 Korint", tb: "2 Korintus", nkjv: "2 Corinthians", perjanjian: "PB", jumlahPasal: 13 },
-  { slugId: "Galatia", enName: "Galatians", toba: "Galatia", tb: "Galatia", nkjv: "Galatians", perjanjian: "PB", jumlahPasal: 6 },
-  { slugId: "Efesus", enName: "Ephesians", toba: "Epesus", tb: "Efesus", nkjv: "Ephesians", perjanjian: "PB", jumlahPasal: 6 },
-  { slugId: "Filipi", enName: "Philippians", toba: "Pilippi", tb: "Filipi", nkjv: "Philippians", perjanjian: "PB", jumlahPasal: 4 },
-  { slugId: "Kolose", enName: "Colossians", toba: "Kolosse", tb: "Kolose", nkjv: "Colossians", perjanjian: "PB", jumlahPasal: 4 },
-  { slugId: "1 Tesalonika", enName: "1 Thessalonians", toba: "1 Tessalonik", tb: "1 Tesalonika", nkjv: "1 Thessalonians", perjanjian: "PB", jumlahPasal: 5 },
-  { slugId: "2 Tesalonika", enName: "2 Thessalonians", toba: "2 Tessalonik", tb: "2 Tesalonika", nkjv: "2 Thessalonians", perjanjian: "PB", jumlahPasal: 3 },
-  { slugId: "1 Timotius", enName: "1 Timothy", toba: "1 Timoteus", tb: "1 Timotius", nkjv: "1 Timothy", perjanjian: "PB", jumlahPasal: 6 },
-  { slugId: "2 Timotius", enName: "2 Timothy", toba: "2 Timoteus", tb: "2 Timotius", nkjv: "2 Timothy", perjanjian: "PB", jumlahPasal: 4 },
-  { slugId: "Titus", enName: "Titus", toba: "Titus", tb: "Titus", nkjv: "Titus", perjanjian: "PB", jumlahPasal: 3 },
-  { slugId: "Filemon", enName: "Philemon", toba: "Pilemon", tb: "Filemon", nkjv: "Philemon", perjanjian: "PB", jumlahPasal: 1 },
-  { slugId: "Ibrani", enName: "Hebrews", toba: "Heber", tb: "Ibrani", nkjv: "Hebrews", perjanjian: "PB", jumlahPasal: 13 },
-  { slugId: "Yakobus", enName: "James", toba: "Jakobus", tb: "Yakobus", nkjv: "James", perjanjian: "PB", jumlahPasal: 5 },
-  { slugId: "1 Petrus", enName: "1 Peter", toba: "1 Petrus", tb: "1 Petrus", nkjv: "1 Peter", perjanjian: "PB", jumlahPasal: 5 },
-  { slugId: "2 Petrus", enName: "2 Peter", toba: "2 Petrus", tb: "2 Petrus", nkjv: "2 Peter", perjanjian: "PB", jumlahPasal: 3 },
-  { slugId: "1 Yohanes", enName: "1 John", toba: "1 Johannes", tb: "1 Yohanes", nkjv: "1 John", perjanjian: "PB", jumlahPasal: 5 },
-  { slugId: "2 Yohanes", enName: "2 John", toba: "2 Johannes", tb: "2 Yohanes", nkjv: "2 John", perjanjian: "PB", jumlahPasal: 1 },
-  { slugId: "3 Yohanes", enName: "3 John", toba: "3 Johannes", tb: "3 Yohanes", nkjv: "3 John", perjanjian: "PB", jumlahPasal: 1 },
-  { slugId: "Yudas", enName: "Jude", toba: "Judas", tb: "Yudas", nkjv: "Jude", perjanjian: "PB", jumlahPasal: 1 },
-  { slugId: "Wahyu", enName: "Revelation", toba: "Pangungkapon", tb: "Wahyu", nkjv: "Revelation", perjanjian: "PB", jumlahPasal: 22 },
+  { bookId: 40, slugId: "Matius", enName: "Matthew", toba: "Mateus", tb: "Matius", nkjv: "Matthew", perjanjian: "PB", jumlahPasal: 28 },
+  { bookId: 41, slugId: "Markus", enName: "Mark", toba: "Markus", tb: "Markus", nkjv: "Mark", perjanjian: "PB", jumlahPasal: 16 },
+  { bookId: 42, slugId: "Lukas", enName: "Luke", toba: "Lukas", tb: "Lukas", nkjv: "Luke", perjanjian: "PB", jumlahPasal: 24 },
+  { bookId: 43, slugId: "Yohanes", enName: "John", toba: "Johannes", tb: "Yohanes", nkjv: "John", perjanjian: "PB", jumlahPasal: 21 },
+  { bookId: 44, slugId: "Kisah Para Rasul", enName: "Acts", toba: "Ulaon ni Apostel", tb: "Kisah Para Rasul", nkjv: "Acts", perjanjian: "PB", jumlahPasal: 28 },
+  { bookId: 45, slugId: "Roma", enName: "Romans", toba: "Rom", tb: "Roma", nkjv: "Romans", perjanjian: "PB", jumlahPasal: 16 },
+  { bookId: 46, slugId: "1 Korintus", enName: "1 Corinthians", toba: "1 Korint", tb: "1 Korintus", nkjv: "1 Corinthians", perjanjian: "PB", jumlahPasal: 16 },
+  { bookId: 47, slugId: "2 Korintus", enName: "2 Corinthians", toba: "2 Korint", tb: "2 Korintus", nkjv: "2 Corinthians", perjanjian: "PB", jumlahPasal: 13 },
+  { bookId: 48, slugId: "Galatia", enName: "Galatians", toba: "Galatia", tb: "Galatia", nkjv: "Galatians", perjanjian: "PB", jumlahPasal: 6 },
+  { bookId: 49, slugId: "Efesus", enName: "Ephesians", toba: "Epesus", tb: "Efesus", nkjv: "Ephesians", perjanjian: "PB", jumlahPasal: 6 },
+  { bookId: 50, slugId: "Filipi", enName: "Philippians", toba: "Pilippi", tb: "Filipi", nkjv: "Philippians", perjanjian: "PB", jumlahPasal: 4 },
+  { bookId: 51, slugId: "Kolose", enName: "Colossians", toba: "Kolosse", tb: "Kolose", nkjv: "Colossians", perjanjian: "PB", jumlahPasal: 4 },
+  { bookId: 52, slugId: "1 Tesalonika", enName: "1 Thessalonians", toba: "1 Tessalonik", tb: "1 Tesalonika", nkjv: "1 Thessalonians", perjanjian: "PB", jumlahPasal: 5 },
+  { bookId: 53, slugId: "2 Tesalonika", enName: "2 Thessalonians", toba: "2 Tessalonik", tb: "2 Tesalonika", nkjv: "2 Thessalonians", perjanjian: "PB", jumlahPasal: 3 },
+  { bookId: 54, slugId: "1 Timotius", enName: "1 Timothy", toba: "1 Timoteus", tb: "1 Timotius", nkjv: "1 Timothy", perjanjian: "PB", jumlahPasal: 6 },
+  { bookId: 55, slugId: "2 Timotius", enName: "2 Timothy", toba: "2 Timoteus", tb: "2 Timotius", nkjv: "2 Timothy", perjanjian: "PB", jumlahPasal: 4 },
+  { bookId: 56, slugId: "Titus", enName: "Titus", toba: "Titus", tb: "Titus", nkjv: "Titus", perjanjian: "PB", jumlahPasal: 3 },
+  { bookId: 57, slugId: "Filemon", enName: "Philemon", toba: "Pilemon", tb: "Filemon", nkjv: "Philemon", perjanjian: "PB", jumlahPasal: 1 },
+  { bookId: 58, slugId: "Ibrani", enName: "Hebrews", toba: "Heber", tb: "Ibrani", nkjv: "Hebrews", perjanjian: "PB", jumlahPasal: 13 },
+  { bookId: 59, slugId: "Yakobus", enName: "James", toba: "Jakobus", tb: "Yakobus", nkjv: "James", perjanjian: "PB", jumlahPasal: 5 },
+  { bookId: 60, slugId: "1 Petrus", enName: "1 Peter", toba: "1 Petrus", tb: "1 Petrus", nkjv: "1 Peter", perjanjian: "PB", jumlahPasal: 5 },
+  { bookId: 61, slugId: "2 Petrus", enName: "2 Peter", toba: "2 Petrus", tb: "2 Petrus", nkjv: "2 Peter", perjanjian: "PB", jumlahPasal: 3 },
+  { bookId: 62, slugId: "1 Yohanes", enName: "1 John", toba: "1 Johannes", tb: "1 Yohanes", nkjv: "1 John", perjanjian: "PB", jumlahPasal: 5 },
+  { bookId: 63, slugId: "2 Yohanes", enName: "2 John", toba: "2 Johannes", tb: "2 Yohanes", nkjv: "2 John", perjanjian: "PB", jumlahPasal: 1 },
+  { bookId: 64, slugId: "3 Yohanes", enName: "3 John", toba: "3 Johannes", tb: "3 Yohanes", nkjv: "3 John", perjanjian: "PB", jumlahPasal: 1 },
+  { bookId: 65, slugId: "Yudas", enName: "Jude", toba: "Judas", tb: "Yudas", nkjv: "Jude", perjanjian: "PB", jumlahPasal: 1 },
+  { bookId: 66, slugId: "Wahyu", enName: "Revelation", toba: "Pangungkapon", tb: "Wahyu", nkjv: "Revelation", perjanjian: "PB", jumlahPasal: 22 },
 ];
 
 interface MetaNyanyian {
@@ -183,6 +184,7 @@ export default function BukuDigitalContent() {
   const [memuatDetailLagu, setMemuatDetailLagu] = useState<boolean>(false);
   const [baitLagu, setBaitLagu] = useState<string[]>([]);
   const [urlSumberLagu, setUrlSumberLagu] = useState<string>("");
+  const [tersalinLirik, setTersalinLirik] = useState<boolean>(false);
 
   useEffect(() => {
     if (
@@ -203,7 +205,9 @@ export default function BukuDigitalContent() {
       try {
         const params = new URLSearchParams({
           kategori: "alkitab",
+          bookId: String(kitabAktif.bookId),
           kitab: kitabAktif.slugId,
+          kitabToba: kitabAktif.toba,
           kitabEn: kitabAktif.enName,
           pasal: String(pasalAktif),
           versi: versiAlkitab,
@@ -310,6 +314,15 @@ export default function BukuDigitalContent() {
       );
       const data = await res.json();
       setBaitLagu(Array.isArray(data.bait) ? data.bait : []);
+      if (data.judul && data.judul !== `Nomor ${item.nomor}`) {
+        const judulBersih = String(data.judul);
+        setLaguTerpilih({ nomor: item.nomor, judul: judulBersih });
+        setDaftarLagu((prev) =>
+          prev.map((row) =>
+            row.nomor === item.nomor ? { ...row, judul: judulBersih } : row
+          )
+        );
+      }
       if (data.sumberUrl) {
         setUrlSumberLagu(data.sumberUrl);
       }
@@ -368,7 +381,23 @@ export default function BukuDigitalContent() {
       setTersalinBacaan(true);
       setTimeout(() => setTersalinBacaan(false), 2000);
     } catch {
-      /* Abaikan jika clipboard tidak tersedia */
+      /* Abaikan */
+    }
+  }
+
+  async function salinLirikLagu() {
+    if (!laguTerpilih || kategoriAktif === "alkitab") return;
+    const singkatan = META_NYANYIAN[kategoriAktif].singkatan;
+    const isi =
+      `${singkatan}. No. ${laguTerpilih.nomor} - ${laguTerpilih.judul}\n\n` +
+      baitLagu.join("\n\n");
+
+    try {
+      await navigator.clipboard.writeText(isi);
+      setTersalinLirik(true);
+      setTimeout(() => setTersalinLirik(false), 2000);
+    } catch {
+      /* Abaikan */
     }
   }
 
@@ -405,7 +434,7 @@ export default function BukuDigitalContent() {
       </div>
 
       {/* =====================================================================
-          TAMPILAN 1: PEMBACA ALKITAB (2 KOLOM SEPERTI PORTAL HKBP)
+          TAMPILAN 1: PEMBACA ALKITAB (2 KOLOM LANGSUNG DI HALAMAN)
          ===================================================================== */}
       {kategoriAktif === "alkitab" && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
@@ -414,7 +443,6 @@ export default function BukuDigitalContent() {
             <div className="p-4 border-b border-slate-200 bg-white space-y-3">
               <h2 className="text-lg font-extrabold text-[#061c33]">Alkitab</h2>
 
-              {/* Tombol Versi Bahasa */}
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
@@ -447,7 +475,6 @@ export default function BukuDigitalContent() {
               />
             </div>
 
-            {/* Daftar Kitab Scrollable */}
             <div className="overflow-y-auto max-h-[300px] lg:max-h-[540px] divide-y divide-slate-100">
               {kitabPL.length > 0 && (
                 <div>
@@ -515,7 +542,6 @@ export default function BukuDigitalContent() {
 
           {/* Kolom Kanan: Bar Nomor Pasal & Area Bacaan Ayat */}
           <div className="lg:col-span-9 flex flex-col bg-white">
-            {/* Bar Atas Nomor Pasal */}
             <div className="px-4 sm:px-6 py-3 border-b border-slate-200 flex items-center gap-3 bg-white">
               <div className="font-extrabold text-sm sm:text-base text-[#061c33] shrink-0">
                 {namaKitabSesuaiVersi(kitabAktif)}
@@ -544,7 +570,6 @@ export default function BukuDigitalContent() {
                 })}
               </div>
 
-              {/* Navigasi Pasal Sebelum / Sesudah */}
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
@@ -617,12 +642,9 @@ export default function BukuDigitalContent() {
                 ) : (
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
                     <p className="text-sm font-semibold text-[#061c33]">
-                      Teks {namaKitabSesuaiVersi(kitabAktif)} Pasal {pasalAktif}{" "}
-                      siap dibaca melalui sumber resmi HKBP.
-                    </p>
-                    <p className="text-xs text-slate-500 leading-relaxed">
-                      Jika koneksi server ke portal HKBP sedang sibuk, Anda dapat
-                      membuka pasal ini secara langsung melalui tautan berikut:
+                      Gagal memuat teks {namaKitabSesuaiVersi(kitabAktif)}{" "}
+                      Pasal {pasalAktif}. Silakan klik ulang nomor pasal atau
+                      buka referensi berikut:
                     </p>
                     <a
                       href={urlSumberAlkitab}
@@ -630,8 +652,7 @@ export default function BukuDigitalContent() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
                     >
-                      Buka {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif} di
-                      HKBP.or.id &rarr;
+                      Buka di HKBP.or.id &rarr;
                     </a>
                   </div>
                 )}
@@ -646,20 +667,49 @@ export default function BukuDigitalContent() {
          ===================================================================== */}
       {kategoriAktif !== "alkitab" && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
-          {/* Sidebar Kiri: Pencarian & Daftar Lagu Bernomor */}
           <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/60 flex flex-col">
             <div className="p-4 border-b border-slate-200 bg-white space-y-2.5">
               <h2 className="text-lg font-extrabold text-[#061c33]">
                 {META_NYANYIAN[kategoriAktif].judul}
               </h2>
 
-              <input
-                type="text"
-                value={cariLagu}
-                onChange={(e) => setCariLagu(e.target.value)}
-                placeholder={`Cari judul atau nomor ${META_NYANYIAN[kategoriAktif].singkatan}...`}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#1d4ed8]"
-              />
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const num = Number(cariLagu.trim());
+                  if (
+                    Number.isInteger(num) &&
+                    num >= 1 &&
+                    num <= META_NYANYIAN[kategoriAktif].totalLagu
+                  ) {
+                    const target = daftarLagu.find((l) => l.nomor === num) || {
+                      nomor: num,
+                      judul: `${META_NYANYIAN[kategoriAktif].judul} No. ${num}`,
+                    };
+                    pilihLagu(target);
+                  }
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={cariLagu}
+                  onChange={(e) => setCariLagu(e.target.value)}
+                  placeholder={`Ketik nomor / judul ${META_NYANYIAN[kategoriAktif].singkatan}...`}
+                  className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#1d4ed8]"
+                />
+                {Number.isInteger(Number(cariLagu.trim())) &&
+                  Number(cariLagu.trim()) >= 1 &&
+                  Number(cariLagu.trim()) <=
+                    META_NYANYIAN[kategoriAktif].totalLagu && (
+                    <button
+                      type="submit"
+                      className="px-3 py-2 rounded-xl bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition shrink-0"
+                    >
+                      Buka
+                    </button>
+                  )}
+              </form>
 
               <p className="text-xs text-slate-500">
                 {memuatDaftarLagu
@@ -702,7 +752,7 @@ export default function BukuDigitalContent() {
                   {META_NYANYIAN[kategoriAktif].judul}
                 </h3>
                 <p className="text-sm text-slate-500 mt-1.5">
-                  Pilih lagu dari daftar di sebelah kiri.
+                  Pilih nomor atau judul lagu dari daftar di sebelah kiri.
                 </p>
               </div>
             ) : (
@@ -719,7 +769,16 @@ export default function BukuDigitalContent() {
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {baitLagu.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={salinLirikLagu}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          {tersalinLirik ? "Tersalin" : "Salin Lirik"}
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={laguTerpilih.nomor <= 1}
@@ -778,8 +837,8 @@ export default function BukuDigitalContent() {
                         {laguTerpilih.nomor}
                       </p>
                       <p className="text-xs text-slate-500 leading-relaxed">
-                        Buka teks lengkap beserta notasi lagu ini di portal
-                        resmi HKBP:
+                        Silakan klik ulang nomor lagu atau buka referensi
+                        berikut jika koneksi sedang sibuk:
                       </p>
                       <a
                         href={urlSumberLagu}
@@ -787,8 +846,7 @@ export default function BukuDigitalContent() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
                       >
-                        Buka {META_NYANYIAN[kategoriAktif].singkatan}. No.{" "}
-                        {laguTerpilih.nomor} di HKBP.or.id &rarr;
+                        Buka di HKBP.or.id &rarr;
                       </a>
                     </div>
                   )}
