@@ -323,7 +323,6 @@ export default function PelayananPendaftaran() {
     mimeType: string;
   } | null>(null);
 
-  // Hanya muat riwayat milik browser/perangkat pengunggah itu sendiri
   useEffect(() => {
     const tersimpan = localStorage.getItem(storageKey);
     if (!tersimpan) {
@@ -346,7 +345,6 @@ export default function PelayananPendaftaran() {
       return;
     }
 
-    // Sinkronkan status terbaru dari Supabase HANYA untuk ID milik perangkat ini
     const idsMilikSendiri = daftarLokal
       .filter((item) => item.tersimpanDb && item.id)
       .map((item) => item.id);
@@ -357,22 +355,34 @@ export default function PelayananPendaftaran() {
       .from("pendaftaran_pelayanan")
       .select("id, status")
       .in("id", idsMilikSendiri)
-      .then(({ data }) => {
-        if (data && Array.isArray(data) && data.length > 0) {
-          const petaStatus = new Map<string, StatusPelayanan>();
-          for (const row of data) {
-            petaStatus.set(String(row.id), normalisasiStatus(row.status));
-          }
+      .then(({ data, error }) => {
+        if (error || !Array.isArray(data)) return;
 
-          setRiwayat((prev) => {
-            const terupdate = prev.map((item) => {
+        const petaStatus = new Map<string, StatusPelayanan>();
+        for (const row of data) {
+          petaStatus.set(String(row.id), normalisasiStatus(row.status));
+        }
+
+        setRiwayat((prev) => {
+          const terupdate = prev
+            .filter((item) => {
+              if (item.tersimpanDb && !petaStatus.has(item.id)) {
+                return false;
+              }
+              return true;
+            })
+            .map((item) => {
               const statusBaru = petaStatus.get(item.id);
               return statusBaru ? { ...item, status: statusBaru } : item;
             });
+
+          if (terupdate.length === 0) {
+            localStorage.removeItem(storageKey);
+          } else {
             localStorage.setItem(storageKey, JSON.stringify(terupdate));
-            return terupdate;
-          });
-        }
+          }
+          return terupdate;
+        });
       });
   }, [storageKey]);
 
@@ -938,7 +948,6 @@ export default function PelayananPendaftaran() {
           </div>
         </form>
 
-        {/* Riwayat Pendaftaran: HANYA tampil untuk perangkat yang mengunggah */}
         {riwayat.length > 0 && (
           <div className="pt-5 border-t border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -1034,7 +1043,6 @@ export default function PelayananPendaftaran() {
         )}
       </div>
 
-      {/* Modal Preview Berkas Sebelum Kirim */}
       {modalPreview && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
