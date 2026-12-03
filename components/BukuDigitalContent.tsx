@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import alkitabMetadata from "@/data/alkitab-metadata.json";
 
@@ -114,6 +114,8 @@ export default function BukuDigitalContent() {
   const paramKategori = searchParams.get("kategori") as KategoriBuku | null;
 
   const [kategoriAktif, setKategoriAktif] = useState<KategoriBuku>("alkitab");
+  const kategoriRef = useRef<KategoriBuku>("alkitab");
+  kategoriRef.current = kategoriAktif;
 
   // --- STATE ALKITAB ---
   const [versiAlkitab, setVersiAlkitab] = useState<VersiAlkitab>("toba");
@@ -148,7 +150,6 @@ export default function BukuDigitalContent() {
     }
   }, [paramKategori]);
 
-  // Muat ayat Alkitab saat kitab, pasal, atau versi berubah
   useEffect(() => {
     if (kategoriAktif !== "alkitab") return;
 
@@ -198,6 +199,7 @@ export default function BukuDigitalContent() {
     const meta = META_NYANYIAN[kategoriNow];
 
     setCariLagu("");
+    setDaftarLagu([]);
     setLaguAktif(null);
     setDetailLagu(null);
     setNotasiError(false);
@@ -217,7 +219,6 @@ export default function BukuDigitalContent() {
         if (data.ok && Array.isArray(data.daftar) && data.daftar.length > 0) {
           setDaftarLagu(data.daftar as LaguRingkas[]);
         } else {
-          // Cadangan daftar bernomor bila daftar awal gagal dimuat
           const cadangan: LaguRingkas[] = Array.from(
             { length: meta.totalBawaan },
             (_, idx) => ({
@@ -251,6 +252,8 @@ export default function BukuDigitalContent() {
 
   async function bukaDetailLagu(item: LaguRingkas) {
     if (kategoriAktif === "alkitab") return;
+    const targetKategori = kategoriAktif;
+
     setLaguAktif(item);
     setDetailLagu(null);
     setMemuatDetailLagu(true);
@@ -258,12 +261,14 @@ export default function BukuDigitalContent() {
 
     try {
       const params = new URLSearchParams({
-        kategori: kategoriAktif,
+        kategori: targetKategori,
         mode: "detail",
         nomor: item.nomorLagu,
       });
       const res = await fetch(`/api/buku-digital?${params.toString()}`);
       const data = await res.json();
+
+      if (kategoriRef.current !== targetKategori) return;
 
       if (data.ok && data.detail) {
         setDetailLagu(data.detail as LaguDetail);
@@ -271,9 +276,13 @@ export default function BukuDigitalContent() {
         setDetailLagu(null);
       }
     } catch {
-      setDetailLagu(null);
+      if (kategoriRef.current === targetKategori) {
+        setDetailLagu(null);
+      }
     } finally {
-      setMemuatDetailLagu(false);
+      if (kategoriRef.current === targetKategori) {
+        setMemuatDetailLagu(false);
+      }
     }
   }
 
@@ -398,11 +407,10 @@ export default function BukuDigitalContent() {
       </div>
 
       {/* =====================================================================
-          TAMPILAN 1: PEMBACA ALKITAB (BATAK TOBA, INDONESIA TB, ENGLISH NKJV)
+          TAMPILAN 1: PEMBACA ALKITAB
          ===================================================================== */}
       {kategoriAktif === "alkitab" && (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
-          {/* Sidebar Kiri */}
           <aside className="lg:col-span-3 xl:col-span-2 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white flex flex-col">
             <div className="p-4 border-b border-slate-200 space-y-3">
               <h1 className="text-xl font-extrabold text-slate-900">Alkitab</h1>
@@ -500,7 +508,6 @@ export default function BukuDigitalContent() {
             </div>
           </aside>
 
-          {/* Kolom Kanan: Bar Pasal & Teks Ayat */}
           <div className="lg:col-span-9 xl:col-span-10 flex flex-col bg-white">
             <div className="px-4 sm:px-6 py-2.5 border-b border-slate-200 flex items-center gap-3 bg-white">
               <div className="font-bold text-sm text-slate-900 shrink-0 leading-tight">
@@ -629,7 +636,6 @@ export default function BukuDigitalContent() {
          ===================================================================== */}
       {kategoriAktif !== "alkitab" && (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
-          {/* Sidebar Kiri: Daftar Lagu */}
           <aside className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white flex flex-col">
             <div className="p-4 border-b border-slate-200 space-y-2.5">
               <h1 className="text-xl font-extrabold text-slate-900">
@@ -691,7 +697,6 @@ export default function BukuDigitalContent() {
             </div>
           </aside>
 
-          {/* Kolom Kanan: Notasi & Lirik Terstruktur */}
           <div className="lg:col-span-8 xl:col-span-9 flex flex-col bg-white">
             {!laguAktif ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
@@ -705,7 +710,6 @@ export default function BukuDigitalContent() {
             ) : (
               <div className="p-6 sm:p-12 flex-1 overflow-y-auto max-h-[calc(100vh-190px)]">
                 <div className="max-w-3xl mx-auto space-y-6">
-                  {/* Header Lagu */}
                   <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-200">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -736,7 +740,9 @@ export default function BukuDigitalContent() {
                           onClick={() => setTampilkanNotasi((v) => !v)}
                           className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                         >
-                          {tampilkanNotasi ? "Sembunyikan Notasi" : "Tampilkan Notasi"}
+                          {tampilkanNotasi
+                            ? "Sembunyikan Notasi"
+                            : "Tampilkan Notasi"}
                         </button>
                       )}
                       {detailLagu && detailLagu.lirik.length > 0 && (
@@ -781,7 +787,6 @@ export default function BukuDigitalContent() {
                     </div>
                   </div>
 
-                  {/* Gambar Notasi Musik (.webp dari API HKBP) */}
                   {urlNotasiAktif && tampilkanNotasi && !notasiError && (
                     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
                       <img
@@ -794,7 +799,6 @@ export default function BukuDigitalContent() {
                     </div>
                   )}
 
-                  {/* Isi Lirik Terstruktur (Verse & Reff) */}
                   {memuatDetailLagu ? (
                     <div className="py-10 flex items-center gap-3 text-sm text-slate-500">
                       <span className="w-5 h-5 border-2 border-slate-300 border-t-[#1d4ed8] rounded-full animate-spin" />
@@ -861,7 +865,6 @@ export default function BukuDigitalContent() {
                         });
                       })()}
 
-                      {/* Informasi Tambahan / Kredit Lagu */}
                       {(detailLagu.pengarang ||
                         detailLagu.tahun ||
                         detailLagu.sumber ||

@@ -61,37 +61,16 @@ const CACHE_DETAIL_LAGU = new Map<string, LaguDetail>();
 
 const HKBP_API_ORIGIN = "https://api.hkbp.or.id/api/v1";
 
-// Daftar kandidat endpoint resmi pada api.hkbp.or.id/api/v1
+// Pola endpoint resmi api.hkbp.or.id/api/v1/.../songs
 const KANDIDAT_PATH_NYANYIAN: Record<KategoriNyanyian, string[]> = {
-  "buku-ende": [
-    "/buku-ende",
-    "/be",
-    "/nyanyian/be",
-    "/lagu/be",
-    "/buku-digital/buku-ende",
-  ],
-  "buku-nyanyian": [
-    "/buku-nyanyian",
-    "/bn",
-    "/nyanyian/bn",
-    "/lagu/bn",
-    "/buku-digital/buku-nyanyian",
-  ],
-  "kidung-jemaat": [
-    "/kidung-jemaat",
-    "/kj",
-    "/nyanyian/kj",
-    "/lagu/kj",
-    "/buku-digital/kidung-jemaat",
-  ],
+  "buku-ende": ["/buku-ende/songs", "/be/songs"],
+  "buku-nyanyian": ["/buku-nyanyian/songs", "/bn/songs"],
+  "kidung-jemaat": ["/kidung-jemaat/songs", "/kj/songs"],
   "ende-sekolah-minggu": [
-    "/buku-ende-skm",
-    "/ende-sekolah-minggu",
-    "/skm",
-    "/esm",
-    "/nyanyian/esm",
-    "/lagu/esm",
-    "/buku-digital/buku-ende-skm",
+    "/buku-ende-skm/songs",
+    "/ende-sekolah-minggu/songs",
+    "/skm/songs",
+    "/esm/songs",
   ],
 };
 
@@ -156,7 +135,7 @@ function bersihkanHtmlKeTeks(html: string): string {
 
 async function fetchJsonAman(
   url: string,
-  timeoutMs = 6000,
+  timeoutMs = 7000,
   pakaiHeaderHkbp = true
 ): Promise<{ ok: boolean; data: unknown }> {
   const controller = new AbortController();
@@ -218,6 +197,7 @@ function normalisasiArrayDaftarLagu(raw: unknown): LaguRingkas[] {
   } else if (raw && typeof raw === "object") {
     const obj = raw as Record<string, unknown>;
     if (Array.isArray(obj.data)) kandidat = obj.data;
+    else if (Array.isArray(obj.songs)) kandidat = obj.songs;
     else if (Array.isArray(obj.items)) kandidat = obj.items;
     else if (Array.isArray(obj.lagu)) kandidat = obj.lagu;
   }
@@ -331,7 +311,7 @@ async function muatDaftarLaguHkbp(
 
   const cachedBase = CACHE_BASE_URL_HKBP.get(kategori);
   if (cachedBase) {
-    const res = await fetchJsonAman(cachedBase, 7000, true);
+    const res = await fetchJsonAman(cachedBase, 7500, true);
     if (res.ok) {
       const daftar = normalisasiArrayDaftarLagu(res.data);
       if (daftar.length > 0) {
@@ -347,7 +327,7 @@ async function muatDaftarLaguHkbp(
 
   const hasilSemua = await Promise.all(
     kandidatUrls.map(async (url) => {
-      const res = await fetchJsonAman(url, 6500, true);
+      const res = await fetchJsonAman(url, 7000, true);
       if (!res.ok) return null;
       const daftar = normalisasiArrayDaftarLagu(res.data);
       if (daftar.length === 0) return null;
@@ -400,7 +380,7 @@ async function muatDetailLaguHkbp(
 
   const hasilSemua = await Promise.all(
     kandidatUrls.map(async (url) => {
-      const res = await fetchJsonAman(url, 6500, true);
+      const res = await fetchJsonAman(url, 7000, true);
       if (!res.ok) return null;
       const detail = normalisasiDetailLagu(res.data);
       if (!detail) return null;
@@ -609,9 +589,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const kategori = (searchParams.get("kategori") || "alkitab") as KategoriBuku;
 
-  // =========================================================================
-  // 1. MODE ALKITAB (API HKBP + Cadangan Bibel Batak Toba / Bolls / Bible-API)
-  // =========================================================================
+  // 1. MODE ALKITAB
   if (kategori === "alkitab") {
     const kitabId = searchParams.get("kitab") || "Kejadian";
     const kitabEn = searchParams.get("kitabEn") || "Genesis";
@@ -629,7 +607,6 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Coba API resmi HKBP terlebih dahulu
     const hasilHkbp = await ambilAlkitabDariHkbpApi(kitabId, pasal, versi);
     if (hasilHkbp && hasilHkbp.ayat.length > 0) {
       CACHE_ALKITAB.set(cacheKey, hasilHkbp);
@@ -640,7 +617,6 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Cadangan Bibel Bahasa Batak Toba
     if (versi === "toba") {
       const hasilToba = await ambilAlkitabBatakTobaCadangan(bookId, pasal);
       if (hasilToba && hasilToba.ayat.length > 0) {
@@ -653,7 +629,6 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Cadangan Indonesia TB
     if (versi === "tb") {
       const ayatTb = await ambilDariBollsBible("TB", bookId, pasal);
       if (ayatTb.length > 0) {
@@ -662,7 +637,6 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Cadangan English NKJV / KJV
     if (versi === "nkjv") {
       const ayatNkjv = await ambilDariBollsBible("NKJV", bookId, pasal);
       if (ayatNkjv.length > 0) {
@@ -680,9 +654,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, perikop: "", ayat: [] });
   }
 
-  // =========================================================================
-  // 2. MODE BUKU NYANYIAN (API Resmi HKBP: BE, BN, KJ, Ende Sekolah Minggu)
-  // =========================================================================
+  // 2. MODE BUKU NYANYIAN (API Resmi HKBP /songs)
   const mode = searchParams.get("mode") || "daftar";
   const nomor = (searchParams.get("nomor") || "1").trim();
 
