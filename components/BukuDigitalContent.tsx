@@ -40,17 +40,6 @@ interface LaguItem {
   url?: string;
 }
 
-const HALAMAN_PDF_TOBA_PER_KITAB: Record<number, number> = {
-  1: 1, 2: 192, 3: 348, 4: 463, 5: 618, 6: 753, 7: 845, 8: 938, 9: 951, 10: 1074,
-  11: 1177, 12: 1296, 13: 1411, 14: 1521, 15: 1653, 16: 1692, 17: 1747, 18: 1777,
-  19: 1882, 20: 2145, 21: 2236, 22: 2267, 23: 2283, 24: 2483, 25: 2697, 26: 2718,
-  27: 2911, 28: 2971, 29: 3001, 30: 3013, 31: 3036, 32: 3040, 33: 3048, 34: 3066,
-  35: 3074, 36: 3083, 37: 3093, 38: 3100, 39: 3134, 40: 3145, 41: 3285, 42: 3373,
-  43: 3521, 44: 3632, 45: 3774, 46: 3832, 47: 3887, 48: 3924, 49: 3943, 50: 3962,
-  51: 3976, 52: 3989, 53: 4001, 54: 4008, 55: 4023, 56: 4034, 57: 4041, 58: 4044,
-  59: 4085, 60: 4099, 61: 4114, 62: 4124, 63: 4139, 64: 4141, 65: 4143, 66: 4148,
-};
-
 const SEMUA_KITAB: KitabDenganPerjanjian[] = [
   ...(alkitabMetadata.perjanjian_lama as KitabJsonItem[]).map((k) => ({
     ...k,
@@ -214,7 +203,6 @@ interface MetaNyanyian {
   judul: string;
   singkatan: string;
   totalLagu: number;
-  urlSumber: string;
 }
 
 const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
@@ -223,28 +211,24 @@ const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
     judul: "Buku Ende",
     singkatan: "BE",
     totalLagu: 864,
-    urlSumber: "https://hkbp.lagu-gereja.com/index.php?tag=BE",
   },
   "buku-nyanyian": {
     id: "buku-nyanyian",
     judul: "Buku Nyanyian",
     singkatan: "BN",
     totalLagu: 864,
-    urlSumber: "https://hkbp.lagu-gereja.com/index.php?tag=BN",
   },
   "kidung-jemaat": {
     id: "kidung-jemaat",
     judul: "Kidung Jemaat",
     singkatan: "KJ",
     totalLagu: 478,
-    urlSumber: "https://www.lagu-gereja.com/index.php?tag=KJ",
   },
   "ende-sekolah-minggu": {
     id: "ende-sekolah-minggu",
     judul: "Ende Sekolah Minggu",
     singkatan: "ESM",
     totalLagu: 348,
-    urlSumber: "https://hkbp.lagu-gereja.com/index.php?tag=Ende%20Sekolah%20Minggu",
   },
 };
 
@@ -270,6 +254,7 @@ export default function BukuDigitalContent() {
   const [pasalAktif, setPasalAktif] = useState<number>(1);
   const [cariKitab, setCariKitab] = useState<string>("");
   const [memuatAyat, setMemuatAyat] = useState<boolean>(false);
+  const [perikopAktif, setPerikopAktif] = useState<string>("");
   const [daftarAyat, setDaftarAyat] = useState<AyatItem[]>([]);
   const [tersalinBacaan, setTersalinBacaan] = useState<boolean>(false);
   const [pemicuMuatAlkitab, setPemicuMuatAlkitab] = useState<number>(0);
@@ -281,8 +266,6 @@ export default function BukuDigitalContent() {
   const [laguTerpilih, setLaguTerpilih] = useState<LaguItem | null>(null);
   const [memuatDetailLagu, setMemuatDetailLagu] = useState<boolean>(false);
   const [baitLagu, setBaitLagu] = useState<string[]>([]);
-  const [urlSumberLagu, setUrlSumberLagu] = useState<string>("");
-  const [modePdfBe, setModePdfBe] = useState<boolean>(false);
   const [tersalinLirik, setTersalinLirik] = useState<boolean>(false);
 
   useEffect(() => {
@@ -301,6 +284,7 @@ export default function BukuDigitalContent() {
     async function muatAyat() {
       setMemuatAyat(true);
       setDaftarAyat([]);
+      setPerikopAktif("");
 
       try {
         if (versiAlkitab === "tb" || versiAlkitab === "nkjv") {
@@ -341,9 +325,13 @@ export default function BukuDigitalContent() {
         const data = await res.json();
 
         if (!aktif) return;
+        setPerikopAktif(data.perikop || "");
         setDaftarAyat(Array.isArray(data.ayat) ? data.ayat : []);
       } catch {
-        if (aktif) setDaftarAyat([]);
+        if (aktif) {
+          setPerikopAktif("");
+          setDaftarAyat([]);
+        }
       } finally {
         if (aktif) setMemuatAyat(false);
       }
@@ -360,7 +348,6 @@ export default function BukuDigitalContent() {
 
     const meta = META_NYANYIAN[kategoriAktif];
     const populer = JUDUL_POPULER[kategoriAktif] || {};
-    setModePdfBe(false);
     setCariLagu("");
 
     const daftarAwal: LaguItem[] = Array.from(
@@ -428,13 +415,9 @@ export default function BukuDigitalContent() {
 
   async function pilihLagu(item: LaguItem) {
     if (kategoriAktif === "alkitab") return;
-    setModePdfBe(false);
     setLaguTerpilih(item);
     setMemuatDetailLagu(true);
     setBaitLagu([]);
-
-    const meta = META_NYANYIAN[kategoriAktif];
-    setUrlSumberLagu(item.url || meta.urlSumber);
 
     try {
       const params = new URLSearchParams({
@@ -451,21 +434,16 @@ export default function BukuDigitalContent() {
 
       if (data.ok && Array.isArray(data.bait) && data.bait.length > 0) {
         setBaitLagu(data.bait);
-        if (data.sumberUrl) {
-          setUrlSumberLagu(data.sumberUrl);
-        }
         if (data.judul && data.judul !== `Nomor ${item.nomor}`) {
           const judulBersih = String(data.judul);
           setLaguTerpilih({
             nomor: item.nomor,
             judul: judulBersih,
-            url: data.sumberUrl || item.url,
+            url: item.url,
           });
           setDaftarLagu((prev) =>
             prev.map((row) =>
-              row.nomor === item.nomor
-                ? { ...row, judul: judulBersih, url: data.sumberUrl || row.url }
-                : row
+              row.nomor === item.nomor ? { ...row, judul: judulBersih } : row
             )
           );
         }
@@ -551,19 +529,6 @@ export default function BukuDigitalContent() {
   const jumlahAyatPasalIni =
     kitabAktif.jumlah_ayat_per_pasal[pasalAktif - 1] || 0;
 
-  const halamanPdfTobaAwal =
-    HALAMAN_PDF_TOBA_PER_KITAB[kitabAktif.nomor_urut] || 1;
-  const halamanPdfTobaAktif = Math.max(
-    1,
-    halamanPdfTobaAwal + Math.max(0, (pasalAktif - 1) * 3)
-  );
-  const urlPdfAlkitabToba = `/buku-digital/s_BATAKTOBA.pdf#page=${halamanPdfTobaAktif}&view=FitH`;
-
-  const halamanPdfBeAktif = laguTerpilih
-    ? Math.min(948, Math.max(1, laguTerpilih.nomor))
-    : 1;
-  const urlPdfBukuEnde = `/buku-digital/buku-ende-hkbp.pdf#page=${halamanPdfBeAktif}&view=FitH`;
-
   return (
     <div className="w-full bg-white flex-1 flex flex-col">
       {/* Bar Navigasi Cepat 5 Koleksi Buku Digital */}
@@ -578,7 +543,7 @@ export default function BukuDigitalContent() {
                 onClick={() => setKategoriAktif(tab.id)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                   aktif
-                    ? "bg-[#1d4ed8] text-white shadow-xs"
+                    ? "bg-[#1d4ed8] text-white"
                     : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -590,7 +555,7 @@ export default function BukuDigitalContent() {
       </div>
 
       {/* =====================================================================
-          TAMPILAN 1: PEMBACA ALKITAB (PERSIS TAMPILAN PORTAL HKBP)
+          TAMPILAN 1: PEMBACA ALKITAB (BATAK TOBA, INDONESIA TB, ENGLISH NKJV)
          ===================================================================== */}
       {kategoriAktif === "alkitab" && (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
@@ -613,7 +578,7 @@ export default function BukuDigitalContent() {
                     onClick={() => setVersiAlkitab(v.id)}
                     className={`px-2 py-2 rounded-lg text-[11px] font-bold transition text-center leading-tight ${
                       versiAlkitab === v.id
-                        ? "bg-[#1d4ed8] text-white shadow-xs"
+                        ? "bg-[#1d4ed8] text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
@@ -760,25 +725,30 @@ export default function BukuDigitalContent() {
             </div>
 
             {/* Area Konten Bacaan */}
-            {memuatAyat ? (
-              <div className="p-8 sm:p-12 flex items-center gap-3 text-sm text-slate-500">
-                <span className="w-5 h-5 border-2 border-slate-300 border-t-[#1d4ed8] rounded-full animate-spin" />
-                <span>
-                  Memuat {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif}...
-                </span>
-              </div>
-            ) : daftarAyat.length > 0 ? (
-              <div className="p-6 sm:p-12 flex-1 overflow-y-auto max-h-[calc(100vh-220px)]">
-                <div className="max-w-3xl mx-auto space-y-6">
-                  <div>
-                    <h2 className="text-3xl font-extrabold text-slate-900">
-                      {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif}
-                    </h2>
-                    <p className="text-xs sm:text-sm italic text-slate-500 mt-2">
-                      {kitabAktif.bahasa_asli} &bull; {jumlahAyatPasalIni} Ayat
+            <div className="p-6 sm:p-12 flex-1 overflow-y-auto max-h-[calc(100vh-220px)]">
+              <div className="max-w-3xl mx-auto space-y-6">
+                <div>
+                  <h2 className="text-3xl font-extrabold text-slate-900">
+                    {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif}
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {kitabAktif.bahasa_asli} &bull; {jumlahAyatPasalIni} Ayat
+                  </p>
+                  {perikopAktif && (
+                    <p className="text-sm sm:text-base italic text-slate-600 mt-4 leading-relaxed">
+                      {perikopAktif}
                     </p>
-                  </div>
+                  )}
+                </div>
 
+                {memuatAyat ? (
+                  <div className="py-10 flex items-center gap-3 text-sm text-slate-500">
+                    <span className="w-5 h-5 border-2 border-slate-300 border-t-[#1d4ed8] rounded-full animate-spin" />
+                    <span>
+                      Memuat {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif}...
+                    </span>
+                  </div>
+                ) : daftarAyat.length > 0 ? (
                   <div className="space-y-4 pt-1">
                     {daftarAyat.map((item) => (
                       <p
@@ -792,48 +762,23 @@ export default function BukuDigitalContent() {
                       </p>
                     ))}
                   </div>
-                </div>
+                ) : (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
+                    <p className="text-sm font-semibold text-slate-900">
+                      Teks {namaKitabSesuaiVersi(kitabAktif)} Pasal {pasalAktif}{" "}
+                      belum termuat.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setPemicuMuatAlkitab((n) => n + 1)}
+                      className="px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                    >
+                      Muat Ulang Pasal Ini
+                    </button>
+                  </div>
+                )}
               </div>
-            ) : versiAlkitab === "toba" ? (
-              <div className="flex-1 flex flex-col">
-                <div className="px-4 sm:px-6 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <span>
-                    <strong>{kitabAktif.batak}</strong> ({kitabAktif.bahasa_asli})
-                    &bull; Pasal {pasalAktif} ({jumlahAyatPasalIni} Ayat)
-                  </span>
-                  <a
-                    href={urlPdfAlkitabToba}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold text-[#1d4ed8] hover:underline"
-                  >
-                    Buka PDF Ukuran Penuh &#8599;
-                  </a>
-                </div>
-                <iframe
-                  key={urlPdfAlkitabToba}
-                  src={urlPdfAlkitabToba}
-                  title={`Bibel Batak Toba - ${kitabAktif.batak} ${pasalAktif}`}
-                  className="w-full flex-1 min-h-[600px] border-0"
-                />
-              </div>
-            ) : (
-              <div className="p-8 sm:p-12">
-                <div className="max-w-xl rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
-                  <p className="text-sm font-semibold text-slate-900">
-                    Teks {namaKitabSesuaiVersi(kitabAktif)} Pasal {pasalAktif}{" "}
-                    belum termuat.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setPemicuMuatAlkitab((n) => n + 1)}
-                    className="px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
-                  >
-                    Muat Ulang Pasal Ini
-                  </button>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
         </div>
       )}
@@ -845,24 +790,9 @@ export default function BukuDigitalContent() {
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
           <aside className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white flex flex-col">
             <div className="p-4 border-b border-slate-200 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h1 className="text-xl font-extrabold text-slate-900">
-                  {META_NYANYIAN[kategoriAktif].judul}
-                </h1>
-                {kategoriAktif === "buku-ende" && (
-                  <button
-                    type="button"
-                    onClick={() => setModePdfBe((prev) => !prev)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
-                      modePdfBe
-                        ? "bg-amber-400 text-slate-900"
-                        : "bg-[#1d4ed8] text-white"
-                    }`}
-                  >
-                    {modePdfBe ? "Mode Teks" : "Buku PDF"}
-                  </button>
-                )}
-              </div>
+              <h1 className="text-xl font-extrabold text-slate-900">
+                {META_NYANYIAN[kategoriAktif].judul}
+              </h1>
 
               <input
                 type="text"
@@ -905,40 +835,9 @@ export default function BukuDigitalContent() {
             </div>
           </aside>
 
+          {/* Kolom Kanan: Lirik Lagu */}
           <div className="lg:col-span-8 xl:col-span-9 flex flex-col bg-white">
-            {modePdfBe && kategoriAktif === "buku-ende" ? (
-              <div className="flex-1 flex flex-col">
-                <div className="px-4 sm:px-6 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <span>
-                    <strong>Buku Ende HKBP</strong> &bull; Halaman{" "}
-                    {halamanPdfBeAktif}
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={urlPdfBukuEnde}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-[#1d4ed8] hover:underline"
-                    >
-                      Buka PDF Penuh &#8599;
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => setModePdfBe(false)}
-                      className="font-semibold text-slate-600 hover:text-slate-900"
-                    >
-                      Tutup PDF
-                    </button>
-                  </div>
-                </div>
-                <iframe
-                  key={urlPdfBukuEnde}
-                  src={urlPdfBukuEnde}
-                  title="Buku Ende HKBP PDF"
-                  className="w-full flex-1 min-h-[600px] border-0"
-                />
-              </div>
-            ) : !laguTerpilih ? (
+            {!laguTerpilih ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
                 <h2 className="text-2xl font-extrabold text-slate-900">
                   {META_NYANYIAN[kategoriAktif].judul}
@@ -1025,35 +924,16 @@ export default function BukuDigitalContent() {
                   ) : (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
                       <p className="text-sm font-semibold text-slate-900">
-                        {META_NYANYIAN[kategoriAktif].judul} Nomor{" "}
-                        {laguTerpilih.nomor}
+                        Lirik {META_NYANYIAN[kategoriAktif].judul} Nomor{" "}
+                        {laguTerpilih.nomor} belum termuat.
                       </p>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => pilihLagu(laguTerpilih)}
-                          className="px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
-                        >
-                          Muat Ulang
-                        </button>
-                        {kategoriAktif === "buku-ende" && (
-                          <button
-                            type="button"
-                            onClick={() => setModePdfBe(true)}
-                            className="px-4 py-2 rounded-lg bg-amber-400 text-slate-900 text-xs font-bold hover:bg-amber-300 transition"
-                          >
-                            Buka di Buku Ende PDF
-                          </button>
-                        )}
-                        <a
-                          href={urlSumberLagu}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition"
-                        >
-                          Lihat di Lagu-Gereja.com &#8599;
-                        </a>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => pilihLagu(laguTerpilih)}
+                        className="px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                      >
+                        Muat Ulang
+                      </button>
                     </div>
                   )}
                 </div>
