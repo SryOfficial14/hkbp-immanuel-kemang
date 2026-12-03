@@ -179,7 +179,7 @@ export default function BukuDigitalContent() {
   const [cariLagu, setCariLagu] = useState<string>("");
   const [daftarLagu, setDaftarLagu] = useState<LaguItem[]>([]);
   const [memuatDaftarLagu, setMemuatDaftarLagu] = useState<boolean>(false);
-  const [laguTerpilih, setLaguTerpilih] = useState<LaguItem null |>(null);
+  const [laguTerpilih, setLaguTerpilih] = useState<LaguItem | null>(null);
   const [memuatDetailLagu, setMemuatDetailLagu] = useState<boolean>(false);
   const [baitLagu, setBaitLagu] = useState<string[]>([]);
   const [urlSumberLagu, setUrlSumberLagu] = useState<string>("");
