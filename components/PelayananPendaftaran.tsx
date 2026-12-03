@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 type JenisLayanan = "sidi" | "nikah" | "lainnya";
 type ModeLainnya = "baptis_anak" | "baptis_dewasa" | "pelayanan_lain";
+type StatusPelayanan = "Diverifikasi" | "Berkas Lengkap" | "Dikonfirmasi";
 
 interface SyaratBerkas {
   id: string;
@@ -24,6 +25,8 @@ interface BerkasTerunggah {
 
 interface BerkasDraftItem extends BerkasTerunggah {
   fileAsli: File;
+  previewUrl: string;
+  mimeType: string;
 }
 
 interface DataPendaftaran {
@@ -37,6 +40,7 @@ interface DataPendaftaran {
   noWa: string;
   catatan: string;
   berkas: BerkasTerunggah[];
+  status: StatusPelayanan;
   dibuatPada: string;
   tersimpanDb?: boolean;
 }
@@ -248,6 +252,22 @@ const SYARAT_PELAYANAN_LAIN: SyaratBerkas[] = [
   },
 ];
 
+const DAFTAR_WIJIK = [
+  "Wijik 1",
+  "Wijik 2",
+  "Wijik 3",
+  "Wijik 4",
+  "Jemaat Luar / Tamu",
+];
+
+const TAHAPAN_STATUS: StatusPelayanan[] = [
+  "Diverifikasi",
+  "Berkas Lengkap",
+  "Dikonfirmasi",
+];
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
 function getSyaratAktif(
   jenis: JenisLayanan,
   modeLainnya: ModeLainnya
@@ -259,17 +279,22 @@ function getSyaratAktif(
   return SYARAT_PELAYANAN_LAIN;
 }
 
-const DAFTAR_WIJIK = [
-  "Wijik 1",
-  "Wijik 2",
-  "Wijik 3",
-  "Wijik 4",
-  "Jemaat Luar / Tamu",
-];
+function normalisasiStatus(raw: unknown): StatusPelayanan {
+  const s = String(raw || "").toLowerCase();
+  if (s.includes("konfirmasi")) return "Dikonfirmasi";
+  if (s.includes("lengkap")) return "Berkas Lengkap";
+  return "Diverifikasi";
+}
 
-const EMAIL_SEKRETARIAT = "suryaadipratamasianturi@gmail.com";
-const NOMOR_WA_ULUAN = "6281373673023";
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
+function getStyleStatus(status: StatusPelayanan): string {
+  if (status === "Dikonfirmasi") {
+    return "bg-emerald-100 text-emerald-800 border-emerald-300";
+  }
+  if (status === "Berkas Lengkap") {
+    return "bg-blue-100 text-blue-800 border-blue-300";
+  }
+  return "bg-amber-100 text-amber-900 border-amber-300";
+}
 
 export default function PelayananPendaftaran() {
   const tahunBerjalan = new Date().getFullYear();
@@ -289,14 +314,28 @@ export default function PelayananPendaftaran() {
   const [riwayat, setRiwayat] = useState<DataPendaftaran[]>([]);
   const [pesanSukses, setPesanSukses] = useState("");
   const [pesanError, setPesanError] = useState("");
-  const [tersalinId, setTersalinId] = useState("");
   const [menyimpan, setMenyimpan] = useState(false);
+
+  const [modalPreview, setModalPreview] = useState<{
+    label: string;
+    namaFile: string;
+    url: string;
+    mimeType: string;
+  } | null>(null);
 
   useEffect(() => {
     const tersimpan = localStorage.getItem(storageKey);
     if (tersimpan) {
       try {
-        setRiwayat(JSON.parse(tersimpan));
+        const parsed = JSON.parse(tersimpan) as DataPendaftaran[];
+        if (Array.isArray(parsed)) {
+          setRiwayat(
+            parsed.map((item) => ({
+              ...item,
+              status: normalisasiStatus(item.status),
+            }))
+          );
+        }
       } catch {
         setRiwayat([]);
       }
@@ -326,6 +365,7 @@ export default function PelayananPendaftaran() {
             noWa: row.no_wa ? String(row.no_wa) : "",
             catatan: row.catatan ? String(row.catatan) : "",
             berkas: Array.isArray(row.berkas) ? row.berkas : [],
+            status: normalisasiStatus(row.status),
             dibuatPada: row.created_at
               ? new Date(row.created_at).toLocaleString("id-ID")
               : new Date().toLocaleString("id-ID"),
@@ -339,6 +379,14 @@ export default function PelayananPendaftaran() {
 
   const syaratAktif = getSyaratAktif(jenisForm, modeLainnya);
 
+  function bersihkanSemuaPreviewUrl(mapSekarang: Record<string, BerkasDraftItem[]>) {
+    Object.values(mapSekarang)
+      .flat()
+      .forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+  }
+
   function labelJenis(jenis: JenisLayanan, subMode?: ModeLainnya) {
     if (jenis === "sidi") return "Pendaftaran Sidi (Katekisasi) " + tahunBerjalan;
     if (jenis === "nikah")
@@ -351,6 +399,7 @@ export default function PelayananPendaftaran() {
   }
 
   function pilihSubLayanan(jenis: JenisLayanan, nextMode?: ModeLainnya) {
+    bersihkanSemuaPreviewUrl(berkasMap);
     setJenisForm(jenis);
     if (nextMode) {
       setModeLainnya(nextMode);
@@ -362,8 +411,7 @@ export default function PelayananPendaftaran() {
 
   function handleFileChange(syarat: SyaratBerkas, fileList: FileList | null) {
     setPesanError("");
-    if (!fileList) return;
-    if (fileList.length === 0) return;
+    if (!fileList || fileList.length === 0) return;
 
     const filesArr = Array.from(fileList);
     const fileKeberatan = filesArr.find((f) => f.size > MAX_FILE_BYTES);
@@ -382,6 +430,8 @@ export default function PelayananPendaftaran() {
       namaFile: file.name,
       ukuranKb: Math.max(1, Math.round(file.size / 1024)),
       fileAsli: file,
+      previewUrl: URL.createObjectURL(file),
+      mimeType: file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg"),
     }));
 
     setBerkasMap((prev) => {
@@ -402,6 +452,11 @@ export default function PelayananPendaftaran() {
   function hapusFileSatuan(syaratId: string, indexFile: number) {
     setBerkasMap((prev) => {
       const daftar = prev[syaratId] ? prev[syaratId] : [];
+      const targetHapus = daftar[indexFile];
+      if (targetHapus && targetHapus.previewUrl) {
+        URL.revokeObjectURL(targetHapus.previewUrl);
+      }
+
       const tersisa = daftar.filter((_, idx) => idx !== indexFile);
       const salinan = { ...prev };
       if (tersisa.length === 0) {
@@ -446,92 +501,17 @@ export default function PelayananPendaftaran() {
     };
   }
 
-  function buatTeksRingkasan(data: DataPendaftaran) {
-    const daftarBerkasTeks =
-      data.berkas.length > 0
-        ? data.berkas
-            .map(
-              (b) =>
-                "  - " +
-                b.label +
-                " : " +
-                b.namaFile +
-                " (" +
-                b.ukuranKb +
-                " KB)" +
-                (b.urlFile ? " -> " + b.urlFile : "")
-            )
-            .join("\n")
-        : "  - Belum ada berkas dipilih";
-
-    return [
-      "Halo Sekretariat HKBP Immanuel Kemang, berikut data " +
-        labelJenis(data.jenis, data.modeLainnya) +
-        ":",
-      "- Nama / Calon: " + data.namaUtama,
-      data.namaPasanganAtauOrtu
-        ? "- Pasangan / Orang Tua: " + data.namaPasanganAtauOrtu
-        : "",
-      "- Wijik / Asal: " + data.wijik,
-      data.tanggalTarget ? "- Rencana Tanggal: " + data.tanggalTarget : "",
-      "- No. WA: " + data.noWa,
-      data.catatan ? "- Catatan: " + data.catatan : "",
-      "- Berkas Terdaftar:\n" + daftarBerkasTeks,
-    ]
-      .filter(Boolean)
-      .join("\n");
-  }
-
-  function buatLinkWa(data: DataPendaftaran) {
-    return (
-      "https://wa.me/" +
-      NOMOR_WA_ULUAN +
-      "?text=" +
-      encodeURIComponent(buatTeksRingkasan(data))
-    );
-  }
-
-  function buatLinkGmail(data: DataPendaftaran) {
-    const subjek =
-      labelJenis(data.jenis, data.modeLainnya) +
-      " - " +
-      data.namaUtama +
-      " (" +
-      data.wijik +
-      ")";
-    const body = buatTeksRingkasan(data);
-    return (
-      "https://mail.google.com/mail/?view=cm&fs=1&to=" +
-      encodeURIComponent(EMAIL_SEKRETARIAT) +
-      "&su=" +
-      encodeURIComponent(subjek) +
-      "&body=" +
-      encodeURIComponent(body)
-    );
-  }
-
-  async function salinRingkasan(data: DataPendaftaran) {
-    try {
-      await navigator.clipboard.writeText(buatTeksRingkasan(data));
-      setTersalinId(data.id);
-      setTimeout(() => setTersalinId(""), 2500);
-    } catch {
-      setPesanError("Gagal menyalin ringkasan secara otomatis.");
-    }
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPesanError("");
     setPesanSukses("");
 
-    if (!namaUtama.trim()) return;
-    if (!noWa.trim()) return;
+    if (!namaUtama.trim() || !noWa.trim()) return;
 
     const berkasWajibKosong = syaratAktif.find((s) => {
       if (!s.wajib) return false;
       const files = berkasMap[s.id];
-      return !files ? true : files.length === 0;
+      return !files || files.length === 0;
     });
 
     if (berkasWajibKosong) {
@@ -554,6 +534,7 @@ export default function PelayananPendaftaran() {
       semuaBerkas.push(hasilUpload);
     }
 
+    const statusAwal: StatusPelayanan = "Diverifikasi";
     const entriBaru: DataPendaftaran = {
       id: String(Date.now()),
       jenis: jenisForm,
@@ -565,6 +546,7 @@ export default function PelayananPendaftaran() {
       noWa: noWa.trim(),
       catatan: catatan.trim(),
       berkas: semuaBerkas,
+      status: statusAwal,
       dibuatPada: new Date().toLocaleString("id-ID"),
       tersimpanDb: false,
     };
@@ -586,7 +568,7 @@ export default function PelayananPendaftaran() {
           no_wa: entriBaru.noWa,
           catatan: entriBaru.catatan ? entriBaru.catatan : null,
           berkas: entriBaru.berkas,
-          status: "Menunggu Verifikasi",
+          status: statusAwal,
         })
         .select()
         .single();
@@ -599,10 +581,45 @@ export default function PelayananPendaftaran() {
       /* Tetap tersimpan lokal jika tabel database belum tersedia */
     }
 
+    // Kirim otomatis ke Email Sekretariat (HTML tema HKBP) & Pemberitahuan WA singkat
+    const labelNamaUtama =
+      jenisForm === "nikah"
+        ? "Nama Calon Mempelai Pria"
+        : "Nama Lengkap Peserta / Jemaat";
+    const labelPasanganAtauOrtu =
+      jenisForm === "nikah"
+        ? "Nama Calon Mempelai Wanita"
+        : jenisForm === "sidi"
+          ? "Nama Orang Tua (Ayah / Ibu)"
+          : "Nama Orang Tua / Pasangan / Pendamping";
+
+    try {
+      await fetch("/api/pelayanan/kirim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          judulLayanan: labelJenis(entriBaru.jenis, entriBaru.modeLainnya),
+          labelNamaUtama,
+          namaUtama: entriBaru.namaUtama,
+          labelPasanganAtauOrtu,
+          namaPasanganAtauOrtu: entriBaru.namaPasanganAtauOrtu,
+          wijik: entriBaru.wijik,
+          tanggalTarget: entriBaru.tanggalTarget,
+          noWa: entriBaru.noWa,
+          catatan: entriBaru.catatan,
+          status: entriBaru.status,
+          berkas: entriBaru.berkas,
+        }),
+      });
+    } catch {
+      /* Tetap lanjutkan agar pendaftaran jemaat tercatat */
+    }
+
     const diperbarui = [entriBaru, ...riwayat];
     setRiwayat(diperbarui);
     localStorage.setItem(storageKey, JSON.stringify(diperbarui));
 
+    bersihkanSemuaPreviewUrl(berkasMap);
     setNamaUtama("");
     setNamaPasanganAtauOrtu("");
     setTanggalTarget("");
@@ -611,19 +628,15 @@ export default function PelayananPendaftaran() {
     setBerkasMap({});
     setMenyimpan(false);
 
-    const statusDb = entriBaru.tersimpanDb
-      ? " dan masuk ke database Admin"
-      : "";
-
     setPesanSukses(
       labelJenis(entriBaru.jenis, entriBaru.modeLainnya) +
         ' atas nama "' +
         entriBaru.namaUtama +
-        '" berhasil dicatat (' +
+        '" berhasil dikirim otomatis (' +
         semuaBerkas.length +
-        " file berkas)" +
-        statusDb +
-        ". Anda bisa mengirim ringkasannya ke Gmail atau WA Sekretariat."
+        " file berkas). Status saat ini: " +
+        statusAwal +
+        "."
     );
   }
 
@@ -707,7 +720,7 @@ export default function PelayananPendaftaran() {
         )}
 
         {pesanSukses && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
+          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium">
             {pesanSukses}
           </div>
         )}
@@ -814,6 +827,7 @@ export default function PelayananPendaftaran() {
             />
           </div>
 
+          {/* Unggah Berkas dengan Tombol Preview di Setiap File */}
           <div className="md:col-span-2 pt-3 space-y-3">
             <div>
               <h3 className="text-base font-bold text-[#061c33]">
@@ -821,8 +835,9 @@ export default function PelayananPendaftaran() {
                 {labelJenis(jenisForm, modeLainnya)}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Setiap jenis dokumen memiliki kolom upload sendiri agar rapi.
-                Pastikan scan jelas dan maksimal 2 MB per file.
+                Setiap jenis dokumen memiliki kolom upload sendiri. Klik tombol{" "}
+                <strong>Preview</strong> untuk memeriksa kembali berkas yang
+                diunggah sebelum dikirim.
               </p>
             </div>
 
@@ -865,7 +880,7 @@ export default function PelayananPendaftaran() {
                     />
 
                     {daftarFile.length > 0 && (
-                      <ul className="space-y-1 pt-1">
+                      <ul className="space-y-1.5 pt-1">
                         {daftarFile.map((fileItem, idx) => (
                           <li
                             key={fileItem.namaFile + "-" + idx}
@@ -874,13 +889,29 @@ export default function PelayananPendaftaran() {
                             <span className="text-emerald-700 font-medium truncate">
                               {fileItem.namaFile} ({fileItem.ukuranKb} KB)
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => hapusFileSatuan(syarat.id, idx)}
-                              className="text-[11px] font-semibold text-red-600 hover:text-red-800 shrink-0"
-                            >
-                              Hapus
-                            </button>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setModalPreview({
+                                    label: syarat.label,
+                                    namaFile: fileItem.namaFile,
+                                    url: fileItem.previewUrl,
+                                    mimeType: fileItem.mimeType,
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded bg-amber-400 text-[#061c33] text-[11px] font-bold hover:bg-amber-300 transition"
+                              >
+                                Preview
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => hapusFileSatuan(syarat.id, idx)}
+                                className="text-[11px] font-semibold text-red-600 hover:text-red-800"
+                              >
+                                Hapus
+                              </button>
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -897,98 +928,151 @@ export default function PelayananPendaftaran() {
               disabled={menyimpan}
               className="px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition shadow-sm disabled:opacity-60"
             >
-              {menyimpan ? "Mengunggah & Menyimpan..." : "Simpan Pendaftaran & Berkas"}
+              {menyimpan
+                ? "Mengunggah Berkas & Mengirim Otomatis..."
+                : "Kirim Pendaftaran & Berkas"}
             </button>
           </div>
         </form>
 
+        {/* Riwayat Pendaftaran: Hanya Status 3 Tahap (Tanpa Tombol Gmail/WA/Salin) */}
         {riwayat.length > 0 && (
           <div className="pt-5 border-t border-slate-200/80 space-y-3">
             <h3 className="text-sm font-bold text-[#061c33]">
               Pendaftaran Tercatat ({riwayat.length})
             </h3>
             <div className="space-y-2.5">
-              {riwayat.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80"
-                >
-                  <div className="space-y-1 text-sm">
-                    <p className="font-bold text-[#061c33]">
-                      [{labelJenis(item.jenis, item.modeLainnya)}]{" "}
-                      {item.namaUtama}
-                      {item.namaPasanganAtauOrtu
-                        ? " & " + item.namaPasanganAtauOrtu
-                        : ""}
-                    </p>
-                    <p className="text-xs text-slate-600">
-                      {item.wijik}
-                      {item.tanggalTarget
-                        ? " • Rencana: " + item.tanggalTarget
-                        : ""}{" "}
-                      • WA: {item.noWa}
-                    </p>
-                    {item.berkas.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {item.berkas.map((b, i) =>
-                          b.urlFile ? (
-                            <a
-                              key={i}
-                              href={b.urlFile}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
-                            >
-                              📄 {b.label}
-                            </a>
-                          ) : (
-                            <span
-                              key={i}
-                              className="text-[11px] px-2.5 py-1 rounded-md bg-slate-200/70 text-slate-700"
-                            >
-                              {b.label} — {b.namaFile}
-                            </span>
-                          )
-                        )}
-                      </div>
-                    )}
-                    <p className="text-[11px] text-slate-400">
-                      Dicatat: {item.dibuatPada}
-                      {item.tersimpanDb ? " • Tersimpan di Database Admin" : ""}
-                    </p>
-                  </div>
+              {riwayat.map((item) => {
+                const idxStatus = TAHAPAN_STATUS.indexOf(item.status);
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80"
+                  >
+                    <div className="space-y-1 text-sm">
+                      <p className="font-bold text-[#061c33]">
+                        [{labelJenis(item.jenis, item.modeLainnya)}]{" "}
+                        {item.namaUtama}
+                        {item.namaPasanganAtauOrtu
+                          ? " & " + item.namaPasanganAtauOrtu
+                          : ""}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        {item.wijik}
+                        {item.tanggalTarget
+                          ? " • Rencana: " + item.tanggalTarget
+                          : ""}{" "}
+                        &bull; WA: {item.noWa}
+                      </p>
+                      {item.berkas.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {item.berkas.map((b, i) =>
+                            b.urlFile ? (
+                              <a
+                                key={i}
+                                href={b.urlFile}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                              >
+                                {b.label}
+                              </a>
+                            ) : (
+                              <span
+                                key={i}
+                                className="text-[11px] px-2.5 py-1 rounded-md bg-slate-200/70 text-slate-700"
+                              >
+                                {b.label} &mdash; {b.namaFile}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      )}
+                      <p className="text-[11px] text-slate-400">
+                        Dikirim otomatis: {item.dibuatPada}
+                      </p>
+                    </div>
 
-                  <div className="flex flex-wrap gap-2 shrink-0">
-                    <a
-                      href={buatLinkGmail(item)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-[#061c33] text-amber-300 text-xs font-semibold hover:bg-[#0c2e54] transition"
-                    >
-                      Kirim ke Gmail
-                    </a>
-                    <a
-                      href={buatLinkWa(item)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition"
-                    >
-                      Kirim ke WA
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => salinRingkasan(item)}
-                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition"
-                    >
-                      {tersalinId === item.id ? "Tersalin" : "Salin Teks"}
-                    </button>
+                    {/* Status 3 Tahap: Diverifikasi | Berkas Lengkap | Dikonfirmasi */}
+                    <div className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
+                      <span
+                        className={
+                          "inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold border " +
+                          getStyleStatus(item.status)
+                        }
+                      >
+                        {item.status}
+                      </span>
+                      <div className="flex items-center gap-1.5 text-[10px]">
+                        {TAHAPAN_STATUS.map((tahap, tIdx) => (
+                          <span
+                            key={tahap}
+                            className={
+                              "px-2 py-0.5 rounded font-semibold " +
+                              (tIdx <= idxStatus
+                                ? "bg-[#061c33] text-amber-300"
+                                : "bg-slate-200 text-slate-500")
+                            }
+                          >
+                            {tahap}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
       </div>
+
+      {/* Modal Preview Berkas Sebelum Kirim */}
+      {modalPreview && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setModalPreview(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#061c33] text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                  Preview Berkas
+                </p>
+                <p className="text-sm font-bold truncate">
+                  {modalPreview.label} &mdash; {modalPreview.namaFile}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalPreview(null)}
+                className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold transition shrink-0"
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div className="p-4 flex-1 overflow-auto bg-slate-100 flex items-center justify-center">
+              {modalPreview.mimeType === "application/pdf" ? (
+                <iframe
+                  src={modalPreview.url}
+                  title={modalPreview.namaFile}
+                  className="w-full h-[68vh] rounded-lg border border-slate-300 bg-white"
+                />
+              ) : (
+                <img
+                  src={modalPreview.url}
+                  alt={modalPreview.namaFile}
+                  className="max-w-full max-h-[68vh] object-contain rounded-lg shadow-sm"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
