@@ -15,7 +15,7 @@ export default function BukuDigitalPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col">
-      <Navbar/>
+      <Navbar />
 
       <section className="bg-[#061c33] text-white py-8 px-4 sm:px-6 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -42,11 +42,11 @@ export default function BukuDigitalPage() {
             </div>
           }
         >
-          <BukuDigitalContent/>
+          <BukuDigitalContent />
         </Suspense>
       </main>
 
-      <Footer/>
+      <Footer />
     </div>
   );
 }

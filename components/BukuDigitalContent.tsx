@@ -105,13 +105,90 @@ const DAFTAR_KITAB: KitabMeta[] = [
   { bookId: 66, slugId: "Wahyu", enName: "Revelation", toba: "Pangungkapon", tb: "Wahyu", nkjv: "Revelation", perjanjian: "PB", jumlahPasal: 22 },
 ];
 
+const JUDUL_POPULER: Record<
+  Exclude<KategoriBuku, "alkitab">,
+  Record<number, string>
+> = {
+  "buku-ende": {
+    1: "RINGGAS MA HO TONDINGKU",
+    2: "NAENG PUJIONKU HO JAHOWA",
+    3: "PUJI JAHOWA ALE TONDINGKU",
+    4: "SAI PUJI DEBATA",
+    5: "SAI TAPIUHON MA",
+    6: "PUJI JAHOWA NA SANGAP",
+    9: "HUPUJI HOLONG NI ROHAMU",
+    10: "HUPUJI HUPASANGAP HO",
+    15: "AUT NA SARIBU HALI GANDA",
+    17: "RAJA NA TUMIMBUL",
+    18: "UNGKAP BAHAL NA UMMULI",
+    21: "BEGE ENDE NI SURUAN",
+    36: "ENDEHONONKU DO",
+    57: "NUNGA JUMPANG MUSE ARI PESTA I",
+    64: "NAUNG MORU DO MUSE SATAON",
+    114: "ALE TONDI PORBADIA",
+    125: "MARLASNIROHA HITA ON",
+    169: "HO SIPANGOLU AU",
+    183: "NA JUMPANG AU NA UMMULI",
+    213: "DUNG SONANG ROHANGKU",
+    227: "JESUS NGOLU NI TONDINGKU",
+    470: "JESUS HO DO NAMPUNA AU",
+    565: "LAS ROHANGKU LAO MAMUJI",
+    697: "MOLO HO DO HUIHUTHON",
+    720: "NAENG MARSINONDANG NGOLUNGKU",
+    753: "DI PARDALANAN JESUS DIJOLONGKU",
+    858: "JESUS DO RAJA NI HURIA I",
+  },
+  "buku-nyanyian": {
+    1: "BERSEMANGATLAH JIWAKU",
+    2: "HENDAK KUPUJI ENGKAU TUHAN",
+    3: "PUJILAH TUHAN HAI JIWAKU",
+    6: "PUJILAH TUHAN YANG MULIA",
+    9: "KUPUJI KASIH SETIA-MU",
+    15: "ANDAIKAN SERIBU KALI GANDA",
+    18: "BUKALAH PINTU YANG INDAH",
+    57: "SUDAH TIBA LAGI HARI RAYA ITU",
+    64: "TELAH BERLALU LAGI SETAHUN",
+    169: "ENGKAU JURUSELAMATKU",
+    213: "BILA DAMAI SEJAHTERA",
+    565: "HATIKU GEMBIRA MEMUJI-MU",
+    697: "JIKA ENGKAU YANG KUIKUTI",
+    753: "DI PERJALANAN YESUS DI DEPANKU",
+  },
+  "kidung-jemaat": {
+    1: "HALELUYA PUJILAH",
+    3: "KAMI PUJI DENGAN RIANG",
+    4: "HAI MARI SEMBAH",
+    10: "PUJILAH TUHAN SANG RAJA",
+    15: "BERHIMPUN SEMUA",
+    17: "TUHAN ALLAH HADIR",
+    21: "HARI MINGGU HARI YANG MULIA",
+    64: "BILA KULIHAT BINTANG GEMERLAPAN",
+    109: "HAI MARI BERHIMPUN",
+    119: "HAI DUNIA GEMBIRALAH",
+    178: "KAR'NA KASIH-NYA PADAKU",
+    249: "SERIKAT PERSAUDARAAN",
+    392: "'KU BERBAHAGIA",
+    407: "TUHAN KAU GEMBALA KAMI",
+    424: "YESUS MENGINGINKAN DAKU",
+  },
+  "ende-sekolah-minggu": {
+    1: "MARTATAHUAK MANUK I",
+    2: "AYO AYO AYO",
+    3: "SENANG DI GEREJA",
+    4: "ROMA HAMU",
+    5: "KUDATANG KE RUMAHMU TUHAN",
+    6: "MARILAH KITA SEMUA",
+    7: "HATIHATI",
+    8: "KERETA API SEKOLAH",
+  },
+};
+
 interface MetaNyanyian {
   id: Exclude<KategoriBuku, "alkitab">;
   judul: string;
   singkatan: string;
   subjudul: string;
   totalLagu: number;
-  urlResmi: string;
 }
 
 const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
@@ -121,7 +198,6 @@ const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
     singkatan: "BE",
     subjudul: "Nyanyian rohani Batak",
     totalLagu: 864,
-    urlResmi: "https://hkbp.or.id/buku-ende",
   },
   "buku-nyanyian": {
     id: "buku-nyanyian",
@@ -129,7 +205,6 @@ const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
     singkatan: "BN",
     subjudul: "Kidung jemaat HKBP",
     totalLagu: 864,
-    urlResmi: "https://hkbp.or.id/buku-nyanyian",
   },
   "kidung-jemaat": {
     id: "kidung-jemaat",
@@ -137,7 +212,6 @@ const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
     singkatan: "KJ",
     subjudul: "Lagu pujian & ibadah",
     totalLagu: 478,
-    urlResmi: "https://hkbp.or.id/kidung-jemaat",
   },
   "ende-sekolah-minggu": {
     id: "ende-sekolah-minggu",
@@ -145,7 +219,6 @@ const META_NYANYIAN: Record<Exclude<KategoriBuku, "alkitab">, MetaNyanyian> = {
     singkatan: "ESM",
     subjudul: "Nyanyian anak sekolah minggu",
     totalLagu: 348,
-    urlResmi: "https://hkbp.or.id/buku-ende-skm",
   },
 };
 
@@ -171,19 +244,18 @@ export default function BukuDigitalContent() {
   const [memuatAyat, setMemuatAyat] = useState<boolean>(false);
   const [perikopAktif, setPerikopAktif] = useState<string>("");
   const [daftarAyat, setDaftarAyat] = useState<AyatItem[]>([]);
-  const [urlSumberAlkitab, setUrlSumberAlkitab] = useState<string>(
-    "https://hkbp.or.id/alkitab?kitab=Kejadian&pasal=1&versi=toba"
-  );
+  const [errorAlkitab, setErrorAlkitab] = useState<string>("");
   const [tersalinBacaan, setTersalinBacaan] = useState<boolean>(false);
+  const [pemicuMuatAlkitab, setPemicuMuatAlkitab] = useState<number>(0);
 
   // --- STATE BUKU NYANYIAN ---
   const [cariLagu, setCariLagu] = useState<string>("");
   const [daftarLagu, setDaftarLagu] = useState<LaguItem[]>([]);
-  const [memuatDaftarLagu, setMemuatDaftarLagu] = useState<boolean>(false);
   const [laguTerpilih, setLaguTerpilih] = useState<LaguItem | null>(null);
   const [memuatDetailLagu, setMemuatDetailLagu] = useState<boolean>(false);
   const [baitLagu, setBaitLagu] = useState<string[]>([]);
-  const [urlSumberLagu, setUrlSumberLagu] = useState<string>("");
+  const [errorLagu, setErrorLagu] = useState<string>("");
+  const [sedangMencariJudul, setSedangMencariJudul] = useState<boolean>(false);
   const [tersalinLirik, setTersalinLirik] = useState<boolean>(false);
 
   useEffect(() => {
@@ -195,14 +267,43 @@ export default function BukuDigitalContent() {
     }
   }, [paramKategori]);
 
-  // Muat ayat Alkitab setiap kali kitab, pasal, atau versi berubah
   useEffect(() => {
     if (kategoriAktif !== "alkitab") return;
 
     let aktif = true;
     async function muatAyat() {
       setMemuatAyat(true);
+      setErrorAlkitab("");
+
       try {
+        if (versiAlkitab === "tb" || versiAlkitab === "nkjv") {
+          const trans = versiAlkitab === "tb" ? "TB" : "NKJV";
+          const resDirect = await fetch(
+            `https://bolls.life/get-text/${trans}/${kitabAktif.bookId}/${pasalAktif}/`
+          );
+          if (resDirect.ok) {
+            const jsonDirect = await resDirect.json();
+            if (aktif && Array.isArray(jsonDirect) && jsonDirect.length > 0) {
+              const ayatDirect: AyatItem[] = jsonDirect
+                .map((row: { verse?: number; text?: string }) => ({
+                  nomor: Number(row.verse || 0),
+                  teks: String(row.text || "")
+                    .replace(/<[^>]+>/g, "")
+                    .replace(/\s+/g, " ")
+                    .trim(),
+                }))
+                .filter((a) => a.nomor > 0 && a.teks.length > 0);
+
+              if (ayatDirect.length > 0) {
+                setPerikopAktif("");
+                setDaftarAyat(ayatDirect);
+                setMemuatAyat(false);
+                return;
+              }
+            }
+          }
+        }
+
         const params = new URLSearchParams({
           kategori: "alkitab",
           bookId: String(kitabAktif.bookId),
@@ -216,18 +317,23 @@ export default function BukuDigitalContent() {
         const data = await res.json();
 
         if (!aktif) return;
-        setUrlSumberAlkitab(
-          data.sumberUrl ||
-            `https://hkbp.or.id/alkitab?kitab=${encodeURIComponent(
-              kitabAktif.slugId
-            )}&pasal=${pasalAktif}&versi=${versiAlkitab}`
-        );
-        setPerikopAktif(data.perikop || "");
-        setDaftarAyat(Array.isArray(data.ayat) ? data.ayat : []);
+
+        if (data.ok && Array.isArray(data.ayat) && data.ayat.length > 0) {
+          setPerikopAktif(data.perikop || "");
+          setDaftarAyat(data.ayat);
+        } else {
+          setPerikopAktif("");
+          setDaftarAyat([]);
+          setErrorAlkitab(
+            data.pesanError ||
+              "Teks pasal ini belum tampil. Klik tombol Muat Ulang di bawah."
+          );
+        }
       } catch {
         if (aktif) {
-          setDaftarAyat([]);
           setPerikopAktif("");
+          setDaftarAyat([]);
+          setErrorAlkitab("Koneksi ke server terganggu. Silakan coba lagi.");
         }
       } finally {
         if (aktif) setMemuatAyat(false);
@@ -238,63 +344,30 @@ export default function BukuDigitalContent() {
     return () => {
       aktif = false;
     };
-  }, [kategoriAktif, kitabAktif, pasalAktif, versiAlkitab]);
+  }, [kategoriAktif, kitabAktif, pasalAktif, versiAlkitab, pemicuMuatAlkitab]);
 
-  // Muat daftar lagu saat membuka kategori nyanyian
   useEffect(() => {
     if (kategoriAktif === "alkitab") return;
 
     const meta = META_NYANYIAN[kategoriAktif];
-    setLaguTerpilih(null);
-    setBaitLagu([]);
-    setCariLagu("");
-    setUrlSumberLagu(meta.urlResmi);
+    const populer = JUDUL_POPULER[kategoriAktif] || {};
 
-    let aktif = true;
-    async function muatDaftar() {
-      setMemuatDaftarLagu(true);
-      const daftarDefault: LaguItem[] = Array.from(
-        { length: meta.totalLagu },
-        (_, idx) => ({
-          nomor: idx + 1,
-          judul: `${meta.judul} No. ${idx + 1}`,
-        })
-      );
-
-      try {
-        const res = await fetch(
-          `/api/buku-digital?kategori=${encodeURIComponent(
-            kategoriAktif
-          )}&mode=daftar`
-        );
-        const data = await res.json();
-        if (!aktif) return;
-
-        if (Array.isArray(data.daftarLagu) && data.daftarLagu.length > 0) {
-          const petaJudul = new Map<number, string>();
-          for (const item of data.daftarLagu as LaguItem[]) {
-            petaJudul.set(item.nomor, item.judul);
-          }
-          setDaftarLagu(
-            daftarDefault.map((d) => ({
-              nomor: d.nomor,
-              judul: petaJudul.get(d.nomor) || d.judul,
-            }))
-          );
-        } else {
-          setDaftarLagu(daftarDefault);
-        }
-      } catch {
-        if (aktif) setDaftarLagu(daftarDefault);
-      } finally {
-        if (aktif) setMemuatDaftarLagu(false);
+    const daftarAwal: LaguItem[] = Array.from(
+      { length: meta.totalLagu },
+      (_, idx) => {
+        const no = idx + 1;
+        return {
+          nomor: no,
+          judul: populer[no] || `${meta.judul} No. ${no}`,
+        };
       }
-    }
+    );
 
-    muatDaftar();
-    return () => {
-      aktif = false;
-    };
+    setDaftarLagu(daftarAwal);
+    setCariLagu("");
+    setErrorLagu("");
+    pilihLagu(daftarAwal[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kategoriAktif]);
 
   async function pilihLagu(item: LaguItem) {
@@ -302,9 +375,7 @@ export default function BukuDigitalContent() {
     setLaguTerpilih(item);
     setMemuatDetailLagu(true);
     setBaitLagu([]);
-
-    const meta = META_NYANYIAN[kategoriAktif];
-    setUrlSumberLagu(`${meta.urlResmi}`);
+    setErrorLagu("");
 
     try {
       const res = await fetch(
@@ -313,23 +384,78 @@ export default function BukuDigitalContent() {
         )}&mode=detail&nomor=${item.nomor}`
       );
       const data = await res.json();
-      setBaitLagu(Array.isArray(data.bait) ? data.bait : []);
-      if (data.judul && data.judul !== `Nomor ${item.nomor}`) {
-        const judulBersih = String(data.judul);
-        setLaguTerpilih({ nomor: item.nomor, judul: judulBersih });
-        setDaftarLagu((prev) =>
-          prev.map((row) =>
-            row.nomor === item.nomor ? { ...row, judul: judulBersih } : row
-          )
+
+      if (data.ok && Array.isArray(data.bait) && data.bait.length > 0) {
+        setBaitLagu(data.bait);
+        if (data.judul && data.judul !== `Nomor ${item.nomor}`) {
+          const judulBersih = String(data.judul);
+          setLaguTerpilih({ nomor: item.nomor, judul: judulBersih });
+          setDaftarLagu((prev) =>
+            prev.map((row) =>
+              row.nomor === item.nomor ? { ...row, judul: judulBersih } : row
+            )
+          );
+        }
+      } else {
+        setBaitLagu([]);
+        setErrorLagu(
+          data.pesanError ||
+            "Lirik lagu belum tampil. Silakan klik tombol Muat Ulang."
         );
-      }
-      if (data.sumberUrl) {
-        setUrlSumberLagu(data.sumberUrl);
       }
     } catch {
       setBaitLagu([]);
+      setErrorLagu("Terjadi gangguan koneksi saat memuat lirik lagu.");
     } finally {
       setMemuatDetailLagu(false);
+    }
+  }
+
+  async function handleCariJudulDiServer(e: React.FormEvent) {
+    e.preventDefault();
+    if (kategoriAktif === "alkitab") return;
+    const q = cariLagu.trim();
+    if (!q) return;
+
+    const num = Number(q);
+    if (
+      Number.isInteger(num) &&
+      num >= 1 &&
+      num <= META_NYANYIAN[kategoriAktif].totalLagu
+    ) {
+      const target = daftarLagu.find((l) => l.nomor === num) || {
+        nomor: num,
+        judul: `${META_NYANYIAN[kategoriAktif].judul} No. ${num}`,
+      };
+      pilihLagu(target);
+      return;
+    }
+
+    setSedangMencariJudul(true);
+    try {
+      const res = await fetch(
+        `/api/buku-digital?kategori=${encodeURIComponent(
+          kategoriAktif
+        )}&mode=cari&q=${encodeURIComponent(q)}`
+      );
+      const data = await res.json();
+      if (Array.isArray(data.hasilCari) && data.hasilCari.length > 0) {
+        const petaBaru = new Map<number, string>();
+        for (const row of data.hasilCari as LaguItem[]) {
+          petaBaru.set(row.nomor, row.judul);
+        }
+        setDaftarLagu((prev) =>
+          prev.map((item) => ({
+            nomor: item.nomor,
+            judul: petaBaru.get(item.nomor) || item.judul,
+          }))
+        );
+        pilihLagu(data.hasilCari[0]);
+      }
+    } catch {
+      /* Abaikan */
+    } finally {
+      setSedangMencariJudul(false);
     }
   }
 
@@ -369,12 +495,11 @@ export default function BukuDigitalContent() {
   }, [daftarLagu, cariLagu]);
 
   async function salinTeksBacaan() {
+    if (daftarAyat.length === 0) return;
     const namaKitab = namaKitabSesuaiVersi(kitabAktif);
     const isi =
-      daftarAyat.length > 0
-        ? `${namaKitab} ${pasalAktif}\n\n` +
-          daftarAyat.map((a) => `${a.nomor}. ${a.teks}`).join("\n")
-        : `${namaKitab} ${pasalAktif} (${urlSumberAlkitab})`;
+      `${namaKitab} ${pasalAktif}\n\n` +
+      daftarAyat.map((a) => `${a.nomor}. ${a.teks}`).join("\n");
 
     try {
       await navigator.clipboard.writeText(isi);
@@ -386,7 +511,8 @@ export default function BukuDigitalContent() {
   }
 
   async function salinLirikLagu() {
-    if (!laguTerpilih || kategoriAktif === "alkitab") return;
+    if (!laguTerpilih || kategoriAktif === "alkitab" || baitLagu.length === 0)
+      return;
     const singkatan = META_NYANYIAN[kategoriAktif].singkatan;
     const isi =
       `${singkatan}. No. ${laguTerpilih.nomor} - ${laguTerpilih.judul}\n\n` +
@@ -434,11 +560,10 @@ export default function BukuDigitalContent() {
       </div>
 
       {/* =====================================================================
-          TAMPILAN 1: PEMBACA ALKITAB (2 KOLOM LANGSUNG DI HALAMAN)
+          TAMPILAN 1: PEMBACA ALKITAB LANGSUNG DI HALAMAN
          ===================================================================== */}
       {kategoriAktif === "alkitab" && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
-          {/* Sidebar Kiri: Versi Bahasa & Daftar 66 Kitab */}
           <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70 flex flex-col">
             <div className="p-4 border-b border-slate-200 bg-white space-y-3">
               <h2 className="text-lg font-extrabold text-[#061c33]">Alkitab</h2>
@@ -540,7 +665,6 @@ export default function BukuDigitalContent() {
             </div>
           </aside>
 
-          {/* Kolom Kanan: Bar Nomor Pasal & Area Bacaan Ayat */}
           <div className="lg:col-span-9 flex flex-col bg-white">
             <div className="px-4 sm:px-6 py-3 border-b border-slate-200 flex items-center gap-3 bg-white">
               <div className="font-extrabold text-sm sm:text-base text-[#061c33] shrink-0">
@@ -604,7 +728,6 @@ export default function BukuDigitalContent() {
               </div>
             </div>
 
-            {/* Area Isi Ayat */}
             <div className="p-6 sm:p-10 flex-1 overflow-y-auto max-h-[580px]">
               <div className="max-w-3xl mx-auto space-y-6">
                 <div>
@@ -622,7 +745,8 @@ export default function BukuDigitalContent() {
                   <div className="py-12 flex items-center gap-3 text-sm text-slate-500">
                     <span className="w-5 h-5 border-2 border-slate-300 border-t-[#1d4ed8] rounded-full animate-spin" />
                     <span>
-                      Memuat {namaKitabSesuaiVersi(kitabAktif)} {pasalAktif}...
+                      Memuat ayat {namaKitabSesuaiVersi(kitabAktif)} Pasal{" "}
+                      {pasalAktif}...
                     </span>
                   </div>
                 ) : daftarAyat.length > 0 ? (
@@ -640,20 +764,18 @@ export default function BukuDigitalContent() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 space-y-3">
                     <p className="text-sm font-semibold text-[#061c33]">
-                      Gagal memuat teks {namaKitabSesuaiVersi(kitabAktif)}{" "}
-                      Pasal {pasalAktif}. Silakan klik ulang nomor pasal atau
-                      buka referensi berikut:
+                      {errorAlkitab ||
+                        `Teks ${namaKitabSesuaiVersi(kitabAktif)} Pasal ${pasalAktif} belum dimuat.`}
                     </p>
-                    <a
-                      href={urlSumberAlkitab}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                    <button
+                      type="button"
+                      onClick={() => setPemicuMuatAlkitab((n) => n + 1)}
+                      className="px-4 py-2 rounded-lg bg-[#061c33] text-amber-300 text-xs font-bold hover:bg-slate-800 transition"
                     >
-                      Buka di HKBP.or.id &rarr;
-                    </a>
+                      Muat Ulang Pasal Ini
+                    </button>
                   </div>
                 )}
               </div>
@@ -673,48 +795,27 @@ export default function BukuDigitalContent() {
                 {META_NYANYIAN[kategoriAktif].judul}
               </h2>
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const num = Number(cariLagu.trim());
-                  if (
-                    Number.isInteger(num) &&
-                    num >= 1 &&
-                    num <= META_NYANYIAN[kategoriAktif].totalLagu
-                  ) {
-                    const target = daftarLagu.find((l) => l.nomor === num) || {
-                      nomor: num,
-                      judul: `${META_NYANYIAN[kategoriAktif].judul} No. ${num}`,
-                    };
-                    pilihLagu(target);
-                  }
-                }}
-                className="flex gap-2"
-              >
+              <form onSubmit={handleCariJudulDiServer} className="flex gap-2">
                 <input
                   type="text"
                   value={cariLagu}
                   onChange={(e) => setCariLagu(e.target.value)}
-                  placeholder={`Ketik nomor / judul ${META_NYANYIAN[kategoriAktif].singkatan}...`}
+                  placeholder={`Cari nomor / judul ${META_NYANYIAN[kategoriAktif].singkatan}...`}
                   className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#1d4ed8]"
                 />
-                {Number.isInteger(Number(cariLagu.trim())) &&
-                  Number(cariLagu.trim()) >= 1 &&
-                  Number(cariLagu.trim()) <=
-                    META_NYANYIAN[kategoriAktif].totalLagu && (
-                    <button
-                      type="submit"
-                      className="px-3 py-2 rounded-xl bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition shrink-0"
-                    >
-                      Buka
-                    </button>
-                  )}
+                {cariLagu.trim().length > 0 && (
+                  <button
+                    type="submit"
+                    disabled={sedangMencariJudul}
+                    className="px-3 py-2 rounded-xl bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition shrink-0 disabled:opacity-50"
+                  >
+                    {sedangMencariJudul ? "..." : "Cari"}
+                  </button>
+                )}
               </form>
 
               <p className="text-xs text-slate-500">
-                {memuatDaftarLagu
-                  ? "Memuat daftar lagu..."
-                  : `${laguTersaring.length} lagu`}
+                {laguTersaring.length} lagu tersedia
               </p>
             </div>
 
@@ -744,7 +845,6 @@ export default function BukuDigitalContent() {
             </div>
           </aside>
 
-          {/* Kolom Kanan: Isi Nyanyian */}
           <div className="lg:col-span-8 flex flex-col bg-white">
             {!laguTerpilih ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
@@ -831,23 +931,18 @@ export default function BukuDigitalContent() {
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-3">
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 space-y-3">
                       <p className="text-sm font-semibold text-[#061c33]">
-                        {META_NYANYIAN[kategoriAktif].judul} Nomor{" "}
-                        {laguTerpilih.nomor}
+                        {errorLagu ||
+                          `Lirik ${META_NYANYIAN[kategoriAktif].judul} Nomor ${laguTerpilih.nomor} belum dimuat.`}
                       </p>
-                      <p className="text-xs text-slate-500 leading-relaxed">
-                        Silakan klik ulang nomor lagu atau buka referensi
-                        berikut jika koneksi sedang sibuk:
-                      </p>
-                      <a
-                        href={urlSumberLagu}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                      <button
+                        type="button"
+                        onClick={() => pilihLagu(laguTerpilih)}
+                        className="px-4 py-2 rounded-lg bg-[#061c33] text-amber-300 text-xs font-bold hover:bg-slate-800 transition"
                       >
-                        Buka di HKBP.or.id &rarr;
-                      </a>
+                        Muat Ulang Lagu Ini
+                      </button>
                     </div>
                   )}
                 </div>

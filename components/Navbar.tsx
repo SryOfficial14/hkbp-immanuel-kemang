@@ -174,14 +174,6 @@ export default function Navbar() {
                         >
                           Buka Semua Buku Digital &rarr;
                         </Link>
-                        <a
-                          href="https://hkbp.or.id"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-slate-500 hover:text-[#061c33] transition"
-                        >
-                          Portal HKBP.or.id &#8599;
-                        </a>
                       </div>
                     </div>
                   </div>
