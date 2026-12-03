@@ -2,19 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
 
-interface EntriAlmanak {
-  warnaLiturgis: string;
-  warnaBadgeClass: string;
-  namaHariGerejawi: string;
-  tema: string;
-  natsReferensi: string;
-  bukuEnde: string;
-  ringkasanAyat: string;
-  renungan: string;
-  doaSingkat: string;
-  sumber?: "live" | "db" | "fallback";
+interface AlmanakItem {
+  tanggal: string; // YYYY-MM-DD
+  namaMinggu?: string | null;
+  topik?: string | null;
+  warnaLiturgi?: string | null;
+  ayatHarianRef?: string | null;
+  ayatHarianTeks?: string | null;
+  bacaanPagiRef?: string | null;
+  bacaanPagiTeks?: string | null;
+  bacaanMalamRef?: string | null;
+  bacaanMalamTeks?: string | null;
+  bukuEnde?: string | null;
+  doaSingkat?: string | null;
 }
 
 const NAMA_BULAN = [
@@ -32,8 +33,8 @@ const NAMA_BULAN = [
   "Desember",
 ];
 
-const NAMA_HARI_PENDEK = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-const NAMA_HARI_PANJANG = [
+const NAMA_HARI_SINGKAT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const NAMA_HARI_LENGKAP = [
   "MINGGU",
   "SENIN",
   "SELASA",
@@ -43,644 +44,540 @@ const NAMA_HARI_PANJANG = [
   "SABTU",
 ];
 
-function formatTanggalKey(tahun: number, bulan0: number, hari: number): string {
-  const mm = String(bulan0 + 1).padStart(2, "0");
-  const dd = String(hari).padStart(2, "0");
-  return tahun + "-" + mm + "-" + dd;
+function formatKeyTanggal(year: number, monthIndex: number, day: number): string {
+  const m = String(monthIndex + 1).padStart(2, "0");
+  const d = String(day).padStart(2, "0");
+  return `${year}-${m}-${d}`;
 }
 
-function getHariKeDalamTahun(tahun: number, bulan0: number, hari: number): number {
-  const awal = new Date(tahun, 0, 1);
-  const target = new Date(tahun, bulan0, hari);
-  const selisihMs = target.getTime() - awal.getTime();
-  return Math.floor(selisihMs / (1000 * 60 * 60 * 24)) + 1;
+/**
+ * Memecah teks ayat yang menyatu dalam satu paragraf (mis. "14. Sebab itu... 15. Karena...")
+ * menjadi daftar ayat terpisah agar jauh lebih rapi dan nyaman dibaca.
+ */
+function pecahAyatPerBaris(teks?: string | null): { nomor: string; isi: string }[] {
+  if (!teks) return [];
+  const bersih = teks.replace(/\s+/g, " ").trim();
+  if (!bersih) return [];
+
+  // Pecah berdasarkan pola nomor ayat di awal atau setelah spasi (mis. "14. " atau "15 ")
+  const bagian = bersih.split(/(?=(?:^|\s)\d{1,3}\.\s)/g).map((s) => s.trim()).filter(Boolean);
+
+  if (bagian.length <= 1) {
+    return [{ nomor: "", isi: bersih }];
+  }
+
+  return bagian.map((item) => {
+    const cocok = item.match(/^(\d{1,3})\.\s+([\s\S]+)$/);
+    if (cocok) {
+      return { nomor: cocok[1], isi: cocok[2].trim() };
+    }
+    return { nomor: "", isi: item };
+  });
 }
 
-function getBadgeClassDariWarna(warna: string): string {
-  const w = warna.toLowerCase();
-  if (w.includes("violet") ? true : w.includes("ungu")) {
-    return "bg-purple-600/30 text-purple-100 border-purple-400/50";
-  }
-  if (w.includes("bontar") ? true : w.includes("putih")) {
-    return "bg-white/20 text-white border-white/40";
-  }
-  if (w.includes("rara") ? true : w.includes("merah")) {
-    return "bg-red-600/30 text-red-100 border-red-400/50";
-  }
-  if (w.includes("birong") ? true : w.includes("hitam")) {
-    return "bg-slate-900/70 text-slate-100 border-slate-400/50";
-  }
-  return "bg-emerald-600/30 text-emerald-100 border-emerald-400/50";
-}
+function normalisasiDataAlmanak(raw: unknown): Record<string, AlmanakItem> {
+  const peta: Record<string, AlmanakItem> = {};
+  let list: unknown[] = [];
 
-const BANK_RENUNGAN_HARIAN: Omit<
-  EntriAlmanak,
-  "warnaLiturgis" | "warnaBadgeClass" | "namaHariGerejawi" | "sumber"
->[] = [
-  {
-    tema: "Berjalan dalam Terang dan Kebenaran Tuhan",
-    natsReferensi: "Mazmur 119 : 105",
-    bukuEnde: "BE. No. 565 : 1",
-    ringkasanAyat:
-      "Firman Tuhan menjadi penuntun langkah kita di tengah pergumulan hidup sehari-hari.",
-    renungan:
-      "Setiap hari kita dihadapkan pada berbagai pilihan, pekerjaan, dan tanggung jawab keluarga. Ketika kita mengawali hari dengan merenungkan firman Tuhan, hati kita diarahkan untuk mengambil keputusan yang bijaksana, jujur, dan penuh kasih.",
-    doaSingkat:
-      "Tuhan, tuntunlah langkah kami hari ini agar hidup kami memuliakan nama-Mu. Amin.",
-  },
-  {
-    tema: "Mengucap Syukur dalam Segala Keadaan",
-    natsReferensi: "1 Tesalonika 5 : 18",
-    bukuEnde: "BE. No. 6 : 1",
-    ringkasanAyat:
-      "Hati yang bersyukur memampukan kita melihat pemeliharaan Tuhan bahkan di saat keadaan tidak mudah.",
-    renungan:
-      "Ucapan syukur bukan berarti kita menutup mata terhadap kesulitan, melainkan bentuk pengakuan bahwa penyertaan Tuhan jauh lebih besar daripada kekhawatiran kita. Mari menyapa keluarga dan sesama dengan sukacita hari ini.",
-    doaSingkat:
-      "Terima kasih Tuhan atas napas kehidupan dan berkat-Mu yang selalu baru setiap pagi. Amin.",
-  },
-  {
-    tema: "Kasih yang Nyata dalam Pelayanan",
-    natsReferensi: "Galatia 6 : 2",
-    bukuEnde: "BE. No. 697 : 1",
-    ringkasanAyat:
-      "Saling menopang dalam kasih adalah wujud nyata persekutuan jemaat yang hidup di dalam Kristus.",
-    renungan:
-      "Pelayanan tidak selalu dimulai dari hal besar. Mendengarkan keluh kesah saudara seiman, mendoakan yang sakit, dan membantu tetangga yang membutuhkan adalah kesaksian iman yang paling mudah dirasakan.",
-    doaSingkat:
-      "Ajarlah kami memiliki hati yang peka dan tangan yang ringan untuk menolong sesama. Amin.",
-  },
-  {
-    tema: "Berjaga-jaga dan Tekun dalam Doa",
-    natsReferensi: "Matius 24 : 42",
-    bukuEnde: "BE. No. 858 : 3",
-    ringkasanAyat:
-      "Menantikan Tuhan berarti menjaga kesetiaan iman dan tetap tekun melakukan kebaikan setiap waktu.",
-    renungan:
-      "Kesibukan sering membuat kita lupa berhenti sejenak untuk berdoa. Melalui saat teduh hari ini, kita diingatkan untuk memperbarui komitmen iman, menjaga kekudusan hidup, dan setia dalam persekutuan gereja.",
-    doaSingkat:
-      "Kuatkan iman kami ya Tuhan agar tetap setia dan berjaga-jaga menantikan kehendak-Mu. Amin.",
-  },
-  {
-    tema: "Damai Sejahtera yang Melampaui Akal",
-    natsReferensi: "Filipi 4 : 6 - 7",
-    bukuEnde: "BE. No. 213 : 1",
-    ringkasanAyat:
-      "Serahkan setiap kekhawatiran kepada Tuhan dalam doa, maka damai sejahtera-Nya menjaga hati kita.",
-    renungan:
-      "Beban pikiran sering datang silih berganti, namun kita tidak berjalan sendirian. Saat kita membawa segala rencana dan pergumulan ke dalam doa, Tuhan memberikan ketenangan dan kekuatan baru untuk melangkah.",
-    doaSingkat:
-      "Bapa di surga, kami serahkan seluruh rencana dan pergumulan kami hari ini ke dalam tangan-Mu. Amin.",
-  },
-  {
-    tema: "Setia dalam Perkara Kecil",
-    natsReferensi: "Lukas 16 : 10",
-    bukuEnde: "BE. No. 720 : 1",
-    ringkasanAyat:
-      "Kesetiaan pada tugas sederhana setiap hari melatih kita siap dipercaya dalam tanggung jawab yang lebih besar.",
-    renungan:
-      "Di rumah, di tempat kerja, maupun di lingkungan wijik, Tuhan melihat ketulusan hati kita. Kerjakan setiap bagian kita dengan sungguh-sungguh seperti melakukannya untuk Tuhan sendiri.",
-    doaSingkat:
-      "Mampukan kami menjadi hamba yang setia dan bertanggung jawab dalam setiap tugas hari ini. Amin.",
-  },
-  {
-    tema: "Pengharapan yang Tidak Mengecewakan",
-    natsReferensi: "Roma 5 : 5",
-    bukuEnde: "BE. No. 753 : 1",
-    ringkasanAyat:
-      "Kasih Allah yang dicurahkan ke dalam hati kita memberi pengharapan yang teguh di setiap musim kehidupan.",
-    renungan:
-      "Apa pun tantangan yang sedang dihadapi keluarga atau jemaat, pengharapan di dalam Kristus memberi kita keberanian untuk terus bangkit. Tuhan bekerja mendatangkan kebaikan bagi orang yang mengasihi Dia.",
-    doaSingkat:
-      "Penuhi hati kami dengan pengharapan dan sukacita oleh kuasa Roh Kudus-Mu. Amin.",
-  },
-];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    if (Array.isArray(obj.data)) list = obj.data;
+    else if (Array.isArray(obj.items)) list = obj.items;
+    else if (Array.isArray(obj.almanak)) list = obj.almanak;
+  }
 
-const DATA_ALMANAK_KHUSUS: Record<string, Partial<EntriAlmanak>> = {
-  "2026-11-29": {
-    warnaLiturgis: "Na Violet",
-    warnaBadgeClass: "bg-purple-600/30 text-purple-100 border-purple-400/50",
-    namaHariGerejawi: "ADVENT I",
-    tema: "Berjaga-jaga Menyongsong Hari Tuhan",
-    natsReferensi: "Yesaya 56 : 1",
-    bukuEnde: "BE. No. 858 : 3",
-    ringkasanAyat:
-      "Beginilah firman TUHAN: Taatilah hukum dan tegakkanlah keadilan, sebab sebentar lagi akan datang keselamatan yang dari pada-Ku, dan keadilan-Ku akan dinyatakan.",
-    renungan:
-      "Memasuki Minggu Advent I, kita diajak menyiapkan hati menyambut kedatangan Tuhan dengan hidup yang adil, jujur, dan penuh kasih kepada sesama.",
-    doaSingkat:
-      "Tuhan, siapkanlah hati dan keluarga kami memasuki masa Advent dengan iman yang teguh. Amin.",
-    sumber: "db",
-  },
-};
+  for (const rowRaw of list) {
+    if (!rowRaw || typeof rowRaw !== "object") continue;
+    const row = rowRaw as Record<string, unknown>;
 
-function getWarnaLiturgisDefault(bulan0: number, hariDalamMinggu: number) {
-  if (bulan0 === 11 ? true : bulan0 === 10) {
-    return {
-      warnaLiturgis: "Na Violet",
-      warnaBadgeClass: "bg-purple-600/30 text-purple-100 border-purple-400/50",
-      namaHariGerejawi:
-        hariDalamMinggu === 0 ? "MINGGU ADVENT" : "HARIAN ADVENT",
+    const tglRaw = String(row.tanggal ?? row.date ?? row.tgl ?? "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tglRaw)) continue;
+
+    peta[tglRaw] = {
+      tanggal: tglRaw,
+      namaMinggu: row.namaMinggu ? String(row.namaMinggu) : null,
+      topik: row.topik ? String(row.topik) : null,
+      warnaLiturgi: row.warnaLiturgi ? String(row.warnaLiturgi) : null,
+      ayatHarianRef: String(
+        row.ayatHarianRef ?? row.nats ?? row.ayatHarian ?? row.evangelium ?? ""
+      ).trim() || null,
+      ayatHarianTeks: String(
+        row.ayatHarianTeks ?? row.isiAyatHarian ?? row.teksNats ?? ""
+      ).trim() || null,
+      bacaanPagiRef: String(
+        row.bacaanPagiRef ?? row.bacaanPagi ?? row.manogot ?? ""
+      ).trim() || null,
+      bacaanPagiTeks: String(
+        row.bacaanPagiTeks ?? row.isiBacaanPagi ?? ""
+      ).trim() || null,
+      bacaanMalamRef: String(
+        row.bacaanMalamRef ?? row.bacaanMalam ?? row.bodari ?? ""
+      ).trim() || null,
+      bacaanMalamTeks: String(
+        row.bacaanMalamTeks ?? row.isiBacaanMalam ?? ""
+      ).trim() || null,
+      bukuEnde: String(
+        row.bukuEnde ?? row.ende ?? row.nyanyian ?? ""
+      ).trim() || null,
+      doaSingkat: String(
+        row.doaSingkat ?? row.doa ?? "Tuhan, tuntunlah langkah dan keluarga kami hari ini oleh firman-Mu. Amin."
+      ).trim(),
     };
   }
-  if (bulan0 === 0) {
-    return {
-      warnaLiturgis: "Na Bontar",
-      warnaBadgeClass: "bg-white/20 text-white border-white/40",
-      namaHariGerejawi:
-        hariDalamMinggu === 0 ? "EPIPHANIAS" : "HARIAN EPIPHANIAS",
-    };
-  }
-  return {
-    warnaLiturgis: "Na Rata",
-    warnaBadgeClass: "bg-emerald-600/30 text-emerald-100 border-emerald-400/50",
-    namaHariGerejawi:
-      hariDalamMinggu === 0 ? "MINGGU TRINITATIS" : "RENUNGAN HARIAN",
-  };
-}
 
-function getEntriFallback(tanggalKey: string): EntriAlmanak {
-  const bagian = tanggalKey.split("-").map(Number);
-  const y = bagian[0];
-  const m = bagian[1];
-  const d = bagian[2];
-  const dt = new Date(y, m - 1, d);
-  const hariKe = getHariKeDalamTahun(y, m - 1, d);
-  const dasar = BANK_RENUNGAN_HARIAN[hariKe % BANK_RENUNGAN_HARIAN.length];
-  const liturgis = getWarnaLiturgisDefault(m - 1, dt.getDay());
-  const khusus = DATA_ALMANAK_KHUSUS[tanggalKey];
-
-  return {
-    warnaLiturgis:
-      khusus && khusus.warnaLiturgis
-        ? khusus.warnaLiturgis
-        : liturgis.warnaLiturgis,
-    warnaBadgeClass:
-      khusus && khusus.warnaBadgeClass
-        ? khusus.warnaBadgeClass
-        : liturgis.warnaBadgeClass,
-    namaHariGerejawi:
-      khusus && khusus.namaHariGerejawi
-        ? khusus.namaHariGerejawi
-        : liturgis.namaHariGerejawi,
-    tema: khusus && khusus.tema ? khusus.tema : dasar.tema,
-    natsReferensi:
-      khusus && khusus.natsReferensi
-        ? khusus.natsReferensi
-        : dasar.natsReferensi,
-    bukuEnde: khusus && khusus.bukuEnde ? khusus.bukuEnde : dasar.bukuEnde,
-    ringkasanAyat:
-      khusus && khusus.ringkasanAyat
-        ? khusus.ringkasanAyat
-        : dasar.ringkasanAyat,
-    renungan: khusus && khusus.renungan ? khusus.renungan : dasar.renungan,
-    doaSingkat:
-      khusus && khusus.doaSingkat ? khusus.doaSingkat : dasar.doaSingkat,
-    sumber: khusus && khusus.sumber ? khusus.sumber : "fallback",
-  };
+  return peta;
 }
 
 export default function KalenderAlmanak() {
-  const hariIni = useMemo(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  }, []);
-
-  const tahunSekarang = hariIni.getFullYear();
-  const bulanSekarang0 = hariIni.getMonth();
-  const keyHariIni = formatTanggalKey(
-    tahunSekarang,
-    bulanSekarang0,
+  const hariIni = useMemo(() => new Date(), []);
+  const keyHariIni = formatKeyTanggal(
+    hariIni.getFullYear(),
+    hariIni.getMonth(),
     hariIni.getDate()
   );
 
-  const [bulanTampil, setBulanTampil] = useState<{
-    tahun: number;
-    bulan0: number;
-  }>({
-    tahun: tahunSekarang,
-    bulan0: bulanSekarang0,
-  });
-
+  const [tahunTampil, setTahunTampil] = useState<number>(hariIni.getFullYear());
+  const [bulanTampil, setBulanTampil] = useState<number>(hariIni.getMonth());
   const [tanggalDipilih, setTanggalDipilih] = useState<string>(keyHariIni);
-  const [entriDbMap, setEntriDbMap] = useState<Record<string, EntriAlmanak>>(
-    {}
-  );
-  const [entriLive, setEntriLive] = useState<EntriAlmanak | null>(null);
-  const [memuatLive, setMemuatLive] = useState(false);
+  const [tabBacaan, setTabBacaan] = useState<"semua" | "pagi" | "malam">("semua");
 
-  /* Ambil data realtime dari API /api/almanak saat tanggal berubah */
+  const [dataBulan, setDataBulan] = useState<Record<string, AlmanakItem>>({});
+  const [memuat, setMemuat] = useState<boolean>(false);
+
+  // Muat data Almanak HKBP per bulan
   useEffect(() => {
     let aktif = true;
-    async function ambilAlmanakRealtime() {
-      setMemuatLive(true);
-      setEntriLive(null);
-
+    async function muatAlmanak() {
+      setMemuat(true);
       try {
+        const bulanAngka = bulanTampil + 1;
         const res = await fetch(
-          "/api/almanak?tanggal=" + encodeURIComponent(tanggalDipilih)
+          `https://api.hkbp.or.id/api/v1/almanak?month=${bulanAngka}&year=${tahunTampil}`
         );
-        const json = await res.json();
-
-        if (aktif && json && json.ok && json.data) {
-          const warna = json.data.warnaLiturgis
-            ? String(json.data.warnaLiturgis)
-            : "Na Rata";
-
-          setEntriLive({
-            warnaLiturgis: warna,
-            warnaBadgeClass: getBadgeClassDariWarna(warna),
-            namaHariGerejawi: json.data.namaHariGerejawi
-              ? String(json.data.namaHariGerejawi)
-              : "ALMANAK HKBP",
-            tema: json.data.tema
-              ? String(json.data.tema)
-              : "Renungan Harian HKBP",
-            natsReferensi: json.data.natsReferensi
-              ? String(json.data.natsReferensi)
-              : "Almanak HKBP",
-            bukuEnde: json.data.bukuEnde
-              ? String(json.data.bukuEnde)
-              : "BE. HKBP",
-            ringkasanAyat: json.data.ringkasanAyat
-              ? String(json.data.ringkasanAyat)
-              : "",
-            renungan: json.data.renungan ? String(json.data.renungan) : "",
-            doaSingkat:
-              "Tuhan, tuntunlah langkah dan keluarga kami hari ini oleh firman-Mu. Amin.",
-            sumber: "live",
-          });
-        }
-      } catch {
-        /* Gunakan data Supabase atau fallback jika server HKBP tidak merespons */
-      }
-
-      if (aktif) setMemuatLive(false);
-    }
-
-    ambilAlmanakRealtime();
-    return () => {
-      aktif = false;
-    };
-  }, [tanggalDipilih]);
-
-  /* Ambil data cadangan dari Supabase almanak_harian per bulan */
-  useEffect(() => {
-    let aktif = true;
-    async function muatAlmanakBulan() {
-      const tahun = bulanTampil.tahun;
-      const bulan0 = bulanTampil.bulan0;
-      const awalBulan = formatTanggalKey(tahun, bulan0, 1);
-      const jumlahHari = new Date(tahun, bulan0 + 1, 0).getDate();
-      const akhirBulan = formatTanggalKey(tahun, bulan0, jumlahHari);
-
-      try {
-        const { data, error } = await supabase
-          .from("almanak_harian")
-          .select("*")
-          .gte("tanggal", awalBulan)
-          .lte("tanggal", akhirBulan);
-
-        if (aktif && !error && Array.isArray(data)) {
-          const petaBaru: Record<string, EntriAlmanak> = {};
-          for (const row of data) {
-            const key = String(row.tanggal).slice(0, 10);
-            const warna = row.warna_liturgis
-              ? String(row.warna_liturgis)
-              : "Na Rata";
-            petaBaru[key] = {
-              warnaLiturgis: warna,
-              warnaBadgeClass: getBadgeClassDariWarna(warna),
-              namaHariGerejawi: row.hari_gerejawi
-                ? String(row.hari_gerejawi)
-                : "RENUNGAN HARIAN",
-              tema: row.tema ? String(row.tema) : "Renungan Harian HKBP",
-              natsReferensi: row.nats ? String(row.nats) : "-",
-              bukuEnde: row.buku_ende ? String(row.buku_ende) : "BE. HKBP",
-              ringkasanAyat: row.isi_ayat ? String(row.isi_ayat) : "",
-              renungan: row.renungan ? String(row.renungan) : "",
-              doaSingkat: row.doa_singkat
-                ? String(row.doa_singkat)
-                : "Tuhan memberkati langkah kita hari ini. Amin.",
-              sumber: "db",
-            };
+        if (res.ok) {
+          const json = await res.json();
+          if (aktif) {
+            setDataBulan(normalisasiDataAlmanak(json));
           }
-          setEntriDbMap((prev) => ({ ...prev, ...petaBaru }));
         }
       } catch {
-        /* Gunakan fallback jika tabel almanak_harian belum dibuat */
+        /* Tetap tampilkan kerangka tanggal jika jaringan sibuk */
+      } finally {
+        if (aktif) setMemuat(false);
       }
     }
 
-    muatAlmanakBulan();
+    muatAlmanak();
     return () => {
       aktif = false;
     };
-  }, [bulanTampil]);
+  }, [bulanTampil, tahunTampil]);
 
-  const bisaBulanBerikutnya =
-    bulanTampil.tahun < tahunSekarang
-      ? true
-      : bulanTampil.tahun === tahunSekarang &&
-        bulanTampil.bulan0 < bulanSekarang0;
+  const gridHari = useMemo(() => {
+    const hariPertama = new Date(tahunTampil, bulanTampil, 1).getDay();
+    const jumlahHari = new Date(tahunTampil, bulanTampil + 1, 0).getDate();
+    const sel: (number | null)[] = [];
 
-  const selKalender = useMemo(() => {
-    const tahun = bulanTampil.tahun;
-    const bulan0 = bulanTampil.bulan0;
-    const hariPertamaIndex = new Date(tahun, bulan0, 1).getDay();
-    const jumlahHari = new Date(tahun, bulan0 + 1, 0).getDate();
-    const sel: { key: string; hari: number; masaDepan: boolean }[] = [];
-
-    for (let i = 0; i < hariPertamaIndex; i++) {
-      sel.push({ key: "empty-" + i, hari: 0, masaDepan: false });
+    for (let i = 0; i < hariPertama; i++) {
+      sel.push(null);
     }
     for (let d = 1; d <= jumlahHari; d++) {
-      const tglObj = new Date(tahun, bulan0, d);
-      sel.push({
-        key: formatTanggalKey(tahun, bulan0, d),
-        hari: d,
-        masaDepan: tglObj.getTime() > hariIni.getTime(),
-      });
+      sel.push(d);
     }
     return sel;
-  }, [bulanTampil, hariIni]);
+  }, [tahunTampil, bulanTampil]);
 
-  const detailTanggalObj = useMemo(() => {
-    const bagian = tanggalDipilih.split("-").map(Number);
-    const y = bagian[0];
-    const m = bagian[1];
-    const d = bagian[2];
-    const dt = new Date(y, m - 1, d);
+  const infoTanggalDipilih = useMemo(() => {
+    const [y, m, d] = tanggalDipilih.split("-").map(Number);
+    const dt = new Date(y, (m || 1) - 1, d || 1);
     return {
-      tanggalLabel: String(d),
-      bulanLabel: NAMA_BULAN[m - 1] ? NAMA_BULAN[m - 1].toUpperCase() : "",
-      hariLabel: NAMA_HARI_PANJANG[dt.getDay()]
-        ? NAMA_HARI_PANJANG[dt.getDay()]
-        : "",
-      tahunLabel: y,
+      tahun: y || tahunTampil,
+      bulanNama: (NAMA_BULAN[(m || 1) - 1] || "").toUpperCase(),
+      hariAngka: d || 1,
+      hariNama: NAMA_HARI_LENGKAP[dt.getDay()] || "",
     };
-  }, [tanggalDipilih]);
+  }, [tanggalDipilih, tahunTampil]);
 
-  const entriAktif = useMemo(() => {
-    if (entriLive) return entriLive;
-    if (entriDbMap[tanggalDipilih]) return entriDbMap[tanggalDipilih];
-    return getEntriFallback(tanggalDipilih);
-  }, [entriLive, entriDbMap, tanggalDipilih]);
+  const almanakAktif: AlmanakItem | null = dataBulan[tanggalDipilih] || null;
+  const ayatPagiList = useMemo(
+    () => pecahAyatPerBaris(almanakAktif?.bacaanPagiTeks),
+    [almanakAktif?.bacaanPagiTeks]
+  );
+  const ayatMalamList = useMemo(
+    () => pecahAyatPerBaris(almanakAktif?.bacaanMalamTeks),
+    [almanakAktif?.bacaanMalamTeks]
+  );
 
-  const linkResmiHkbp =
-    "https://hkbp.or.id/almanak?tanggal=" + encodeURIComponent(tanggalDipilih);
-
-  function geserBulan(delta: number) {
-    if (delta > 0 && !bisaBulanBerikutnya) return;
-    setBulanTampil((prev) => {
-      const nextDate = new Date(prev.tahun, prev.bulan0 + delta, 1);
-      return { tahun: nextDate.getFullYear(), bulan0: nextDate.getMonth() };
-    });
+  function gantiBulan(selisih: number) {
+    const dt = new Date(tahunTampil, bulanTampil + selisih, 1);
+    setTahunTampil(dt.getFullYear());
+    setBulanTampil(dt.getMonth());
   }
 
   function kembaliKeHariIni() {
-    setBulanTampil({ tahun: tahunSekarang, bulan0: bulanSekarang0 });
+    setTahunTampil(hariIni.getFullYear());
+    setBulanTampil(hariIni.getMonth());
     setTanggalDipilih(keyHariIni);
   }
 
   return (
-    <section className="py-10 px-4 sm:px-6 max-w-6xl mx-auto">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* Kolom Kiri: Kalender Bulanan Almanak HKBP */}
-          <div className="lg:col-span-4 bg-[#061c33] text-white p-6 flex flex-col justify-between gap-6">
-            <div className="space-y-4">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                  Almanak HKBP &bull; {tahunSekarang}
-                </p>
-                <h2 className="text-lg font-extrabold mt-0.5">
-                  Renungan &amp; Ayat Harian
-                </h2>
-                <p className="text-xs text-slate-300 mt-1">
-                  Hanya menampilkan hari ini dan tanggal sebelumnya.
-                </p>
-              </div>
+    <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* =================================================================
+            KOLOM KIRI: SIDEBAR KALENDER (STICKY & PROPORSIONAL)
+           ================================================================= */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#061c33] text-white rounded-2xl border border-white/10 shadow-xl p-5 space-y-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+              ALMANAK HKBP &bull; {tahunTampil}
+            </p>
+            <h1 className="text-xl font-extrabold mt-1">
+              Renungan &amp; Ayat Harian
+            </h1>
+            <p className="text-xs text-slate-300 mt-1">
+              Hanya menampilkan hari ini dan tanggal sebelumnya.
+            </p>
+          </div>
 
-              <div className="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2">
-                <button
-                  type="button"
-                  onClick={() => geserBulan(-1)}
-                  className="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center text-amber-300 font-bold transition"
-                  aria-label="Bulan Sebelumnya"
+          {/* Kontrol Navigasi Bulan */}
+          <div className="flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+            <button
+              type="button"
+              onClick={() => gantiBulan(-1)}
+              className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-200 font-bold transition"
+              aria-label="Bulan sebelumnya"
+            >
+              &lsaquo;
+            </button>
+            <span className="text-sm font-bold tracking-wide">
+              {NAMA_BULAN[bulanTampil]} {tahunTampil}
+            </span>
+            <button
+              type="button"
+              onClick={() => gantiBulan(1)}
+              className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-200 font-bold transition"
+              aria-label="Bulan berikutnya"
+            >
+              &rsaquo;
+            </button>
+          </div>
+
+          {/* Grid Tanggal */}
+          <div>
+            <div className="grid grid-cols-7 gap-1 text-center mb-2">
+              {NAMA_HARI_SINGKAT.map((h) => (
+                <span
+                  key={h}
+                  className="text-[11px] font-bold text-amber-400/90 py-1"
                 >
-                  &lsaquo;
-                </button>
-                <span className="text-sm font-bold tracking-wide">
-                  {NAMA_BULAN[bulanTampil.bulan0]} {bulanTampil.tahun}
+                  {h}
                 </span>
-                <button
-                  type="button"
-                  disabled={!bisaBulanBerikutnya}
-                  onClick={() => geserBulan(1)}
-                  className={
-                    "w-8 h-8 rounded-lg flex items-center justify-center font-bold transition " +
-                    (bisaBulanBerikutnya
-                      ? "hover:bg-white/15 text-amber-300"
-                      : "text-slate-500 cursor-not-allowed")
-                  }
-                  aria-label="Bulan Berikutnya"
-                >
-                  &rsaquo;
-                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 text-center">
+              {gridHari.map((tgl, idx) => {
+                if (tgl === null) {
+                  return <span key={`kosong-${idx}`} className="h-9" />;
+                }
+
+                const key = formatKeyTanggal(tahunTampil, bulanTampil, tgl);
+                const terkunci = key > keyHariIni;
+                const dipilih = key === tanggalDipilih;
+                const adalahHariIni = key === keyHariIni;
+
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={terkunci}
+                    onClick={() => setTanggalDipilih(key)}
+                    className={`h-9 rounded-lg text-xs font-bold transition flex items-center justify-center ${
+                      dipilih
+                        ? "bg-amber-400 text-[#061c33] shadow-sm"
+                        : terkunci
+                        ? "text-slate-600 cursor-not-allowed"
+                        : adalahHariIni
+                        ? "border border-amber-400 text-amber-300 hover:bg-white/10"
+                        : "text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    {tgl}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tombol Kembali & Legenda */}
+          <div className="pt-2 border-t border-white/10 space-y-3">
+            <button
+              type="button"
+              onClick={kembaliKeHariIni}
+              className="w-full py-2.5 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition shadow-sm"
+            >
+              Kembali ke Hari Ini
+            </button>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-300 px-1">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                Dipilih
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full border border-amber-400" />
+                Hari Ini
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-600" />
+                Terkunci
+              </span>
+            </div>
+          </div>
+        </aside>
+
+        {/* =================================================================
+            KOLOM KANAN: HERO AYAT HARIAN + BACAAN PAGI & MALAM TERSTRUKTUR
+           ================================================================= */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* 1. KARTU ATAS (BIRU DONGKER): TANGGAL + AYAT HARIAN RINGKAS */}
+          <section className="bg-[#061c33] text-white rounded-2xl border border-white/10 shadow-xl p-6 sm:p-7 space-y-5">
+            {/* Baris Header Status */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/10">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                HORAS &bull; ALMANAK HKBP IMMANUEL KEMANG
+              </p>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                {almanakAktif?.warnaLiturgi || "Na Rata"} &bull; ALMANAK HKBP
+              </span>
+            </div>
+
+            {/* Konten Utama Hero: Kotak Tanggal + Ayat Harian */}
+            <div className="flex flex-col sm:flex-row gap-5 items-start">
+              {/* Kotak Tanggal Vertikal */}
+              <div className="w-full sm:w-28 shrink-0 rounded-2xl bg-white/5 border border-white/10 py-4 px-3 text-center flex sm:flex-col items-center justify-center gap-2 sm:gap-0.5">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                  {infoTanggalDipilih.bulanNama}
+                </span>
+                <span className="text-4xl font-extrabold leading-none sm:my-1">
+                  {infoTanggalDipilih.hariAngka}
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  {infoTanggalDipilih.hariNama}
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  {infoTanggalDipilih.tahun}
+                </span>
               </div>
 
-              <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-amber-300">
-                {NAMA_HARI_PENDEK.map((h) => (
-                  <div key={h} className="py-1">
-                    {h}
-                  </div>
+              {/* Teks Nats / Ayat Harian */}
+              <div className="flex-1 space-y-3 min-w-0">
+                {almanakAktif?.namaMinggu && (
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                    {almanakAktif.namaMinggu}
+                  </p>
+                )}
+
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+                  {memuat
+                    ? "Memuat Almanak..."
+                    : almanakAktif?.ayatHarianRef || "Ayat Harian HKBP"}
+                </h2>
+
+                {almanakAktif?.topik && (
+                  <p className="text-xs sm:text-sm text-amber-200/90 font-medium">
+                    Topik: {almanakAktif.topik}
+                  </p>
+                )}
+
+                {almanakAktif?.ayatHarianTeks && (
+                  <blockquote className="text-sm sm:text-base italic text-slate-200 leading-relaxed border-l-2 border-amber-400/70 pl-3.5">
+                    &ldquo;{almanakAktif.ayatHarianTeks}&rdquo;
+                  </blockquote>
+                )}
+
+                {/* Lencana Referensi Cepat (Nats, Bacaan, Buku Ende) */}
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {almanakAktif?.bacaanPagiRef && (
+                    <span className="px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold">
+                      Pagi: {almanakAktif.bacaanPagiRef}
+                    </span>
+                  )}
+                  {almanakAktif?.bacaanMalamRef && (
+                    <span className="px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-slate-200 text-xs font-semibold">
+                      Malam: {almanakAktif.bacaanMalamRef}
+                    </span>
+                  )}
+                  {almanakAktif?.bukuEnde && (
+                    <Link
+                      href="/buku-digital?kategori=buku-ende"
+                      className="px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-slate-200 hover:bg-amber-400 hover:text-[#061c33] text-xs font-bold transition"
+                    >
+                      {almanakAktif.bukuEnde}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. KARTU BAWAH (PUTIH): SUSUNAN RAPI SEPERTI ALMANAK HKBP */}
+          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+            {/* Header & Filter Tab Bacaan */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-xs font-extrabold uppercase tracking-widest text-amber-600">
+                  RENUNGAN &amp; BACAAN HARIAN
+                </h3>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                  Realtime hkbp.or.id
+                </span>
+              </div>
+
+              <div className="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-bold">
+                {(
+                  [
+                    { id: "semua", label: "Semua" },
+                    { id: "pagi", label: "Pagi" },
+                    { id: "malam", label: "Malam" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTabBacaan(t.id)}
+                    className={`px-3 py-1 rounded-md transition ${
+                      tabBacaan === t.id
+                        ? "bg-[#061c33] text-amber-300 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
                 ))}
               </div>
+            </div>
 
-              <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                {selKalender.map((item) => {
-                  if (item.hari === 0) {
-                    return <div key={item.key} className="h-9" />;
-                  }
+            {memuat ? (
+              <div className="py-10 flex items-center gap-3 text-sm text-slate-500">
+                <span className="w-5 h-5 border-2 border-slate-300 border-t-[#061c33] rounded-full animate-spin" />
+                <span>Memuat bacaan harian dari Almanak HKBP...</span>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* BACAAN PAGI */}
+                {(tabBacaan === "semua" || tabBacaan === "pagi") && (
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#061c33]">
+                        Bacaan Pagi (Manogot)
+                      </span>
+                      {almanakAktif?.bacaanPagiRef && (
+                        <span className="text-xs font-bold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-md">
+                          {almanakAktif.bacaanPagiRef}
+                        </span>
+                      )}
+                    </div>
 
-                  const terpilih = tanggalDipilih === item.key;
-                  const adalahHariIni = keyHariIni === item.key;
-
-                  if (item.masaDepan) {
-                    return (
-                      <div
-                        key={item.key}
-                        title="Tanggal mendatang belum tersedia"
-                        className="h-9 rounded-lg flex items-center justify-center text-slate-500/60 cursor-not-allowed select-none"
-                      >
-                        {item.hari}
+                    {ayatPagiList.length > 0 ? (
+                      <div className="space-y-2.5">
+                        {ayatPagiList.map((a, idx) => (
+                          <p
+                            key={idx}
+                            className="text-sm sm:text-[15px] text-slate-700 leading-relaxed flex items-baseline gap-2.5"
+                          >
+                            {a.nomor && (
+                              <span className="text-xs font-bold text-[#061c33]/60 w-5 shrink-0 text-right select-none">
+                                {a.nomor}
+                              </span>
+                            )}
+                            <span>{a.isi}</span>
+                          </p>
+                        ))}
                       </div>
-                    );
-                  }
-
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => setTanggalDipilih(item.key)}
-                      className={
-                        "relative h-9 rounded-lg font-semibold flex flex-col items-center justify-center transition " +
-                        (terpilih
-                          ? "bg-amber-400 text-[#061c33] font-extrabold shadow"
-                          : adalahHariIni
-                            ? "border border-amber-400 text-amber-300 hover:bg-white/10"
-                            : "text-slate-200 hover:bg-white/10")
-                      }
-                    >
-                      <span>{item.hari}</span>
-                      <span
-                        className={
-                          "w-1 h-1 rounded-full mt-0.5 " +
-                          (terpilih ? "bg-[#061c33]" : "bg-amber-400/80")
-                        }
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-2 border-t border-white/10">
-              <button
-                type="button"
-                onClick={kembaliKeHariIni}
-                className="w-full py-2.5 px-4 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition"
-              >
-                Kembali ke Hari Ini
-              </button>
-              <div className="flex items-center justify-between text-[11px] text-slate-300 px-1">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  Dipilih
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full border border-amber-400" />
-                  Hari Ini
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-slate-400">
-                  <span className="w-2 h-2 rounded-full bg-slate-500" />
-                  Terkunci
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Kolom Kanan: Banner Almanak + Renungan Harian */}
-          <div className="lg:col-span-8 flex flex-col">
-            <div className="bg-gradient-to-r from-[#041424] via-[#0c2d52] to-[#1a3a63] text-white p-6 sm:p-8 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold tracking-widest uppercase text-amber-300">
-                  Horas! &bull; Almanak HKBP Immanuel Kemang
-                </span>
-                <span
-                  className={
-                    "text-xs font-bold px-3 py-1 rounded-full border " +
-                    entriAktif.warnaBadgeClass
-                  }
-                >
-                  {entriAktif.warnaLiturgis} &bull;{" "}
-                  {entriAktif.namaHariGerejawi}
-                </span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-5 items-stretch">
-                <div className="sm:w-32 rounded-2xl bg-white/10 border border-white/15 p-4 flex flex-col items-center justify-center text-center shrink-0">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                    {detailTanggalObj.bulanLabel}
-                  </span>
-                  <span className="text-4xl font-extrabold text-white leading-none my-1.5">
-                    {detailTanggalObj.tanggalLabel}
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-300">
-                    {detailTanggalObj.hariLabel}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5">
-                    {detailTanggalObj.tahunLabel}
-                  </span>
-                </div>
-
-                <div className="flex-1 space-y-2.5">
-                  <h3 className="text-xl sm:text-2xl font-extrabold leading-snug text-white">
-                    {entriAktif.tema}
-                  </h3>
-                  <p className="text-sm text-slate-200 italic leading-relaxed">
-                    &ldquo;{entriAktif.ringkasanAyat}&rdquo;
-                  </p>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <span className="px-3 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold">
-                      Nats: {entriAktif.natsReferensi}
-                    </span>
-                    <span className="px-3 py-1 rounded-lg bg-white/10 border border-white/20 text-slate-100 text-xs font-semibold">
-                      {entriAktif.bukuEnde}
-                    </span>
+                    ) : (
+                      <p className="text-sm text-slate-500 italic">
+                        Referensi bacaan pagi tersedia di Almanak resmi HKBP.
+                      </p>
+                    )}
                   </div>
+                )}
+
+                {/* BACAAN MALAM */}
+                {(tabBacaan === "semua" || tabBacaan === "malam") && (
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#061c33]">
+                        Bacaan Malam (Bodari)
+                      </span>
+                      {almanakAktif?.bacaanMalamRef && (
+                        <span className="text-xs font-bold text-[#061c33] bg-slate-200/80 px-2.5 py-0.5 rounded-md">
+                          {almanakAktif.bacaanMalamRef}
+                        </span>
+                      )}
+                    </div>
+
+                    {ayatMalamList.length > 0 ? (
+                      <div className="space-y-2.5">
+                        {ayatMalamList.map((a, idx) => (
+                          <p
+                            key={idx}
+                            className="text-sm sm:text-[15px] text-slate-700 leading-relaxed flex items-baseline gap-2.5"
+                          >
+                            {a.nomor && (
+                              <span className="text-xs font-bold text-[#061c33]/60 w-5 shrink-0 text-right select-none">
+                                {a.nomor}
+                              </span>
+                            )}
+                            <span>{a.isi}</span>
+                          </p>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500 italic">
+                        Referensi bacaan malam tersedia di Almanak resmi HKBP.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* DOA SINGKAT */}
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4 space-y-1.5">
+                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-amber-800">
+                    Doa Singkat
+                  </p>
+                  <p className="text-sm text-slate-700 italic leading-relaxed">
+                    {almanakAktif?.doaSingkat ||
+                      "Tuhan, tuntunlah langkah dan keluarga kami hari ini oleh firman-Mu. Amin."}
+                  </p>
+                </div>
+
+                {/* TOMBOL AKSI BAWAH */}
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                  <a
+                    href="https://hkbp.or.id/almanak"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2.5 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition shadow-xs"
+                  >
+                    Baca Lengkap di Almanak Resmi HKBP &rarr;
+                  </a>
+
+                  <Link
+                    href="/pelayanan"
+                    className="px-4 py-2.5 rounded-xl bg-[#061c33] text-amber-300 text-xs font-extrabold hover:bg-slate-800 transition shadow-xs"
+                  >
+                    Buka Pelayanan &amp; Pendaftaran &rarr;
+                  </Link>
                 </div>
               </div>
-            </div>
-
-            <div className="p-6 sm:p-8 space-y-6 flex-1 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                  Renungan Harian
-                </p>
-                {memuatLive ? (
-                  <span className="text-[11px] text-amber-700 font-medium">
-                    Mengambil data Almanak HKBP...
-                  </span>
-                ) : entriAktif.sumber === "live" ? (
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Realtime hkbp.or.id
-                  </span>
-                ) : entriAktif.sumber === "db" ? (
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                    Data Almanak Tersimpan
-                  </span>
-                ) : (
-                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                    Renungan Harian Jemaat
-                  </span>
-                )}
-              </div>
-
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
-                {entriAktif.renungan}
-              </p>
-
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#061c33]">
-                  Doa Singkat
-                </p>
-                <p className="text-sm text-slate-600 italic leading-relaxed">
-                  {entriAktif.doaSingkat}
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <a
-                  href={linkResmiHkbp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition"
-                >
-                  Baca Lengkap di Almanak Resmi HKBP &rarr;
-                </a>
-                <Link
-                  href="/pelayanan"
-                  className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#061c33] text-amber-300 text-xs font-bold hover:bg-[#0c2e54] transition"
-                >
-                  Buka Pelayanan &amp; Pendaftaran &rarr;
-                </Link>
-              </div>
-            </div>
-          </div>
+            )}
+          </section>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
