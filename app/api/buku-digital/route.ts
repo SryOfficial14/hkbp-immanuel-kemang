@@ -132,7 +132,14 @@ async function ambilDariBollsBible(
   bookNumber: number,
   pasal: number
 ): Promise<AyatItem[]> {
-  const url = `[https://bolls.life/get-text/$](https://bolls.life/get-text/$){translation}/${bookNumber}/${pasal}/`;
+  const url =
+    "[https://bolls.life/get-text/](https://bolls.life/get-text/)" +
+    translation +
+    "/" +
+    bookNumber +
+    "/" +
+    pasal +
+    "/";
   const data = await fetchJsonAman(url, 6000);
   if (!Array.isArray(data)) return [];
 
@@ -151,9 +158,10 @@ async function ambilDariBibleApiEn(
   kitabEn: string,
   pasal: number
 ): Promise<AyatItem[]> {
-  const url = `[https://bible-api.com/$](https://bible-api.com/$){encodeURIComponent(
-    `${kitabEn} ${pasal}`
-  )}?translation=kjv`;
+  const url =
+    "[https://bible-api.com/](https://bible-api.com/)" +
+    encodeURIComponent(kitabEn + " " + pasal) +
+    "?translation=kjv";
   const data = (await fetchJsonAman(url, 5500)) as {
     verses?: { verse?: number; text?: string }[];
   } | null;
@@ -170,12 +178,10 @@ async function ambilDariBibleApiEn(
 
 async function daftarModelAktifDariGoogle(apiKey: string): Promise<string[]> {
   try {
-    const res = await fetch(
-      `[https://generativelanguage.googleapis.com/v1beta/models?key=$](https://generativelanguage.googleapis.com/v1beta/models?key=$){encodeURIComponent(
-        apiKey
-      )}`,
-      { cache: "no-store" }
-    );
+    const endpoint =
+      "[https://generativelanguage.googleapis.com/v1beta/models?key=](https://generativelanguage.googleapis.com/v1beta/models?key=)" +
+      encodeURIComponent(apiKey);
+    const res = await fetch(endpoint, { cache: "no-store" });
     if (!res.ok) return [];
 
     const json = (await res.json()) as {
@@ -247,20 +253,21 @@ async function eksekusiRequestModel(
   }
 
   try {
-    const res = await fetch(
-      `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){model}:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig,
-        }),
-      }
-    );
+    const endpoint =
+      "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" +
+      model +
+      ":generateContent?key=" +
+      encodeURIComponent(apiKey);
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig,
+      }),
+    });
 
     if (!res.ok) {
       const errBody = await res.text();
@@ -316,10 +323,10 @@ async function panggilGeminiJson<T>(prompt: string): Promise<{
 
   const catatanError: string[] = [];
 
-  const cobaDaftarModel = async (daftar: string[]): Promise<T null |> => {
+  async function cobaDaftarModel(daftar: string[]): Promise<T null |> {
     for (const model of daftar) {
       let hasil = await eksekusiRequestModel(
-        apiKey,
+        apiKey!,
         model,
         prompt,
         "json_no_think"
@@ -327,7 +334,7 @@ async function panggilGeminiJson<T>(prompt: string): Promise<{
 
       if (!hasil.ok && hasil.status === 400) {
         hasil = await eksekusiRequestModel(
-          apiKey,
+          apiKey!,
           model,
           prompt,
           "json_standard"
@@ -335,7 +342,7 @@ async function panggilGeminiJson<T>(prompt: string): Promise<{
       }
 
       if (!hasil.ok && hasil.status === 400) {
-        hasil = await eksekusiRequestModel(apiKey, model, prompt, "plain");
+        hasil = await eksekusiRequestModel(apiKey!, model, prompt, "plain");
       }
 
       if (hasil.ok && hasil.rawText) {
@@ -351,7 +358,7 @@ async function panggilGeminiJson<T>(prompt: string): Promise<{
       catatanError.push(hasil.errorMsg);
     }
     return null;
-  };
+  }
 
   // 1. Coba daftar model prioritas
   const hasilPrioritas = await cobaDaftarModel(kandidatAwal);
@@ -359,7 +366,7 @@ async function panggilGeminiJson<T>(prompt: string): Promise<{
     return { data: hasilPrioritas };
   }
 
-  // 2. Temukan seluruh model aktif langsung dari endpoint /v1beta/models
+  // 2. Temukan model aktif langsung dari endpoint /v1beta/models
   const modelDariApi = await daftarModelAktifDariGoogle(apiKey);
   const modelBaru = modelDariApi.filter((m) => !kandidatAwal.includes(m));
 
