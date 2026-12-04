@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 type JenisLayanan = "sidi" | "nikah" | "lainnya";
 type ModeLainnya = "baptis_anak" | "baptis_dewasa" | "pelayanan_lain";
-type StatusPelayanan = "Diverifikasi" | "Berkas Lengkap" | "Dikonfirmasi";
+type StatusPelayanan = "Menunggu Verifikasi" | "Berkas Lengkap" | "Dikonfirmasi";
 
 interface SyaratBerkas {
   id: string;
@@ -261,7 +261,7 @@ const DAFTAR_WIJIK = [
 ];
 
 const TAHAPAN_STATUS: StatusPelayanan[] = [
-  "Diverifikasi",
+  "Menunggu Verifikasi",
   "Berkas Lengkap",
   "Dikonfirmasi",
 ];
@@ -283,7 +283,7 @@ function normalisasiStatus(raw: unknown): StatusPelayanan {
   const s = String(raw || "").toLowerCase();
   if (s.includes("konfirmasi")) return "Dikonfirmasi";
   if (s.includes("lengkap")) return "Berkas Lengkap";
-  return "Diverifikasi";
+  return "Menunggu Verifikasi";
 }
 
 function getStyleStatus(status: StatusPelayanan): string {
@@ -323,7 +323,6 @@ export default function PelayananPendaftaran() {
     mimeType: string;
   } | null>(null);
 
-  // Muat riwayat milik perangkat ini & sinkronkan status/hapus dengan Supabase
   useEffect(() => {
     const tersimpan = localStorage.getItem(storageKey);
     if (!tersimpan) {
@@ -550,7 +549,7 @@ export default function PelayananPendaftaran() {
       semuaBerkas.push(hasilUpload);
     }
 
-    const statusAwal: StatusPelayanan = "Diverifikasi";
+    const statusAwal: StatusPelayanan = "Menunggu Verifikasi";
     const entriBaru: DataPendaftaran = {
       id: String(Date.now()),
       jenis: jenisForm,
@@ -916,7 +915,6 @@ export default function PelayananPendaftaran() {
           </div>
         </form>
 
-        {/* Riwayat Pendaftaran: HANYA terlihat oleh perangkat pengirim */}
         {riwayat.length > 0 && (
           <div className="pt-5 border-t border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -1012,7 +1010,6 @@ export default function PelayananPendaftaran() {
         )}
       </div>
 
-      {/* Modal Preview Berkas Sebelum Kirim */}
       {modalPreview && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
