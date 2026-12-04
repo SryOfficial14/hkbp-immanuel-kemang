@@ -10,7 +10,7 @@ const NOMOR_WA_ULUAN = "6281373673023";
 interface WijikOption {
   id: number;
   nama_wijik: string;
-  wilayah: string;
+  wilayah?: string | null;
 }
 
 function buatPesanWa(nama: string, wijik: string, pokokDoa: string): string {
@@ -78,8 +78,8 @@ export default function DoaPage() {
     const urlWa =
       "https://wa.me/" +
       NOMOR_WA_ULUAN +
-"?text=" +
-encodeURIComponent(teksWa);
+      "?text=" +
+      encodeURIComponent(teksWa);
 
     try {
       const { error } = await supabase.from("permohonan_doa").insert([
@@ -192,7 +192,8 @@ encodeURIComponent(teksWa);
                   <option value="">-- Pilih Wijik --</option>
                   {wijikOptions.map((item) => (
                     <option key={item.id} value={item.nama_wijik}>
-                      {item.nama_wijik} ({item.wilayah})
+                      {item.nama_wijik}
+                      {item.wilayah?.trim() ? ` (${item.wilayah.trim()})` : ""}
                     </option>
                   ))}
                   <option value="Tamu / Umum">Tamu / Umum</option>
