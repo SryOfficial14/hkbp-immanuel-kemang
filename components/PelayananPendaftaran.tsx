@@ -323,6 +323,7 @@ export default function PelayananPendaftaran() {
     mimeType: string;
   } | null>(null);
 
+  // Muat riwayat milik perangkat ini & sinkronkan status/hapus dengan Supabase
   useEffect(() => {
     const tersimpan = localStorage.getItem(storageKey);
     if (!tersimpan) {
@@ -596,39 +597,6 @@ export default function PelayananPendaftaran() {
       /* Tetap tersimpan lokal jika tabel database belum tersedia */
     }
 
-    const labelNamaUtama =
-      jenisForm === "nikah"
-        ? "Nama Calon Mempelai Pria"
-        : "Nama Lengkap Peserta / Jemaat";
-    const labelPasanganAtauOrtu =
-      jenisForm === "nikah"
-        ? "Nama Calon Mempelai Wanita"
-        : jenisForm === "sidi"
-          ? "Nama Orang Tua (Ayah / Ibu)"
-          : "Nama Orang Tua / Pasangan / Pendamping";
-
-    try {
-      await fetch("/api/pelayanan/kirim", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          judulLayanan: labelJenis(entriBaru.jenis, entriBaru.modeLainnya),
-          labelNamaUtama,
-          namaUtama: entriBaru.namaUtama,
-          labelPasanganAtauOrtu,
-          namaPasanganAtauOrtu: entriBaru.namaPasanganAtauOrtu,
-          wijik: entriBaru.wijik,
-          tanggalTarget: entriBaru.tanggalTarget,
-          noWa: entriBaru.noWa,
-          catatan: entriBaru.catatan,
-          status: entriBaru.status,
-          berkas: entriBaru.berkas,
-        }),
-      });
-    } catch {
-      /* Tetap lanjutkan agar pendaftaran jemaat tercatat */
-    }
-
     const diperbarui = [entriBaru, ...riwayat];
     setRiwayat(diperbarui);
     localStorage.setItem(storageKey, JSON.stringify(diperbarui));
@@ -646,7 +614,7 @@ export default function PelayananPendaftaran() {
       labelJenis(entriBaru.jenis, entriBaru.modeLainnya) +
         ' atas nama "' +
         entriBaru.namaUtama +
-        '" berhasil dikirim otomatis (' +
+        '" berhasil disimpan (' +
         semuaBerkas.length +
         " file berkas). Status saat ini: " +
         statusAwal +
@@ -942,12 +910,13 @@ export default function PelayananPendaftaran() {
               className="px-6 py-3 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition shadow-sm disabled:opacity-60"
             >
               {menyimpan
-                ? "Mengunggah Berkas & Mengirim Otomatis..."
+                ? "Mengunggah Berkas & Menyimpan Pendaftaran..."
                 : "Kirim Pendaftaran & Berkas"}
             </button>
           </div>
         </form>
 
+        {/* Riwayat Pendaftaran: HANYA terlihat oleh perangkat pengirim */}
         {riwayat.length > 0 && (
           <div className="pt-5 border-t border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -1006,7 +975,7 @@ export default function PelayananPendaftaran() {
                         </div>
                       )}
                       <p className="text-[11px] text-slate-400">
-                        Dikirim otomatis: {item.dibuatPada}
+                        Dikirim: {item.dibuatPada}
                       </p>
                     </div>
 
@@ -1043,6 +1012,7 @@ export default function PelayananPendaftaran() {
         )}
       </div>
 
+      {/* Modal Preview Berkas Sebelum Kirim */}
       {modalPreview && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
