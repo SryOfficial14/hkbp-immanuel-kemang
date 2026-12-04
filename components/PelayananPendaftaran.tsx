@@ -39,6 +39,7 @@ interface DataPendaftaran {
   tanggalTarget: string;
   noWa: string;
   catatan: string;
+  catatanAdmin?: string;
   berkas: BerkasTerunggah[];
   status: StatusPelayanan;
   dibuatPada: string;
@@ -296,6 +297,12 @@ function getStyleStatus(status: StatusPelayanan): string {
   return "bg-amber-100 text-amber-900 border-amber-300";
 }
 
+function deteksiMimeType(namaFile: string, url?: string): string {
+  const target = (namaFile || url || "").toLowerCase();
+  if (target.endsWith(".pdf")) return "application/pdf";
+  return "image/jpeg";
+}
+
 export default function PelayananPendaftaran() {
   const tahunBerjalan = new Date().getFullYear();
   const storageKey = "hkbp_pendaftaran_pelayanan_" + tahunBerjalan;
@@ -353,27 +360,41 @@ export default function PelayananPendaftaran() {
 
     supabase
       .from("pendaftaran_pelayanan")
-      .select("id, status")
+      .select("id, status, catatan_admin")
       .in("id", idsMilikSendiri)
       .then(({ data, error }) => {
         if (error || !Array.isArray(data)) return;
 
-        const petaStatus = new Map<string, StatusPelayanan>();
+        const petaDb = new Map<
+          string,
+          { status: StatusPelayanan; catatanAdmin?: string }
+        >();
         for (const row of data) {
-          petaStatus.set(String(row.id), normalisasiStatus(row.status));
+          petaDb.set(String(row.id), {
+            status: normalisasiStatus(row.status),
+            catatanAdmin: row.catatan_admin
+              ? String(row.catatan_admin)
+              : undefined,
+          });
         }
 
         setRiwayat((prev) => {
           const terupdate = prev
             .filter((item) => {
-              if (item.tersimpanDb && !petaStatus.has(item.id)) {
+              if (item.tersimpanDb && !petaDb.has(item.id)) {
                 return false;
               }
               return true;
             })
             .map((item) => {
-              const statusBaru = petaStatus.get(item.id);
-              return statusBaru ? { ...item, status: statusBaru } : item;
+              const info = petaDb.get(item.id);
+              return info
+                ? {
+                    ...item,
+                    status: info.status,
+                    catatanAdmin: info.catatanAdmin,
+                  }
+                : item;
             });
 
           if (terupdate.length === 0) {
@@ -442,11 +463,7 @@ export default function PelayananPendaftaran() {
       ukuranKb: Math.max(1, Math.round(file.size / 1024)),
       fileAsli: file,
       previewUrl: URL.createObjectURL(file),
-      mimeType:
-        file.type ||
-        (file.name.toLowerCase().endsWith(".pdf")
-          ? "application/pdf"
-          : "image/jpeg"),
+      mimeType: file.type || deteksiMimeType(file.name),
     }));
 
     setBerkasMap((prev) => {
@@ -735,8 +752,8 @@ export default function PelayananPendaftaran() {
               {jenisForm === "nikah"
                 ? "Nama Calon Mempelai Wanita *"
                 : jenisForm === "sidi"
-                  ? "Nama Orang Tua (Ayah / Ibu)"
-                  : "Nama Orang Tua / Pasangan / Pendamping"}
+                  ? "Nama Orang Tua / Keluarga (Ayah / Ibu)"
+                  : "Nama Orang Tua / Pasangan / Keluarga"}
             </label>
             <input
               type="text"
@@ -746,7 +763,7 @@ export default function PelayananPendaftaran() {
               placeholder={
                 jenisForm === "nikah"
                   ? "Masukkan nama calon mempelai wanita"
-                  : "Masukkan nama orang tua / pendamping"
+                  : "Masukkan nama orang tua / keluarga"
               }
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#061c33]"
             />
@@ -915,25 +932,26 @@ export default function PelayananPendaftaran() {
           </div>
         </form>
 
+        {/* Riwayat Pengajuan Keluarga (Hanya terlihat di perangkat pengirim) */}
         {riwayat.length > 0 && (
           <div className="pt-5 border-t border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#061c33]">
-                Pendaftaran Anda ({riwayat.length})
+                Riwayat Pengajuan Keluarga ({riwayat.length})
               </h3>
               <span className="text-[11px] text-slate-500">
-                Hanya terlihat di perangkat Anda
+                Hanya terlihat di perangkat Anda &bull; Klik berkas untuk Preview
               </span>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {riwayat.map((item) => {
                 const idxStatus = TAHAPAN_STATUS.indexOf(item.status);
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80"
+                    className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80"
                   >
-                    <div className="space-y-1 text-sm">
+                    <div className="space-y-1.5 text-sm flex-1 min-w-0">
                       <p className="font-bold text-[#061c33]">
                         [{labelJenis(item.jenis, item.modeLainnya)}]{" "}
                         {item.namaUtama}
@@ -942,25 +960,48 @@ export default function PelayananPendaftaran() {
                           : ""}
                       </p>
                       <p className="text-xs text-slate-600">
-                        {item.wijik}
+                        Keluarga / Wijik: <strong>{item.wijik}</strong>
                         {item.tanggalTarget
                           ? " • Rencana: " + item.tanggalTarget
                           : ""}{" "}
                         &bull; WA: {item.noWa}
                       </p>
+
+                      {item.catatan && (
+                        <p className="text-xs text-slate-600">
+                          Catatan Pengajuan: {item.catatan}
+                        </p>
+                      )}
+
+                      {item.catatanAdmin && (
+                        <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                          <strong>Catatan Admin / Perlu Diperbaiki:</strong>{" "}
+                          {item.catatanAdmin}
+                        </div>
+                      )}
+
                       {item.berkas.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {item.berkas.map((b, i) =>
                             b.urlFile ? (
-                              <a
+                              <button
                                 key={i}
-                                href={b.urlFile}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                                type="button"
+                                onClick={() =>
+                                  setModalPreview({
+                                    label: b.label,
+                                    namaFile: b.namaFile,
+                                    url: b.urlFile!,
+                                    mimeType: deteksiMimeType(
+                                      b.namaFile,
+                                      b.urlFile
+                                    ),
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition cursor-pointer"
                               >
-                                {b.label}
-                              </a>
+                                👁️ Preview: {b.label}
+                              </button>
                             ) : (
                               <span
                                 key={i}
@@ -1010,6 +1051,7 @@ export default function PelayananPendaftaran() {
         )}
       </div>
 
+      {/* Modal Preview Berkas (Sebelum & Sesudah Kirim) */}
       {modalPreview && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
@@ -1028,13 +1070,25 @@ export default function PelayananPendaftaran() {
                   {modalPreview.label} &mdash; {modalPreview.namaFile}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setModalPreview(null)}
-                className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold transition shrink-0"
-              >
-                Tutup
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {modalPreview.url.startsWith("http") && (
+                  <a
+                    href={modalPreview.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-amber-400 text-[#061c33] hover:bg-amber-300 text-xs font-bold transition"
+                  >
+                    Buka Tab Baru
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setModalPreview(null)}
+                  className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold transition"
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
 
             <div className="p-4 flex-1 overflow-auto bg-slate-100 flex items-center justify-center">
