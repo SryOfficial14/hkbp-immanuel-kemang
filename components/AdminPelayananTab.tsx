@@ -34,6 +34,10 @@ interface PendaftaranAdminItem {
   sumber: "Database" | "Lokal";
 }
 
+interface AdminPelayananTabProps {
+  onUpdateCount?: (count: number) => void;
+}
+
 function normalisasiStatus(raw: unknown): StatusVerifikasi {
   const s = String(raw || "").toLowerCase();
   if (s.includes("konfirmasi")) return "Dikonfirmasi";
@@ -65,7 +69,9 @@ async function hapusBerkasDiStorage(berkas?: BerkasItem[]) {
   }
 }
 
-export default function AdminPelayananTab() {
+export default function AdminPelayananTab({
+  onUpdateCount,
+}: AdminPelayananTabProps) {
   const tahunBerjalan = new Date().getFullYear();
   const storageKey = `hkbp_pendaftaran_pelayanan_${tahunBerjalan}`;
 
@@ -147,6 +153,7 @@ export default function AdminPelayananTab() {
 
         const gabungan = [...dariDb, ...hasilGabungan];
         setDaftar(gabungan);
+        onUpdateCount?.(gabungan.length);
 
         const initCatatan: Record<string, string> = {};
         gabungan.forEach((g) => {
@@ -162,14 +169,14 @@ export default function AdminPelayananTab() {
     }
 
     setDaftar(hasilGabungan);
+    onUpdateCount?.(hasilGabungan.length);
     setMemuat(false);
-  }, [storageKey]);
+  }, [storageKey, onUpdateCount]);
 
   useEffect(() => {
     muatData();
   }, [muatData]);
 
-  // Hitung jumlah riwayat pengajuan per keluarga (berdasarkan nomor WA)
   const hitungRiwayatKeluarga = useMemo(() => {
     const peta = new Map<string, number>();
     for (const item of daftar) {
@@ -265,7 +272,11 @@ export default function AdminPelayananTab() {
       }
     }
 
-    setDaftar((prev) => prev.filter((row) => row.id !== item.id));
+    setDaftar((prev) => {
+      const next = prev.filter((row) => row.id !== item.id);
+      onUpdateCount?.(next.length);
+      return next;
+    });
     setPesan("Data pendaftaran dan berkas lampiran berhasil dihapus.");
   }
 
@@ -435,7 +446,6 @@ export default function AdminPelayananTab() {
                     </div>
                   )}
 
-                  {/* Kolom Catatan Perbaikan dari Admin */}
                   <div className="pt-2 flex flex-col sm:flex-row gap-2 max-w-xl">
                     <input
                       type="text"
@@ -498,7 +508,6 @@ export default function AdminPelayananTab() {
         </div>
       )}
 
-      {/* Modal Preview Berkas untuk Admin */}
       {modalPreview && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
