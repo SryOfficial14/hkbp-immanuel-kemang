@@ -3,15 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import alkitabMetadata from "@/data/alkitab-metadata.json";
+import { supabase } from "@/lib/supabase";
+import type { KoorLaguItem } from "@/components/AdminKoorTab";
 
 type KategoriBuku =
   | "alkitab"
   | "buku-ende"
   | "buku-nyanyian"
   | "kidung-jemaat"
-  | "ende-sekolah-minggu";
+  | "ende-sekolah-minggu"
+  | "koor";
 
-type KategoriNyanyian = Exclude<KategoriBuku, "alkitab">;
+type KategoriNyanyian = Exclude<KategoriBuku, "alkitab" | "koor">;
 type VersiAlkitab = "toba" | "tb" | "nkjv";
 
 interface KitabJsonItem {
@@ -107,6 +110,7 @@ const TAB_KOLEKSI: { id: KategoriBuku; label: string }[] = [
   { id: "buku-nyanyian", label: "Buku Nyanyian" },
   { id: "kidung-jemaat", label: "Kidung Jemaat" },
   { id: "ende-sekolah-minggu", label: "Ende Sekolah Minggu" },
+  { id: "koor", label: "Koor" },
 ];
 
 export default function BukuDigitalContent() {
@@ -140,6 +144,14 @@ export default function BukuDigitalContent() {
   const [tampilkanNotasi, setTampilkanNotasi] = useState<boolean>(true);
   const [notasiError, setNotasiError] = useState<boolean>(false);
   const [tersalinLirik, setTersalinLirik] = useState<boolean>(false);
+
+  // --- STATE KOOR ---
+  const [daftarKoor, setDaftarKoor] = useState<KoorLaguItem[]>([]);
+  const [memuatKoor, setMemuatKoor] = useState<boolean>(false);
+  const [koorAktif, setKoorAktif] = useState<KoorLaguItem | null>(null);
+  const [cariKoor, setCariKoor] = useState<string>("");
+  const [filterSeksiKoor, setFilterSeksiKoor] = useState<string>("Semua");
+  const [tersalinKoor, setTersalinKoor] = useState<boolean>(false);
 
   useEffect(() => {
     if (
@@ -193,7 +205,7 @@ export default function BukuDigitalContent() {
 
   // Muat daftar lagu resmi dari API HKBP saat pindah tab nyanyian
   useEffect(() => {
-    if (kategoriAktif === "alkitab") return;
+    if (kategoriAktif === "alkitab" || kategoriAktif === "koor") return;
 
     const kategoriNow: KategoriNyanyian = kategoriAktif;
     const meta = META_NYANYIAN[kategoriNow];
@@ -250,8 +262,64 @@ export default function BukuDigitalContent() {
     };
   }, [kategoriAktif]);
 
+  // Muat daftar lagu Koor dari Supabase saat pindah ke tab Koor
+  useEffect(() => {
+    if (kategoriAktif !== "koor") return;
+    let aktif = true;
+
+    async function muatDaftarKoor() {
+      setMemuatKoor(true);
+      const { data } = await supabase
+        .from("koor_lagu")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!aktif) return;
+      const items = (data || []) as KoorLaguItem[];
+      setDaftarKoor(items);
+      if (items.length > 0 && !koorAktif) {
+        setKoorAktif(items[0]);
+      }
+      setMemuatKoor(false);
+    }
+
+    muatDaftarKoor();
+    return () => {
+      aktif = false;
+    };
+  }, [kategoriAktif]);
+
+  const daftarSeksiKoor = useMemo(() => {
+    const unik = Array.from(new Set(daftarKoor.map((k) => k.seksi))).filter(
+      Boolean
+    );
+    return ["Semua", ...unik];
+  }, [daftarKoor]);
+
+  const koorTersaring = useMemo(() => {
+    const q = cariKoor.trim().toLowerCase();
+    return daftarKoor.filter((item) => {
+      const cocokSeksi =
+        filterSeksiKoor === "Semua" || item.seksi === filterSeksiKoor;
+      const cocokCari =
+        !q ||
+        item.judul.toLowerCase().includes(q) ||
+        (item.pengarang || "").toLowerCase().includes(q) ||
+        item.seksi.toLowerCase().includes(q);
+      return cocokSeksi && cocokCari;
+    });
+  }, [daftarKoor, filterSeksiKoor, cariKoor]);
+
+  async function salinLirikKoor() {
+    if (!koorAktif?.lirik) return;
+    const teks = `${koorAktif.judul} (${koorAktif.seksi})\n\n${koorAktif.lirik}`;
+    await navigator.clipboard.writeText(teks);
+    setTersalinKoor(true);
+    setTimeout(() => setTersalinKoor(false), 2000);
+  }
+
   async function bukaDetailLagu(item: LaguRingkas) {
-    if (kategoriAktif === "alkitab") return;
+    if (kategoriAktif === "alkitab" || kategoriAktif === "koor") return;
     const targetKategori = kategoriAktif;
 
     setLaguAktif(item);
@@ -346,7 +414,8 @@ export default function BukuDigitalContent() {
   }
 
   async function salinLirikLagu() {
-    if (!detailLagu || kategoriAktif === "alkitab") return;
+    if (!detailLagu || kategoriAktif === "alkitab" || kategoriAktif === "koor")
+      return;
     const singkatan = META_NYANYIAN[kategoriAktif].singkatan;
     let nomorBait = 0;
 
@@ -634,7 +703,7 @@ export default function BukuDigitalContent() {
       {/* =====================================================================
           TAMPILAN 2: PEMBACA BUKU ENDE / BN / KJ / ENDE SEKOLAH MINGGU
          ===================================================================== */}
-      {kategoriAktif !== "alkitab" && (
+      {kategoriAktif !== "alkitab" && kategoriAktif !== "koor" && (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
           <aside className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white flex flex-col">
             <div className="p-4 border-b border-slate-200 space-y-2.5">
@@ -930,6 +999,214 @@ export default function BukuDigitalContent() {
                       >
                         Muat Ulang Lagu Ini
                       </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          TAMPILAN 3: KOOR (PADUAN SUARA)
+         ===================================================================== */}
+      {kategoriAktif === "koor" && (
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
+          <aside className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white flex flex-col">
+            <div className="p-4 border-b border-slate-200 space-y-2.5">
+              <h1 className="text-xl font-extrabold text-slate-900">
+                Koor &amp; Paduan Suara
+              </h1>
+
+              <input
+                type="text"
+                value={cariKoor}
+                onChange={(e) => setCariKoor(e.target.value)}
+                placeholder="Cari judul lagu atau pengarang..."
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#1d4ed8]"
+              />
+
+              {daftarSeksiKoor.length > 1 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {daftarSeksiKoor.map((seksi) => {
+                    const aktif = filterSeksiKoor === seksi;
+                    return (
+                      <button
+                        key={seksi}
+                        type="button"
+                        onClick={() => setFilterSeksiKoor(seksi)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                          aktif
+                            ? "bg-[#061c33] text-amber-300"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        {seksi}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <p className="text-xs text-slate-500">
+                {memuatKoor
+                  ? "Memuat daftar lagu koor..."
+                  : `${koorTersaring.length} lagu koor`}
+              </p>
+            </div>
+
+            <div className="overflow-y-auto max-h-[300px] lg:max-h-[calc(100vh-280px)] divide-y divide-slate-100">
+              {koorTersaring.map((item) => {
+                const terpilih = koorAktif?.id === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setKoorAktif(item)}
+                    className={`w-full text-left px-4 py-3 transition space-y-1 ${
+                      terpilih
+                        ? "bg-blue-50/90 text-[#1d4ed8] font-bold"
+                        : "hover:bg-slate-50 text-slate-800"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                        {item.seksi}
+                      </span>
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        {item.file_partitur_url && <span>Partitur</span>}
+                        {item.file_audio_url && <span>Audio</span>}
+                      </div>
+                    </div>
+                    <p className="text-sm leading-snug">{item.judul}</p>
+                    {item.pengarang && (
+                      <p className="text-xs text-slate-500 font-normal">
+                        {item.pengarang}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+
+              {!memuatKoor && koorTersaring.length === 0 && (
+                <div className="px-4 py-8 text-center text-xs text-slate-500">
+                  Belum ada lagu koor yang tersedia.
+                </div>
+              )}
+            </div>
+          </aside>
+
+          <div className="lg:col-span-8 xl:col-span-9 bg-white">
+            {!koorAktif ? (
+              <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-3">
+                <span className="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">
+                  Koor HKBP Immanuel Kemang
+                </span>
+                <h2 className="text-2xl font-extrabold text-slate-900">
+                  Pilih Lagu Koor
+                </h2>
+                <p className="text-sm text-slate-600">
+                  Pilih lagu koor pada daftar di samping untuk melihat partitur,
+                  lirik, dan memutar audio latihan.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <div className="border-b border-slate-200 px-5 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold">
+                      {koorAktif.seksi}
+                    </span>
+                    {koorAktif.nada_dasar && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+                        {koorAktif.nada_dasar}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {koorAktif.file_partitur_url && (
+                      <a
+                        href={koorAktif.file_partitur_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        Buka / Unduh Partitur
+                      </a>
+                    )}
+                    {koorAktif.lirik && (
+                      <button
+                        type="button"
+                        onClick={salinLirikKoor}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        {tersalinKoor ? "Tersalin!" : "Salin Lirik"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="max-w-3xl mx-auto px-5 sm:px-8 py-8 space-y-6">
+                  <div>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                      {koorAktif.judul}
+                    </h2>
+                    {koorAktif.pengarang && (
+                      <p className="text-sm text-slate-500 mt-1">
+                        Pengarang / Arranger: {koorAktif.pengarang}
+                      </p>
+                    )}
+                    {koorAktif.keterangan && (
+                      <p className="text-xs text-slate-600 mt-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                        {koorAktif.keterangan}
+                      </p>
+                    )}
+                  </div>
+
+                  {koorAktif.file_audio_url && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                      <p className="text-xs font-bold text-[#061c33]">
+                        Audio Latihan Koor
+                      </p>
+                      <audio
+                        controls
+                        src={koorAktif.file_audio_url}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+
+                  {koorAktif.file_partitur_url && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4 space-y-2">
+                      <p className="text-xs font-bold text-[#061c33]">
+                        Partitur / Notasi
+                      </p>
+                      {koorAktif.file_partitur_tipe === "pdf" ? (
+                        <iframe
+                          src={koorAktif.file_partitur_url}
+                          title={`Partitur ${koorAktif.judul}`}
+                          className="w-full h-[520px] rounded-lg border border-slate-200 bg-white"
+                        />
+                      ) : (
+                        <img
+                          src={koorAktif.file_partitur_url}
+                          alt={`Partitur ${koorAktif.judul}`}
+                          className="w-full h-auto rounded-lg border border-slate-200 bg-white"
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {koorAktif.lirik && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Lirik Lagu
+                      </p>
+                      <div className="whitespace-pre-line text-slate-800 text-base sm:text-[17px] leading-relaxed font-serif bg-slate-50/60 border border-slate-100 rounded-xl p-5">
+                        {koorAktif.lirik}
+                      </div>
                     </div>
                   )}
                 </div>

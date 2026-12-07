@@ -43,6 +43,11 @@ const BUKU_DIGITAL_ITEMS = [
     judul: "Ende Sekolah Minggu",
     deskripsi: "Nyanyian anak sekolah minggu",
   },
+  {
+    href: "/buku-digital?kategori=koor",
+    judul: "Koor",
+    deskripsi: "Lagu & partitur paduan suara",
+  },
 ];
 
 export default function Navbar() {
