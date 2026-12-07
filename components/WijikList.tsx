@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 export interface SintuaInfo {
   nama: string;
+  jabatan?: string;
   nomor?: string;
   foto?: string;
 }
@@ -36,9 +37,11 @@ function bersihkanNomorWa(nomor?: string): string {
 }
 
 function ambilInisial(nama: string): string {
-  const bersih = nama.replace(/^St\.?\s*/i, "").trim();
+  const bersih = nama
+    .replace(/^(Pdt|St|Gr|Biv|Diak|C\.?St|C\.?Pdt)\.?\s*/i, "")
+    .trim();
   const bagian = bersih.split(/\s+/).filter(Boolean);
-  if (bagian.length === 0) return "ST";
+  if (bagian.length === 0) return "PG";
   if (bagian.length === 1) return bagian[0].slice(0, 2).toUpperCase();
   return (bagian[0][0] + bagian[1][0]).toUpperCase();
 }
@@ -64,6 +67,7 @@ function normalisasiSintua(item: WijikItem): SintuaInfo[] {
         if (entry && typeof entry === "object") {
           return {
             nama: String(entry.nama || "").trim(),
+            jabatan: String(entry.jabatan || "").trim(),
             nomor: String(entry.nomor || "").trim(),
             foto: String(entry.foto || "").trim(),
           };
@@ -168,7 +172,7 @@ export default function WijikList({ data, items }: WijikListProps) {
       const keterangan = (item.keterangan || "").toLowerCase();
       const daftarSintua = normalisasiSintua(item);
       const teksSintua = daftarSintua
-        .map((s) => `${s.nama} ${s.nomor || ""}`)
+        .map((s) => `${s.nama} ${s.jabatan || ""} ${s.nomor || ""}`)
         .join(" ")
         .toLowerCase();
 
@@ -188,18 +192,18 @@ export default function WijikList({ data, items }: WijikListProps) {
           type="text"
           value={cari}
           onChange={(e) => setCari(e.target.value)}
-          placeholder="Cari nama wijik, wilayah, nama sintua, atau nomor..."
+          placeholder="Cari nama pengurus, pendeta, jabatan, wijik, atau nomor..."
           className="w-full sm:max-w-md px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#061c33]"
         />
         <p className="text-sm text-slate-600">
           Menampilkan <strong>{daftarTerfilter.length}</strong> dari{" "}
-          <strong>{sumberData.length}</strong> wijik
+          <strong>{sumberData.length}</strong> kelompok pengurus
         </p>
       </div>
 
       {daftarTerfilter.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500 text-sm">
-          Belum ada data wijik yang tersimpan atau sesuai pencarian.
+          Belum ada data pengurus atau wijik yang tersimpan atau sesuai pencarian.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -226,7 +230,7 @@ export default function WijikList({ data, items }: WijikListProps) {
 
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
-                      Daftar Sintua ({daftarSintua.length} Sintua)
+                      Daftar Pengurus / Pelayan ({daftarSintua.length} Orang)
                     </p>
 
                     {daftarSintua.length > 0 ? (
@@ -234,7 +238,7 @@ export default function WijikList({ data, items }: WijikListProps) {
                         {daftarSintua.map((s, idx) => {
                           const waDigits = bersihkanNomorWa(s.nomor);
                           const pesanWa = encodeURIComponent(
-                            `Horas ${s.nama}, saya jemaat dari ${namaWijik} HKBP Immanuel Kemang ingin menghubungi.`
+                            `Horas ${s.nama}, saya jemaat HKBP Immanuel Kemang ingin menghubungi.`
                           );
 
                           return (
@@ -270,6 +274,11 @@ export default function WijikList({ data, items }: WijikListProps) {
                                 )}
 
                                 <div className="min-w-0">
+                                  {s.jabatan && (
+                                    <p className="text-[11px] font-bold text-amber-700 truncate">
+                                      {s.jabatan}
+                                    </p>
+                                  )}
                                   <p className="text-sm font-bold text-[#061c33] truncate">
                                     {s.nama}
                                   </p>
@@ -301,7 +310,7 @@ export default function WijikList({ data, items }: WijikListProps) {
                       </ul>
                     ) : (
                       <p className="text-sm text-slate-400 italic">
-                        Belum ada sintua terdaftar
+                        Belum ada pengurus terdaftar
                       </p>
                     )}
                   </div>
@@ -315,7 +324,7 @@ export default function WijikList({ data, items }: WijikListProps) {
 
                 {item.kontak && (
                   <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">
-                    Kontak Wijik:{" "}
+                    Kontak Koordinator:{" "}
                     <span className="font-medium">{item.kontak}</span>
                   </div>
                 )}

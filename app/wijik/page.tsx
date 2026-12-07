@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Daftar Wijik & Pelayan – HKBP Immanuel Kemang",
+  title: "Pengurus & Pelayan Gereja – HKBP Immanuel Kemang",
   description:
-    "Daftar pembagian wilayah pelayanan (Wijik) beserta foto dan kontak WhatsApp Sintua koordinator HKBP Immanuel Kemang.",
+    "Daftar Pendeta, Fungsionaris, Pengurus Huria, Dewan, Seksi, serta Sintua wilayah pelayanan (Wijik) HKBP Immanuel Kemang.",
 };
 
 export default async function WijikPage() {
@@ -29,14 +29,15 @@ export default async function WijikPage() {
       <section className="bg-[#061c33] text-white py-14 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
-            Wilayah Pelayanan &bull; {tahunBerjalan}
+            Struktur Pelayanan &bull; {tahunBerjalan}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold mt-1">
-            Daftar Wijik &amp; Pelayan
+            Pengurus &amp; Pelayan Gereja
           </h1>
-          <p className="text-slate-300 mt-2 max-w-xl text-sm sm:text-base">
-            Informasi pembagian wilayah pelayanan (Wijik) beserta daftar Sintua,
-            foto, dan kontak WhatsApp HKBP Immanuel Kemang.
+          <p className="text-slate-300 mt-2 max-w-2xl text-sm sm:text-base">
+            Daftar Pendeta, Fungsionaris, Pengurus Huria, Dewan, serta Sintua
+            wilayah pelayanan (Wijik) beserta foto dan kontak WhatsApp HKBP
+            Immanuel Kemang.
           </p>
         </div>
       </section>

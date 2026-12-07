@@ -9,6 +9,7 @@ const BATAS_UKURAN_BYTE = BATAS_UKURAN_MB * 1024 * 1024;
 
 interface SintuaFormItem {
   nama: string;
+  jabatan: string;
   nomor: string;
   fotoUrl: string;
   fileFoto: File | null;
@@ -18,6 +19,7 @@ interface SintuaFormItem {
 function buatBarisKosong(): SintuaFormItem {
   return {
     nama: "",
+    jabatan: "",
     nomor: "",
     fotoUrl: "",
     fileFoto: null,
@@ -37,6 +39,7 @@ function ekstrakSintuaDariItem(item: WijikItem): SintuaFormItem[] {
           const [nama, nomor, foto] = entry.split("|");
           return {
             nama: (nama || "").trim(),
+            jabatan: "",
             nomor: (nomor || "").trim(),
             fotoUrl: (foto || "").trim(),
             fileFoto: null,
@@ -46,6 +49,7 @@ function ekstrakSintuaDariItem(item: WijikItem): SintuaFormItem[] {
         const foto = String(entry?.foto || "").trim();
         return {
           nama: String(entry?.nama || "").trim(),
+          jabatan: String(entry?.jabatan || "").trim(),
           nomor: String(entry?.nomor || "").trim(),
           fotoUrl: foto,
           fileFoto: null,
@@ -74,6 +78,7 @@ function ekstrakSintuaDariItem(item: WijikItem): SintuaFormItem[] {
       const m = p.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
       return {
         nama: m ? m[1].trim() : p,
+        jabatan: "",
         nomor: m ? m[2].trim() : "",
         fotoUrl: "",
         fileFoto: null,
@@ -103,6 +108,7 @@ export default function AdminWijikTab({
   const [wilayah, setWilayah] = useState("");
   const [kontakWijik, setKontakWijik] = useState("");
   const [keterangan, setKeterangan] = useState("");
+  const [urutan, setUrutan] = useState("");
   const [sintuaList, setSintuaList] = useState<SintuaFormItem[]>(
     buatTigaBarisAwal()
   );
@@ -112,6 +118,7 @@ export default function AdminWijikTab({
     const { data, error } = await supabase
       .from("wijik")
       .select("*")
+      .order("urutan", { ascending: true })
       .order("id", { ascending: true });
 
     if (error) {
@@ -137,6 +144,7 @@ export default function AdminWijikTab({
     setWilayah("");
     setKontakWijik("");
     setKeterangan("");
+    setUrutan("");
     setSintuaList(buatTigaBarisAwal());
   }
 
@@ -154,7 +162,7 @@ export default function AdminWijikTab({
 
   function ubahTeksSintua(
     index: number,
-    field: "nama" | "nomor",
+    field: "nama" | "jabatan" | "nomor",
     nilai: string
   ) {
     setSintuaList((prev) =>
@@ -282,6 +290,7 @@ export default function AdminWijikTab({
 
         sintuaFinal.push({
           nama: s.nama.trim(),
+          jabatan: s.jabatan.trim() || undefined,
           nomor: s.nomor.trim(),
           foto: finalFoto,
         });
@@ -291,6 +300,12 @@ export default function AdminWijikTab({
         .map((s) => (s.nomor ? `${s.nama} (${s.nomor})` : s.nama))
         .join(", ");
 
+      const urutanAngka = urutan.trim()
+        ? Number(urutan.trim())
+        : editId
+        ? undefined
+        : daftarWijik.length + 1;
+
       const payload = {
         nama_wijik: namaBersih,
         wilayah: wilayah.trim() || null,
@@ -299,7 +314,9 @@ export default function AdminWijikTab({
         daftar_sintua: sintuaFinal,
         kontak: kontakWijik.trim() || null,
         keterangan: keterangan.trim() || null,
-        ...(editId ? {} : { urutan: daftarWijik.length + 1 }),
+        ...(typeof urutanAngka === "number" && !Number.isNaN(urutanAngka)
+          ? { urutan: urutanAngka }
+          : {}),
       };
 
       const { error } = editId
@@ -335,6 +352,9 @@ export default function AdminWijikTab({
     setWilayah(item.wilayah || "");
     setKontakWijik(item.kontak || "");
     setKeterangan(item.keterangan || "");
+    setUrutan(
+      typeof item.urutan === "number" ? String(item.urutan) : ""
+    );
     const existing = ekstrakSintuaDariItem(item);
     // Pastikan minimal tampil 3 baris agar mudah menambah Sintua hingga 3 atau lebih
     while (existing.length < 3) {
@@ -351,6 +371,9 @@ export default function AdminWijikTab({
     setWilayah(item.wilayah || "");
     setKontakWijik(item.kontak || "");
     setKeterangan(item.keterangan || "");
+    setUrutan(
+      typeof item.urutan === "number" ? String(item.urutan) : ""
+    );
     const existing = ekstrakSintuaDariItem(item).filter((s) =>
       Boolean(s.nama.trim())
     );
@@ -402,8 +425,8 @@ export default function AdminWijikTab({
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold text-[#061c33]">
               {editId
-                ? "Edit Wijik & Daftar Sintua"
-                : "Tambah Wijik & Daftar Sintua"}
+                ? "Edit Kelompok Pengurus / Wijik"
+                : "Tambah Kelompok Pengurus / Wijik"}
             </h3>
             {editId && (
               <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900">
@@ -412,37 +435,52 @@ export default function AdminWijikTab({
             )}
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nama Wijik *
-            </label>
-            <input
-              type="text"
-              value={namaWijik}
-              onChange={(e) => setNamaWijik(e.target.value)}
-              placeholder="Contoh: Wijik 1"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-              required
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Nama Kelompok / Bidang / Wijik *
+              </label>
+              <input
+                type="text"
+                value={namaWijik}
+                onChange={(e) => setNamaWijik(e.target.value)}
+                placeholder="Contoh: Pendeta & Fungsionaris, Pengurus Harian, atau Wijik 1"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Urutan Tampil
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={urutan}
+                onChange={(e) => setUrutan(e.target.value)}
+                placeholder="1, 2, 3..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Wilayah (opsional)
+                Wilayah / Keterangan Singkat (opsional)
               </label>
               <input
                 type="text"
                 value={wilayah}
                 onChange={(e) => setWilayah(e.target.value)}
-                placeholder="Contoh: Kemang Timur"
+                placeholder="Contoh: Pimpinan Jemaat / Kemang Timur"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Kontak Koordinator Wijik (opsional)
+                Kontak Koordinator (opsional)
               </label>
               <input
                 type="text"
@@ -457,14 +495,14 @@ export default function AdminWijikTab({
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-[#061c33]">
-                Daftar Sintua, Nomor WA &amp; Foto ({sintuaList.length} Baris)
+                Daftar Pengurus / Pelayan, Jabatan, WA &amp; Foto ({sintuaList.length} Baris)
               </label>
               <button
                 type="button"
                 onClick={tambahBarisSintua}
                 className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#061c33] text-amber-300 hover:bg-slate-800 transition"
               >
-                + Tambah Sintua
+                + Tambah Anggota
               </button>
             </div>
 
@@ -476,7 +514,7 @@ export default function AdminWijikTab({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-600">
-                      Sintua #{idx + 1}
+                      Anggota #{idx + 1}
                     </span>
                     {sintuaList.length > 1 && (
                       <button
@@ -489,14 +527,23 @@ export default function AdminWijikTab({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input
                       type="text"
                       value={s.nama}
                       onChange={(e) =>
                         ubahTeksSintua(idx, "nama", e.target.value)
                       }
-                      placeholder={`Nama Sintua ${idx + 1} (mis. St. J. Sinaga)`}
+                      placeholder={`Nama (mis. Pdt. ..., St. ...)`}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={s.jabatan}
+                      onChange={(e) =>
+                        ubahTeksSintua(idx, "jabatan", e.target.value)
+                      }
+                      placeholder="Jabatan (mis. Pendeta, Sintua)"
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
                     />
                     <input
@@ -505,7 +552,7 @@ export default function AdminWijikTab({
                       onChange={(e) =>
                         ubahTeksSintua(idx, "nomor", e.target.value)
                       }
-                      placeholder="No. WA (mis. 0812xxxxxxxx)"
+                      placeholder="No. WA (0812...)"
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
                     />
                   </div>
@@ -582,8 +629,8 @@ export default function AdminWijikTab({
               {menyimpan
                 ? "Menyimpan & Mengunggah..."
                 : editId
-                ? "Update Wijik & Sintua"
-                : "Simpan Wijik & Sintua"}
+                ? "Update Pengurus & Wijik"
+                : "Simpan Pengurus & Wijik"}
             </button>
             {editId && (
               <button
@@ -600,7 +647,7 @@ export default function AdminWijikTab({
         {/* DAFTAR WIJIK TERSIMPAN */}
         <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm h-fit">
           <h3 className="text-lg font-bold text-[#061c33]">
-            Daftar Wijik Tersimpan ({daftarWijik.length})
+            Daftar Pengurus &amp; Wijik Tersimpan ({daftarWijik.length})
           </h3>
 
           {memuat ? (
@@ -627,7 +674,7 @@ export default function AdminWijikTab({
                           ) : null}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {daftarSintua.length} Sintua terdaftar
+                          {daftarSintua.length} anggota terdaftar
                         </p>
                       </div>
 
@@ -637,7 +684,7 @@ export default function AdminWijikTab({
                           onClick={() => mulaiTambahSintuaKeWijik(w)}
                           className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
                         >
-                          + Sintua
+                          + Anggota
                         </button>
                         <button
                           type="button"
@@ -674,6 +721,11 @@ export default function AdminWijikTab({
                             </div>
                           )}
                           <div className="min-w-0">
+                            {s.jabatan && (
+                              <p className="text-[10px] font-bold text-amber-700 truncate">
+                                {s.jabatan}
+                              </p>
+                            )}
                             <p className="text-xs font-bold text-slate-800 truncate">
                               {s.nama}
                             </p>

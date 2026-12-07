@@ -11,7 +11,7 @@ const MENU_LINKS = [
   { href: "/profil", label: "Profil" },
   { href: "/#jadwal", label: "Jadwal" },
   { href: "/warta", label: "Warta" },
-  { href: "/wijik", label: "Wijik" },
+  { href: "/wijik", label: "Pengurus" },
   { href: "/galeri", label: "Galeri" },
   { href: "/doa", label: "Doa" },
   { href: "/kalender", label: "Kalender" },

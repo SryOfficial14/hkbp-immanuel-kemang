@@ -349,7 +349,7 @@ export default function HalamanAdmin() {
     { key: "statistik", label: "Jumlah Jemaat" },
     { key: "jadwal", label: "Jadwal Ibadah", count: jadwalList.length },
     { key: "warta", label: "Warta Jemaat", count: wartaList.length },
-    { key: "wijik", label: "Wijik & Pelayan", count: jumlahWijik },
+    { key: "wijik", label: "Pengurus & Wijik", count: jumlahWijik },
     { key: "galeri", label: "Galeri", count: jumlahGaleri },
     { key: "koor", label: "Koor", count: jumlahKoor },
     { key: "doa", label: "Permohonan Doa", count: doaList.length },
