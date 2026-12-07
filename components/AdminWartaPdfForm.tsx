@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+const BATAS_PDF_KB = 500;
+const BATAS_PDF_BYTE = BATAS_PDF_KB * 1024;
+
 interface AdminWartaPdfFormProps {
   onSuccess?: () => void;
 }
@@ -28,6 +31,16 @@ export default function AdminWartaPdfForm({
       if (pdfFile) {
         if (pdfFile.type !== "application/pdf") {
           setPesan("Error: File yang diunggah harus berformat PDF (.pdf).");
+          setLoading(false);
+          return;
+        }
+
+        if (pdfFile.size > BATAS_PDF_BYTE) {
+          setPesan(
+            `Error: Ukuran PDF terlalu besar (${Math.round(
+              pdfFile.size / 1024
+            )} KB). Maksimal ${BATAS_PDF_KB} KB.`
+          );
           setLoading(false);
           return;
         }
@@ -137,13 +150,27 @@ export default function AdminWartaPdfForm({
 
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">
-          File PDF Warta Jemaat (.pdf) *
+          File PDF Warta Jemaat (.pdf, maks {BATAS_PDF_KB} KB) *
         </label>
         <input
           type="file"
           accept="application/pdf"
           required
-          onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
+          onChange={(e) => {
+            const file = e.target.files?.[0] || null;
+            if (file && file.size > BATAS_PDF_BYTE) {
+              setPesan(
+                `Error: Ukuran PDF "${file.name}" terlalu besar (${Math.round(
+                  file.size / 1024
+                )} KB). Maksimal ${BATAS_PDF_KB} KB.`
+              );
+              e.target.value = "";
+              setPdfFile(null);
+              return;
+            }
+            setPesan("");
+            setPdfFile(file);
+          }}
           className="w-full text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#061c33] file:text-white hover:file:bg-[#0d355e]"
         />
         <p className="text-xs text-slate-400 mt-1">

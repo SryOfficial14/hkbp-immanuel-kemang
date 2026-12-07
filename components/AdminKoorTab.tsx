@@ -14,7 +14,7 @@ const SEKSI_KOOR_OPSI = [
   "Lainnya",
 ];
 
-const BATAS_PARTITUR_MB = 10;
+const BATAS_PARTITUR_KB = 500;
 const BATAS_AUDIO_MB = 20;
 
 export interface KoorLaguItem {
@@ -122,9 +122,9 @@ export default function AdminKoorTab({
       return;
     }
 
-    if (file.size > BATAS_PARTITUR_MB * 1024 * 1024) {
+    if (file.size > BATAS_PARTITUR_KB * 1024) {
       setIsError(true);
-      setPesan(`Ukuran partitur maksimal ${BATAS_PARTITUR_MB} MB.`);
+      setPesan(`Ukuran partitur maksimal ${BATAS_PARTITUR_KB} KB.`);
       e.target.value = "";
       setFilePartitur(null);
       return;
@@ -379,7 +379,7 @@ export default function AdminKoorTab({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              File Partitur (PDF atau Gambar Notasi, maks {BATAS_PARTITUR_MB} MB)
+              File Partitur (PDF atau Gambar Notasi, maks {BATAS_PARTITUR_KB} KB)
             </label>
             <input
               type="file"
