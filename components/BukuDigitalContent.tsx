@@ -80,27 +80,37 @@ const SEMUA_KITAB: KitabDenganPerjanjian[] = [
 
 const META_NYANYIAN: Record<
   KategoriNyanyian,
-  { judul: string; singkatan: string; totalBawaan: number }
+  {
+    judul: string;
+    singkatan: string;
+    totalBawaan: number;
+    fileDocx: string;
+    filePdf?: string;
+  }
 > = {
   "buku-ende": {
     judul: "Buku Ende",
     singkatan: "BE",
-    totalBawaan: 864,
+    totalBawaan: 872,
+    fileDocx: "/buku-cetak/Buku-Ende-HKBP-Lengkap.docx",
   },
   "buku-nyanyian": {
     judul: "Buku Nyanyian",
     singkatan: "BN",
     totalBawaan: 865,
+    fileDocx: "/buku-cetak/Buku-Nyanyian-HKBP-Lengkap.docx",
   },
   "kidung-jemaat": {
     judul: "Kidung Jemaat",
     singkatan: "KJ",
     totalBawaan: 478,
+    fileDocx: "/buku-cetak/Kidung-Jemaat-Lengkap.docx",
   },
   "ende-sekolah-minggu": {
     judul: "Ende Sekolah Minggu",
     singkatan: "ESM",
     totalBawaan: 348,
+    fileDocx: "/buku-cetak/Ende-Sekolah-Minggu-HKBP-Lengkap.docx",
   },
 };
 
@@ -452,7 +462,7 @@ export default function BukuDigitalContent() {
 
   return (
     <div className="w-full bg-white flex-1 flex flex-col">
-      {/* Bar Navigasi Cepat 5 Koleksi Buku Digital */}
+      {/* Bar Navigasi Cepat 6 Koleksi Buku Digital */}
       <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-2">
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto">
           {TAB_KOLEKSI.map((tab) => {
@@ -719,11 +729,32 @@ export default function BukuDigitalContent() {
                 className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#1d4ed8]"
               />
 
-              <p className="text-xs text-slate-500">
-                {memuatDaftarLagu
-                  ? "Memuat daftar lagu dari API HKBP..."
-                  : `${laguTersaring.length} lagu`}
-              </p>
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <p className="text-xs text-slate-500">
+                  {memuatDaftarLagu
+                    ? "Memuat daftar lagu dari API HKBP..."
+                    : `${laguTersaring.length} lagu`}
+                </p>
+
+                <div className="flex items-center gap-1.5">
+                  {META_NYANYIAN[kategoriAktif].filePdf && (
+                    <a
+                      href={META_NYANYIAN[kategoriAktif].filePdf}
+                      download
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#1d4ed8] text-white text-[11px] font-bold hover:bg-blue-700 transition"
+                    >
+                      Unduh PDF
+                    </a>
+                  )}
+                  <a
+                    href={META_NYANYIAN[kategoriAktif].fileDocx}
+                    download
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50 text-[#1d4ed8] border border-blue-200 text-[11px] font-bold hover:bg-blue-100 transition"
+                  >
+                    Unduh Buku (.DOCX)
+                  </a>
+                </div>
+              </div>
             </div>
 
             <div className="overflow-y-auto max-h-[300px] lg:max-h-[calc(100vh-250px)] divide-y divide-slate-100">
@@ -768,13 +799,77 @@ export default function BukuDigitalContent() {
 
           <div className="lg:col-span-8 xl:col-span-9 flex flex-col bg-white">
             {!laguAktif ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                <h2 className="text-2xl font-extrabold text-slate-900">
-                  {META_NYANYIAN[kategoriAktif].judul}
-                </h2>
-                <p className="text-sm text-slate-500 mt-1.5">
-                  Pilih lagu dari daftar di sebelah kiri.
-                </p>
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-8 space-y-5">
+                <div>
+                  <h2 className="text-2xl font-extrabold text-slate-900">
+                    {META_NYANYIAN[kategoriAktif].judul}
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-1.5">
+                    Pilih lagu dari daftar di sebelah kiri, atau unduh edisi
+                    lengkap seluruh lagu untuk dibaca offline / dicetak.
+                  </p>
+                </div>
+
+                {/* Kartu Unduh Buku Lengkap & Daftar 4 Buku */}
+                <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-slate-50/80 p-5 text-left space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
+                        Edisi Cetak &amp; Offline
+                      </p>
+                      <p className="text-base font-extrabold text-slate-900">
+                        {META_NYANYIAN[kategoriAktif].judul} Lengkap (
+                        {META_NYANYIAN[kategoriAktif].totalBawaan} Lagu)
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {META_NYANYIAN[kategoriAktif].filePdf && (
+                        <a
+                          href={META_NYANYIAN[kategoriAktif].filePdf}
+                          download
+                          className="px-3.5 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                        >
+                          Unduh PDF
+                        </a>
+                      )}
+                      <a
+                        href={META_NYANYIAN[kategoriAktif].fileDocx}
+                        download
+                        className="px-3.5 py-2 rounded-lg bg-[#1d4ed8] text-white text-xs font-bold hover:bg-blue-700 transition"
+                      >
+                        Unduh Word (.DOCX)
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-slate-500">
+                      Unduh Koleksi Buku Nyanyian Lainnya:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(Object.keys(META_NYANYIAN) as KategoriNyanyian[]).map(
+                        (key) => {
+                          const item = META_NYANYIAN[key];
+                          return (
+                            <a
+                              key={key}
+                              href={item.fileDocx}
+                              download
+                              className="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1d4ed8] hover:bg-blue-50/40 transition text-xs"
+                            >
+                              <span className="font-bold text-slate-800">
+                                {item.judul}
+                              </span>
+                              <span className="text-[11px] font-semibold text-[#1d4ed8]">
+                                {item.totalBawaan} Lagu &darr;
+                              </span>
+                            </a>
+                          );
+                        }
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="p-6 sm:p-12 flex-1 overflow-y-auto max-h-[calc(100vh-190px)]">
