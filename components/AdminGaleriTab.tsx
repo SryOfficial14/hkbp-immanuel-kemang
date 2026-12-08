@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-const BATAS_UKURAN_MB = 2;
-const BATAS_UKURAN_BYTE = BATAS_UKURAN_MB * 1024 * 1024;
+const BATAS_UKURAN_KB = 500;
+const BATAS_UKURAN_BYTE = BATAS_UKURAN_KB * 1024;
 
 interface GaleriItem {
   id: number;
@@ -77,9 +77,7 @@ export default function AdminGaleriTab({
     if (file.size > BATAS_UKURAN_BYTE) {
       setIsError(true);
       setPesan(
-        `Ukuran gambar terlalu besar (${(file.size / (1024 * 1024)).toFixed(
-          2
-        )} MB). Maksimal ${BATAS_UKURAN_MB} MB.`
+        `Ukuran gambar terlalu besar (${Math.round(file.size / 1024)} KB). Maksimal ${BATAS_UKURAN_KB} KB.`
       );
       e.target.value = "";
       setFileFoto(null);
@@ -103,7 +101,7 @@ export default function AdminGaleriTab({
 
     if (fileFoto && fileFoto.size > BATAS_UKURAN_BYTE) {
       setIsError(true);
-      setPesan(`Ukuran gambar melebihi batas maksimal ${BATAS_UKURAN_MB} MB.`);
+      setPesan(`Ukuran gambar melebihi batas maksimal ${BATAS_UKURAN_KB} KB.`);
       return;
     }
 
@@ -236,8 +234,8 @@ export default function AdminGaleriTab({
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">
             {editId
-              ? `Ganti File Foto (Opsional, maks. ${BATAS_UKURAN_MB} MB)`
-              : `Pilih File Foto * (maks. ${BATAS_UKURAN_MB} MB)`}
+              ? `Ganti File Foto (Opsional, maks. ${BATAS_UKURAN_KB} KB)`
+              : `Pilih File Foto * (maks. ${BATAS_UKURAN_KB} KB)`}
           </label>
           <input
             type="file"

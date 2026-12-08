@@ -51,31 +51,31 @@ const SYARAT_SIDI: SyaratBerkas[] = [
     id: "sidi-akta",
     label: "Scan Akta Kelahiran Calon Peserta Sidi",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "sidi-baptis",
     label: "Scan Surat Baptis dari Gereja Asal",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "sidi-kk",
     label: "Scan Kartu Keluarga (KK) Terbaru",
     wajib: true,
-    petunjuk: "Mencantumkan nama calon sidi (maks. 2 MB per file).",
+    petunjuk: "Mencantumkan nama calon sidi (maks. 500 KB per file).",
   },
   {
     id: "sidi-foto",
     label: "Pas Foto Formal Berwarna (Ukuran 3x4)",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "sidi-atestasi",
     label: "Scan Surat Pengantar / Atestasi (Jika dari Gereja Lain)",
     wajib: false,
-    petunjuk: "Khusus peserta titipan / dari jemaat lain (maks. 2 MB per file).",
+    petunjuk: "Khusus peserta titipan / dari jemaat lain (maks. 500 KB per file).",
   },
 ];
 
@@ -84,73 +84,73 @@ const SYARAT_NIKAH: SyaratBerkas[] = [
     id: "nikah-ktp",
     label: "Scan KTP Kedua Calon Mempelai",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "nikah-kk",
     label: "Scan Kartu Keluarga (KK) Kedua Calon Mempelai",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "nikah-akta",
     label: "Scan Akta Kelahiran Kedua Calon Mempelai",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "nikah-baptis",
     label: "Scan Surat Baptis Kedua Calon Mempelai",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "nikah-sidi",
     label: "Scan Surat Sidi Kedua Calon Mempelai",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "nikah-pranikah",
     label: "Scan Sertifikat Pra-Nikah / Katekisasi",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "nikah-sipil",
     label: "Scan Berkas Sipil (Formulir N1, N2, N4 / Ket. Belum Menikah)",
     wajib: true,
-    petunjuk: "Surat pengantar kelurahan/dukcapil (maks. 2 MB per file).",
+    petunjuk: "Surat pengantar kelurahan/dukcapil (maks. 500 KB per file).",
   },
   {
     id: "nikah-foto",
     label: "Pas Foto Berdampingan (3x4 atau 4x6)",
     wajib: true,
-    petunjuk: "Foto berpasangan formal sesuai ketentuan gereja (maks. 2 MB per file).",
+    petunjuk: "Foto berpasangan formal sesuai ketentuan gereja (maks. 500 KB per file).",
   },
   {
     id: "nikah-pelimpahan",
     label: "Scan Surat Pelimpahan / Izin Gereja Asal (Jika Berbeda Huria)",
     wajib: false,
-    petunjuk: "Jika berlaku (maks. 2 MB per file).",
+    petunjuk: "Jika berlaku (maks. 500 KB per file).",
   },
   {
     id: "nikah-saksi",
     label: "Scan KTP 2 Orang Saksi Pernikahan",
     wajib: false,
-    petunjuk: "Jika berlaku (maks. 2 MB per file).",
+    petunjuk: "Jika berlaku (maks. 500 KB per file).",
   },
   {
     id: "nikah-izin-atasan",
     label: "Scan Surat Izin Komandan / Atasan (Khusus TNI / Polri)",
     wajib: false,
-    petunjuk: "Jika berlaku (maks. 2 MB per file).",
+    petunjuk: "Jika berlaku (maks. 500 KB per file).",
   },
   {
     id: "nikah-cerai-kematian",
     label: "Scan Akta Cerai / Akta Kematian Pasangan Terdahulu",
     wajib: false,
-    petunjuk: "Bagi duda / janda (maks. 2 MB per file).",
+    petunjuk: "Bagi duda / janda (maks. 500 KB per file).",
   },
 ];
 
@@ -159,49 +159,49 @@ const SYARAT_BAPTIS_ANAK: SyaratBerkas[] = [
     id: "baptis-anak-akta",
     label: "Scan Akta Kelahiran Anak",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-anak-nikah-gereja",
     label: "Scan Surat Nikah Gereja Orang Tua",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-anak-akta-sipil",
     label: "Scan Akta Perkawinan Catatan Sipil Orang Tua",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-anak-baptis-ortu",
     label: "Scan Surat Baptis Orang Tua",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-anak-sidi-ortu",
     label: "Scan Surat Sidi Orang Tua",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-anak-kk",
     label: "Scan Kartu Keluarga (KK)",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-anak-warta-jemaat",
     label: "Scan Kartu Warga Jemaat (Jika Ada)",
     wajib: false,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-anak-foto",
     label: "Pas Foto Anak (Ukuran 3x4)",
     wajib: true,
-    petunjuk: "Latar merah/biru sesuai aturan gereja (maks. 2 MB per file).",
+    petunjuk: "Latar merah/biru sesuai aturan gereja (maks. 500 KB per file).",
   },
 ];
 
@@ -210,31 +210,31 @@ const SYARAT_BAPTIS_DEWASA: SyaratBerkas[] = [
     id: "baptis-dewasa-akta",
     label: "Scan Akta Kelahiran Calon Baptis",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-dewasa-ktp",
     label: "Scan KTP Calon Baptis",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-dewasa-kk",
     label: "Scan Kartu Keluarga (KK)",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-dewasa-foto",
     label: "Pas Foto Berwarna Terbaru (Ukuran 3x4)",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "baptis-dewasa-izin-ortu",
     label: "Scan Surat Pernyataan / Persetujuan Orang Tua",
     wajib: false,
-    petunjuk: "Jika calon baptis berusia di bawah 17-21 tahun (maks. 2 MB per file).",
+    petunjuk: "Jika calon baptis berusia di bawah 17-21 tahun (maks. 500 KB per file).",
   },
 ];
 
@@ -243,13 +243,13 @@ const SYARAT_PELAYANAN_LAIN: SyaratBerkas[] = [
     id: "lain-identitas",
     label: "Scan KTP / Akta Lahir / KK",
     wajib: true,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
   {
     id: "lain-pendukung",
     label: "Scan Dokumen Pendukung Pelayanan",
     wajib: false,
-    petunjuk: "Maks. 2 MB per file.",
+    petunjuk: "Maks. 500 KB per file.",
   },
 ];
 
@@ -267,7 +267,7 @@ const TAHAPAN_STATUS: StatusPelayanan[] = [
   "Dikonfirmasi",
 ];
 
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_FILE_BYTES = 500 * 1024;
 
 function getSyaratAktif(
   jenis: JenisLayanan,
@@ -451,7 +451,7 @@ export default function PelayananPendaftaran() {
       setPesanError(
         'Ukuran berkas "' +
           fileKeberatan.name +
-          '" melebihi batas maksimal 2 MB per file.'
+          '" melebihi batas maksimal 500 KB per file.'
       );
       return;
     }

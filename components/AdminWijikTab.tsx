@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { SintuaInfo, WijikItem } from "./WijikList";
 
-const BATAS_UKURAN_MB = 2;
-const BATAS_UKURAN_BYTE = BATAS_UKURAN_MB * 1024 * 1024;
+const BATAS_UKURAN_KB = 500;
+const BATAS_UKURAN_BYTE = BATAS_UKURAN_KB * 1024;
 
 interface SintuaFormItem {
   nama: string;
@@ -191,10 +191,9 @@ export default function AdminWijikTab({
     if (file.size > BATAS_UKURAN_BYTE) {
       setPesanStatus({
         tipe: "error",
-        teks: `Ukuran foto "${file.name}" terlalu besar (${(
-          file.size /
-          (1024 * 1024)
-        ).toFixed(2)} MB). Maksimal ${BATAS_UKURAN_MB} MB.`,
+        teks: `Ukuran foto "${file.name}" terlalu besar (${Math.round(
+          file.size / 1024
+        )} KB). Maksimal 500 KB.`,
       });
       e.target.value = "";
       return;
@@ -580,7 +579,7 @@ export default function AdminWijikTab({
                         className="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#061c33] file:text-white file:text-xs file:font-semibold hover:file:bg-slate-800 cursor-pointer"
                       />
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        JPG/PNG/WEBP, maks. {BATAS_UKURAN_MB} MB
+                        JPG/PNG/WEBP, maks. {BATAS_UKURAN_KB} MB
                       </p>
                     </div>
 
