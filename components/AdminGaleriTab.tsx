@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import {
+  type GaleriKomentarRow,
+  type GaleriReaksiRow,
+  deteksiTabelGaleriInteraksiBelumSiap,
+  formatWaktuKomentar,
+} from "@/lib/galeri";
 
 const BATAS_UKURAN_KB = 500;
 const BATAS_UKURAN_BYTE = BATAS_UKURAN_KB * 1024;
@@ -30,22 +36,69 @@ export default function AdminGaleriTab({
   const [menyimpan, setMenyimpan] = useState(false);
   const [pesan, setPesan] = useState("");
   const [isError, setIsError] = useState(false);
+  const [reaksiList, setReaksiList] = useState<GaleriReaksiRow[]>([]);
+  const [komentarList, setKomentarList] = useState<GaleriKomentarRow[]>([]);
+  const [interaksiSiap, setInteraksiSiap] = useState(true);
 
-  async function muatGaleri() {
-    const { data } = await supabase
-      .from("galeri")
-      .select("*")
-      .order("created_at", { ascending: false });
+  const muatGaleri = useCallback(async () => {
+    const [resGaleri, resReaksi, resKomentar] = await Promise.all([
+      supabase.from("galeri").select("*").order("created_at", { ascending: false }),
+      supabase
+        .from("galeri_reaksi")
+        .select("id, galeri_id, visitor_id, emoji, created_at"),
+      supabase
+        .from("galeri_komentar")
+        .select(
+          "id, galeri_id, nama, lokasi, metode_lokasi, komentar, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .limit(200),
+    ]);
 
-    if (data) {
-      setGaleriList(data as GaleriItem[]);
-      if (onUpdateCount) onUpdateCount(data.length);
+    if (resGaleri.data) {
+      setGaleriList(resGaleri.data as GaleriItem[]);
+      if (onUpdateCount) onUpdateCount(resGaleri.data.length);
     }
-  }
+
+    if (
+      deteksiTabelGaleriInteraksiBelumSiap(resReaksi.error) ||
+      deteksiTabelGaleriInteraksiBelumSiap(resKomentar.error)
+    ) {
+      setInteraksiSiap(false);
+      return;
+    }
+
+    setInteraksiSiap(true);
+    if (!resReaksi.error && Array.isArray(resReaksi.data)) {
+      setReaksiList(resReaksi.data as GaleriReaksiRow[]);
+    }
+    if (!resKomentar.error && Array.isArray(resKomentar.data)) {
+      setKomentarList(resKomentar.data as GaleriKomentarRow[]);
+    }
+  }, [onUpdateCount]);
 
   useEffect(() => {
-    muatGaleri();
-  }, []);
+    const timer = setTimeout(() => {
+      void muatGaleri();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [muatGaleri]);
+
+  async function handleHapusKomentar(id: number) {
+    if (!confirm("Hapus komentar ini?")) return;
+    const { error } = await supabase
+      .from("galeri_komentar")
+      .delete()
+      .eq("id", id);
+    if (error) {
+      setIsError(true);
+      setPesan(`Gagal menghapus komentar: ${error.message}`);
+    } else {
+      setKomentarList((prev) => prev.filter((k) => k.id !== id));
+      setIsError(false);
+      setPesan("Komentar berhasil dihapus.");
+    }
+  }
 
   function resetForm() {
     setEditId(null);
@@ -272,7 +325,14 @@ export default function AdminGaleriTab({
 
       {/* Daftar Foto Galeri */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {galeriList.map((foto) => (
+        {galeriList.map((foto) => {
+          const totalReaksi = reaksiList.filter(
+            (r) => r.galeri_id === foto.id
+          ).length;
+          const totalKomentar = komentarList.filter(
+            (k) => k.galeri_id === foto.id
+          ).length;
+          return (
           <div
             key={foto.id}
             className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between"
@@ -293,6 +353,11 @@ export default function AdminGaleriTab({
                 {foto.deskripsi && (
                   <p className="text-xs text-slate-600 line-clamp-3">
                     {foto.deskripsi}
+                  </p>
+                )}
+                {interaksiSiap && (
+                  <p className="text-[11px] text-slate-500 pt-1">
+                    {totalReaksi} reaksi &bull; {totalKomentar} komentar
                   </p>
                 )}
               </div>
@@ -322,7 +387,67 @@ export default function AdminGaleriTab({
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
+      </div>
+
+      {/* Moderasi Komentar Galeri */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div>
+          <h3 className="text-base font-bold text-[#061c33]">
+            Moderasi Komentar Galeri ({komentarList.length})
+          </h3>
+          <p className="text-xs text-slate-500">
+            Pantau dan hapus komentar yang tidak sesuai dari pengunjung.
+          </p>
+        </div>
+
+        {!interaksiSiap ? (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+            Jalankan file SQL{" "}
+            <code className="font-mono">supabase/galeri_interaksi_setup.sql</code>{" "}
+            di Supabase SQL Editor untuk mengaktifkan reaksi &amp; komentar galeri.
+          </p>
+        ) : komentarList.length === 0 ? (
+          <p className="text-sm text-slate-500">Belum ada komentar galeri.</p>
+        ) : (
+          <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+            {komentarList.map((k) => {
+              const fotoJudul =
+                galeriList.find((g) => g.id === k.galeri_id)?.judul ||
+                `Foto #${k.galeri_id}`;
+              return (
+                <div
+                  key={k.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-start justify-between gap-3"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-xs font-bold text-[#061c33]">
+                      {k.nama}{" "}
+                      <span className="font-normal text-slate-500">
+                        &mdash; dari {k.lokasi} ({k.metode_lokasi.toUpperCase()})
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-700 whitespace-pre-line">
+                      {k.komentar}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Pada: {fotoJudul} &bull;{" "}
+                      {formatWaktuKomentar(k.created_at)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleHapusKomentar(k.id)}
+                    className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 shrink-0"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
