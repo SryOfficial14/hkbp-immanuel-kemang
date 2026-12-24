@@ -1,5 +1,6 @@
 // app/profil/page.tsx
 import type { Metadata } from "next";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -89,18 +90,24 @@ export default function ProfilPage() {
             menghubungi Bendahara Huria atau Sintua Wijik masing-masing.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <a
-              href="/wijik"
+            <Link
+              href="/donasi"
               className="px-5 py-2.5 rounded-lg bg-amber-400 text-[#061c33] font-semibold text-sm hover:bg-amber-300 transition"
             >
+              Kirim Donasi / Persembahan
+            </Link>
+            <Link
+              href="/wijik"
+              className="px-5 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/20 transition"
+            >
               Lihat Kontak Sintua Wijik
-            </a>
-            <a
+            </Link>
+            <Link
               href="/doa"
               className="px-5 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/20 transition"
             >
               Kirim Permohonan Doa
-            </a>
+            </Link>
           </div>
         </section>
       </main>

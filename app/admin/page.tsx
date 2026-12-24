@@ -9,6 +9,7 @@ import AdminWartaPdfForm from "@/components/AdminWartaPdfForm";
 import AdminGaleriTab from "@/components/AdminGaleriTab";
 import AdminWijikTab from "@/components/AdminWijikTab";
 import AdminKoorTab from "@/components/AdminKoorTab";
+import AdminDonasiTab from "@/components/AdminDonasiTab";
 
 type TabAktif =
   | "statistik"
@@ -17,6 +18,7 @@ type TabAktif =
   | "wijik"
   | "galeri"
   | "koor"
+  | "donasi"
   | "doa"
   | "pendaftaran"
   | "pengunjung";
@@ -80,6 +82,7 @@ export default function HalamanAdmin() {
   const [pengunjungList, setPengunjungList] = useState<PengunjungItem[]>([]);
   const [jumlahPendaftaran, setJumlahPendaftaran] = useState<number>(0);
   const [jumlahKoor, setJumlahKoor] = useState<number>(0);
+  const [jumlahDonasi, setJumlahDonasi] = useState<number>(0);
 
   const [pesanGlobal, setPesanGlobal] = useState("");
   const [menyimpan, setMenyimpan] = useState(false);
@@ -142,6 +145,15 @@ export default function HalamanAdmin() {
         .from("koor_lagu")
         .select("id");
       if (Array.isArray(resKoor)) setJumlahKoor(resKoor.length);
+    } catch {
+      /* Abaikan jika tabel belum ada */
+    }
+
+    try {
+      const { data: resDonasi } = await supabase
+        .from("donasi")
+        .select("id");
+      if (Array.isArray(resDonasi)) setJumlahDonasi(resDonasi.length);
     } catch {
       /* Abaikan jika tabel belum ada */
     }
@@ -352,6 +364,7 @@ export default function HalamanAdmin() {
     { key: "wijik", label: "Pengurus & Wijik", count: jumlahWijik },
     { key: "galeri", label: "Galeri", count: jumlahGaleri },
     { key: "koor", label: "Koor", count: jumlahKoor },
+    { key: "donasi", label: "Donasi", count: jumlahDonasi },
     { key: "doa", label: "Permohonan Doa", count: doaList.length },
     { key: "pendaftaran", label: "Pendaftaran", count: jumlahPendaftaran },
     { key: "pengunjung", label: "Pengunjung", count: pengunjungList.length },
@@ -437,6 +450,9 @@ export default function HalamanAdmin() {
         )}
         {tabAktif === "koor" && (
           <AdminKoorTab onUpdateCount={(c) => setJumlahKoor(c)} />
+        )}
+        {tabAktif === "donasi" && (
+          <AdminDonasiTab onUpdateCount={(c) => setJumlahDonasi(c)} />
         )}
 
         {/* TAB WARTA JEMAAT */}

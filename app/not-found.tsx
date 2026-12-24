@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -15,12 +16,12 @@ export default function NotFound() {
           <p className="text-sm text-slate-500 mt-2 leading-relaxed">
             Maaf, halaman yang Anda cari tidak tersedia atau sudah dipindahkan.
           </p>
-          <a
+          <Link
             href="/"
             className="inline-block mt-6 px-6 py-2.5 rounded-lg bg-[#061c33] text-white font-semibold text-sm hover:bg-[#0d355e] transition"
           >
             Kembali ke Beranda
-          </a>
+          </Link>
         </div>
       </main>
 

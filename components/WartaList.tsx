@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 export interface WartaItem {
   id: number;
@@ -79,12 +80,12 @@ export default function WartaList({ items }: { items: WartaItem[] }) {
                 </p>
               </div>
               <div className="mt-5 pt-4 border-t border-slate-100">
-                <a
+                <Link
                   href={`/warta/${item.id}`}
                   className="text-sm font-semibold text-amber-600 hover:text-[#061c33] transition"
                 >
                   Baca Selengkapnya &rarr;
-                </a>
+                </Link>
               </div>
             </article>
           ))}

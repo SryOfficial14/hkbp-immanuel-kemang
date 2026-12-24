@@ -55,7 +55,7 @@ Jika bertanya soal gereja, pakai data berikut apa adanya:
 - Warta Terbaru: ${JSON.stringify(resWarta.data || [])}
 - Wijik & Pelayan: ${JSON.stringify(resWijik.data || [])}
 - Statistik Jemaat: ${JSON.stringify(resStat.data || {})}
-- Rute web: Beranda (/), Jadwal (/#jadwal), Warta (/warta), Wijik (/wijik), Galeri (/galeri), Doa (/doa), Kalender (/kalender), Pelayanan (/pelayanan), Lokasi (/#lokasi).
+- Rute web: Beranda (/), Jadwal (/#jadwal), Warta (/warta), Wijik (/wijik), Galeri (/galeri), Doa (/doa), Donasi (/donasi), Kalender (/kalender), Pelayanan (/pelayanan), Lokasi (/#lokasi).
 `.trim();
 
     const contents = [

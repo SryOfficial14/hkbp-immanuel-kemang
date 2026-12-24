@@ -14,6 +14,7 @@ const MENU_LINKS = [
   { href: "/wijik", label: "Pengurus" },
   { href: "/galeri", label: "Galeri" },
   { href: "/doa", label: "Doa" },
+  { href: "/donasi", label: "Donasi" },
   { href: "/kalender", label: "Kalender" },
 ];
 

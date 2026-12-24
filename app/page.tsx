@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -116,12 +117,12 @@ export default async function Home() {
                 Warta Jemaat Terbaru
               </h2>
             </div>
-            <a
+            <Link
               href="/warta"
               className="text-sm font-semibold text-[#061c33] hover:text-amber-600 transition"
             >
               Lihat Semua Warta &rarr;
-            </a>
+            </Link>
           </div>
 
           {warta && warta.length > 0 ? (
@@ -153,12 +154,12 @@ export default async function Home() {
                     </p>
                   </div>
                   <div className="mt-5 pt-4 border-t border-slate-100">
-                    <a
+                    <Link
                       href={`/warta/${item.id}`}
                       className="text-sm font-semibold text-amber-600 hover:text-[#061c33] transition"
                     >
                       Baca Selengkapnya &rarr;
-                    </a>
+                    </Link>
                   </div>
                 </article>
               ))}
@@ -183,17 +184,17 @@ export default async function Home() {
                 Galeri Kegiatan Terbaru
               </h2>
             </div>
-            <a
+            <Link
               href="/galeri"
               className="text-sm font-semibold text-[#061c33] hover:text-amber-600 transition"
             >
               Lihat Semua Foto &rarr;
-            </a>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {daftarGaleri.slice(0, 3).map((item) => (
-              <a
+              <Link
                 key={item.id}
                 href="/galeri"
                 className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md transition group"
@@ -213,7 +214,7 @@ export default async function Home() {
                     {item.judul}
                   </h3>
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </section>

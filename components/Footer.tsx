@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Footer() {
   const year = new Date().getFullYear();
 
@@ -34,42 +36,50 @@ export default function Footer() {
           </p>
           <ul className="space-y-2 text-sm">
             <li>
-              <a href="/profil" className="hover:text-amber-400 transition">
+              <Link href="/profil" className="hover:text-amber-400 transition">
                 Profil Gereja
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/warta" className="hover:text-amber-400 transition">
+              <Link href="/warta" className="hover:text-amber-400 transition">
                 Warta Jemaat
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/wijik" className="hover:text-amber-400 transition">
+              <Link href="/wijik" className="hover:text-amber-400 transition">
                 Daftar Wijik &amp; Pelayan
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="/buku-digital"
                 className="hover:text-amber-400 transition"
               >
                 Buku Digital HKBP
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/galeri" className="hover:text-amber-400 transition">
+              <Link href="/galeri" className="hover:text-amber-400 transition">
                 Galeri Kegiatan
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/doa" className="hover:text-amber-400 transition">
+              <Link href="/doa" className="hover:text-amber-400 transition">
                 Permohonan Doa
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/pelayanan" className="hover:text-amber-400 transition">
+              <Link href="/donasi" className="hover:text-amber-400 transition">
+                Donasi &amp; Persembahan
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/pelayanan"
+                className="hover:text-amber-400 transition"
+              >
                 Pelayanan &amp; Pendaftaran
-              </a>
+              </Link>
             </li>
           </ul>
         </div>
@@ -80,28 +90,35 @@ export default function Footer() {
             Layanan Jemaat
           </p>
           <p className="text-xs text-slate-400 leading-relaxed mb-4">
-            Butuh informasi jadwal kebaktian, pendaftaran pelayanan, atau ingin
-            menyampaikan pokok doa? Gunakan layanan daring jemaat kami.
+            Butuh informasi jadwal kebaktian, pendaftaran pelayanan, donasi
+            persembahan, atau ingin menyampaikan pokok doa? Gunakan layanan
+            daring jemaat kami.
           </p>
           <div className="flex flex-wrap gap-2">
-            <a
-              href="/pelayanan"
+            <Link
+              href="/donasi"
               className="px-4 py-2 rounded-lg bg-amber-400 text-[#041424] text-xs font-bold hover:bg-amber-300 transition"
             >
+              Donasi
+            </Link>
+            <Link
+              href="/pelayanan"
+              className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
+            >
               Pendaftaran
-            </a>
-            <a
+            </Link>
+            <Link
               href="/doa"
               className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
             >
               Kirim Doa
-            </a>
-            <a
+            </Link>
+            <Link
               href="/admin"
               className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
             >
               Portal Admin
-            </a>
+            </Link>
           </div>
         </div>
       </div>

@@ -579,7 +579,7 @@ export default function AdminWijikTab({
                         className="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#061c33] file:text-white file:text-xs file:font-semibold hover:file:bg-slate-800 cursor-pointer"
                       />
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        JPG/PNG/WEBP, maks. {BATAS_UKURAN_KB} MB
+                        JPG/PNG/WEBP, maks. {BATAS_UKURAN_KB} KB
                       </p>
                     </div>
 
