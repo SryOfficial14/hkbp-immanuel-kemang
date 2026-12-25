@@ -78,7 +78,7 @@ export default function AsistenGereja() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3">
       {terbuka && (
         <div className="w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[540px]">
           <div className="bg-[#061c33] text-white px-4 py-3.5 flex items-center justify-between">
@@ -174,7 +174,7 @@ export default function AsistenGereja() {
       <button
         type="button"
         onClick={() => setTerbuka((prev) => !prev)}
-        className="flex items-center gap-2 px-4 py-3 rounded-full bg-[#061c33] text-white border border-amber-400/50 shadow-lg hover:bg-slate-900 transition"
+        className="h-11 flex items-center gap-2 px-4 rounded-full bg-[#061c33] text-white border border-amber-400/50 shadow-lg hover:bg-[#0d355e] transition"
         aria-label="Buka Asisten Gereja"
       >
         <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />

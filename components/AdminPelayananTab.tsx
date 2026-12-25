@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import {
+  hapusBanyakFileStorage,
+  hapusRowDanVerifikasi,
+} from "@/lib/supabase-cleanup";
 
 interface BerkasItem {
   syaratId?: string;
@@ -52,21 +56,13 @@ function deteksiMimeType(namaFile: string, url?: string): string {
 }
 
 async function hapusBerkasDiStorage(berkas?: BerkasItem[]) {
-  if (!Array.isArray(berkas) || berkas.length === 0) return;
-
-  const paths = berkas
-    .map((b) => {
-      if (!b.urlFile) return null;
-      const marker = "/berkas-pelayanan/";
-      const idx = b.urlFile.indexOf(marker);
-      if (idx === -1) return null;
-      return decodeURIComponent(b.urlFile.slice(idx + marker.length));
-    })
-    .filter((p): p is string => Boolean(p));
-
-  if (paths.length > 0) {
-    await supabase.storage.from("berkas-pelayanan").remove(paths);
+  if (!Array.isArray(berkas) || berkas.length === 0) {
+    return { ok: true, errors: [] as string[] };
   }
+  return hapusBanyakFileStorage(
+    berkas.map((b) => b.urlFile),
+    "berkas-pelayanan"
+  );
 }
 
 export default function AdminPelayananTab({
@@ -244,16 +240,14 @@ export default function AdminPelayananTab({
     if (!confirm(`Hapus data pendaftaran atas nama "${item.namaUtama}"?`)) return;
     setPesan("");
 
-    await hapusBerkasDiStorage(item.berkas);
-
     if (item.sumber === "Database" && item.dbId) {
-      const { error } = await supabase
-        .from("pendaftaran_pelayanan")
-        .delete()
-        .eq("id", item.dbId);
+      const hasilDb = await hapusRowDanVerifikasi(
+        "pendaftaran_pelayanan",
+        item.dbId
+      );
 
-      if (error) {
-        setPesan(`Gagal menghapus data: ${error.message}`);
+      if (!hasilDb.ok) {
+        setPesan(`Gagal menghapus data: ${hasilDb.error}`);
         return;
       }
     } else if (item.sumber === "Lokal") {
@@ -272,12 +266,20 @@ export default function AdminPelayananTab({
       }
     }
 
+    const hasilStorage = await hapusBerkasDiStorage(item.berkas);
+
     setDaftar((prev) => {
       const next = prev.filter((row) => row.id !== item.id);
       onUpdateCount?.(next.length);
       return next;
     });
-    setPesan("Data pendaftaran dan berkas lampiran berhasil dihapus.");
+    setPesan(
+      hasilStorage.ok
+        ? "Data pendaftaran dan berkas lampiran berhasil dihapus tuntas dari Supabase."
+        : `Data pendaftaran terhapus, namun berkas storage gagal dihapus: ${hasilStorage.errors.join(
+            "; "
+          )}`
+    );
   }
 
   function labelLayanan(jenis: string, mode?: string) {

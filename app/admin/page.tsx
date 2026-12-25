@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import {
+  hapusRowDanVerifikasi,
+  hapusSatuFileStorage,
+} from "@/lib/supabase-cleanup";
 import AdminPelayananTab from "@/components/AdminPelayananTab";
 import AdminStatistikTab from "@/components/AdminStatistikTab";
 import AdminWartaPdfForm from "@/components/AdminWartaPdfForm";
@@ -220,11 +224,11 @@ export default function HalamanAdmin() {
 
   async function handleHapusJadwal(id: number) {
     if (!confirm("Hapus jadwal ibadah ini?")) return;
-    const { error } = await supabase.from("jadwal_ibadah").delete().eq("id", id);
-    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
+    const hasil = await hapusRowDanVerifikasi("jadwal_ibadah", id);
+    if (!hasil.ok) setPesanGlobal(`Gagal menghapus jadwal: ${hasil.error}`);
     else {
-      setPesanGlobal("Jadwal berhasil dihapus.");
-      muatSemuaData();
+      setPesanGlobal("Jadwal berhasil dihapus dari Supabase.");
+      void muatSemuaData();
     }
   }
 
@@ -261,26 +265,65 @@ export default function HalamanAdmin() {
   }
 
   async function handleHapusWarta(id: number) {
-    if (!confirm("Hapus warta jemaat ini?")) return;
-    const { error } = await supabase.from("warta_jemaat").delete().eq("id", id);
-    if (error) setPesanGlobal(`Gagal menghapus: ${error.message}`);
-    else {
-      setPesanGlobal("Warta berhasil dihapus.");
-      muatSemuaData();
+    if (!confirm("Hapus warta jemaat beserta file PDF-nya?")) return;
+    const target = wartaList.find((w) => w.id === id);
+
+    const hasilDb = await hapusRowDanVerifikasi("warta_jemaat", id);
+    if (!hasilDb.ok) {
+      setPesanGlobal(`Gagal menghapus warta: ${hasilDb.error}`);
+      return;
     }
+
+    const hasilStorage = await hapusSatuFileStorage(
+      target?.file_pdf_url,
+      "warta-pdf"
+    );
+    setPesanGlobal(
+      hasilStorage.ok
+        ? "Warta jemaat dan file PDF berhasil dihapus tuntas dari Supabase."
+        : `Warta terhapus dari database, namun file PDF gagal dihapus: ${hasilStorage.errors.join(
+            "; "
+          )}`
+    );
+    void muatSemuaData();
   }
 
   // --- DOA & PENGUNJUNG ---
   async function handleHapusDoa(id: number) {
     if (!confirm("Hapus permohonan doa ini?")) return;
-    const { error } = await supabase.from("permohonan_doa").delete().eq("id", id);
-    if (!error) muatSemuaData();
+    const hasil = await hapusRowDanVerifikasi("permohonan_doa", id);
+    if (!hasil.ok) {
+      setPesanGlobal(`Gagal menghapus permohonan doa: ${hasil.error}`);
+    } else {
+      setPesanGlobal("Permohonan doa berhasil dihapus dari Supabase.");
+      void muatSemuaData();
+    }
   }
 
   async function handleHapusSemuaPengunjung() {
     if (!confirm("Kosongkan semua riwayat pengunjung?")) return;
-    await supabase.from("pengunjung_web").delete().neq("id", 0);
-    muatSemuaData();
+    const { data, error } = await supabase
+      .from("pengunjung_web")
+      .delete()
+      .neq("id", 0)
+      .select("id");
+
+    if (error) {
+      setPesanGlobal(`Gagal menghapus riwayat pengunjung: ${error.message}`);
+      return;
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      setPesanGlobal(
+        'Riwayat pengunjung tidak terhapus di Supabase (kemungkinan diblokir RLS DELETE policy). Jalankan supabase/fix_delete_policies.sql di Supabase SQL Editor.'
+      );
+      return;
+    }
+
+    setPesanGlobal(
+      `${data.length} riwayat pengunjung berhasil dihapus dari Supabase.`
+    );
+    void muatSemuaData();
   }
 
   if (!cekSesiSelesai) {

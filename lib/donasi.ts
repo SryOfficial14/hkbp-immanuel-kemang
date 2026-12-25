@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { hapusSatuFileStorage } from "@/lib/supabase-cleanup";
 
 export const KATEGORI_DONASI = [
   "Persembahan Ibadah",
@@ -157,13 +158,7 @@ export async function uploadFileDonasi(
 }
 
 export async function hapusFileDonasiDiStorage(url?: string | null) {
-  if (!url) return;
-  const marker = "/donasi-media/";
-  const idx = url.indexOf(marker);
-  if (idx === -1) return;
-  const path = decodeURIComponent(url.slice(idx + marker.length));
-  if (!path) return;
-  await supabase.storage.from("donasi-media").remove([path]);
+  return hapusSatuFileStorage(url, "donasi-media");
 }
 
 export function parsePengaturanRow(

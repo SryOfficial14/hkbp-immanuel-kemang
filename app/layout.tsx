@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import ScrollToTop from "@/components/ScrollToTop";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import BackgroundMusic from "@/components/BackgroundMusic";
+import NatalAtmosphere from "@/components/NatalAtmosphere";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -91,6 +92,7 @@ export default function RootLayout({
             `,
           }}
         />
+        <NatalAtmosphere />
         {children}
         <BackgroundMusic />
         <WhatsAppFloat />

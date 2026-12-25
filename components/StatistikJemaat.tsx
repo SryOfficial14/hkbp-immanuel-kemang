@@ -94,9 +94,9 @@ export default function StatistikJemaat() {
   return (
     <section
       id="jumlah-jemaat"
-      className="py-12 px-4 sm:px-6 max-w-6xl mx-auto"
+      className="py-12 sm:py-14 px-4 sm:px-6 max-w-6xl mx-auto"
     >
-      <div className="bg-[#061c33] text-white rounded-2xl p-6 sm:p-10 shadow-md border border-slate-800 space-y-8">
+      <div className="bg-gradient-to-br from-[#041424] via-[#061c33] to-[#0d335f] text-white rounded-3xl p-6 sm:p-10 shadow-md border border-blue-400/20 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-amber-400">

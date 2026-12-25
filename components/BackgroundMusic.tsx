@@ -240,7 +240,7 @@ export default function BackgroundMusic() {
   }
 
   return (
-    <div className="fixed bottom-16 left-4 z-40">
+    <div className="fixed bottom-[68px] left-4 z-40">
       <audio
         ref={audioRef}
         src={infoMasa.src}
@@ -264,23 +264,26 @@ export default function BackgroundMusic() {
       <button
         type="button"
         onClick={toggleMute}
-        className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#061c33]/95 text-white border border-white/15 shadow-xl backdrop-blur-sm hover:bg-[#0a294a] transition text-left"
+        className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-[#061c33]/95 text-white border border-amber-400/35 shadow-xl backdrop-blur-sm hover:bg-[#0a294a] transition text-left"
         aria-label={muted ? "Aktifkan suara musik latar" : "Bisukan musik latar"}
       >
         <span className="w-7 h-7 rounded-full bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 text-xs shrink-0">
           {muted || !memutar ? "🔇" : "🎵"}
         </span>
-        <div className="leading-tight max-w-[195px]">
+        <div className="hidden sm:block leading-tight max-w-[180px]">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
             {infoMasa.labelMasa} &bull; {muted || !memutar ? "SENYAP" : "LIVE"}
           </p>
           <p className="text-xs font-semibold text-white truncate">
             {infoMasa.judulAlbum}
           </p>
-          <p className="text-[10px] text-slate-300 truncate">
+          <p className="text-[10px] text-blue-200/80 truncate">
             HKBP Immanuel Kemang
           </p>
         </div>
+        <span className="sm:hidden text-[11px] font-bold text-amber-200 pr-1">
+          {muted || !memutar ? "Musik" : "Live"}
+        </span>
       </button>
     </div>
   );

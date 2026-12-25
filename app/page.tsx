@@ -52,43 +52,46 @@ export default async function Home() {
   const daftarGaleri = (galeri as Galeri[]) || [];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans scroll-smooth">
+    <div className="min-h-screen bg-[#f4f7fb] text-slate-800 font-sans scroll-smooth">
       <Navbar />
 
-      {/* Hero Section (Slide Redup Otomatis dari Galeri) */}
+      {/* Hero Section (Slide Redup Otomatis dari Galeri + Tema Natal Biru HKBP) */}
       <HeroGaleri items={daftarGaleri} tahunBerjalan={tahunBerjalan} />
 
       {/* Jadwal Ibadah */}
-      <section id="jadwal" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-        <div className="mb-10">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
+      <section id="jadwal" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+        <div className="mb-8 sm:mb-10">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#164b8a]">
             Informasi Kebaktian &bull; {tahunBerjalan}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#061c33] mt-1">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#061c33] mt-1">
             Jadwal Ibadah
           </h2>
+          <div className="w-14 h-1 rounded-full bg-amber-400 mt-3" />
         </div>
 
         {jadwal && jadwal.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {(jadwal as Jadwal[]).map((item) => (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition"
+                className="bg-white rounded-2xl p-6 border border-blue-100 shadow-sm hover:shadow-md hover:border-blue-300/70 transition flex flex-col justify-between"
               >
-                {item.bahasa && (
-                  <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 mb-3">
-                    {item.bahasa}
-                  </span>
-                )}
-                <h3 className="text-lg font-bold text-[#061c33]">
-                  {item.nama_ibadah}
-                </h3>
-                <p className="text-sm text-slate-600 mt-2">
-                  {item.hari}, {item.waktu}
-                </p>
+                <div>
+                  {item.bahasa && (
+                    <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-[#0b2c52] border border-blue-100 mb-3">
+                      {item.bahasa}
+                    </span>
+                  )}
+                  <h3 className="text-lg font-bold text-[#061c33]">
+                    {item.nama_ibadah}
+                  </h3>
+                  <p className="text-sm text-slate-600 mt-2 font-medium">
+                    {item.hari}, {item.waktu}
+                  </p>
+                </div>
                 {item.keterangan && (
-                  <p className="text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">
+                  <p className="text-xs text-slate-500 mt-4 pt-3 border-t border-slate-100">
                     {item.keterangan}
                   </p>
                 )}
@@ -96,7 +99,7 @@ export default async function Home() {
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-xl p-8 border border-slate-200 text-center text-slate-500">
+          <div className="bg-white rounded-2xl p-8 border border-blue-100 text-center text-slate-500">
             Belum ada jadwal ibadah yang ditampilkan.
           </div>
         )}
@@ -105,7 +108,7 @@ export default async function Home() {
       {/* Warta Jemaat */}
       <section
         id="warta"
-        className="bg-slate-100/80 border-y border-slate-200/80"
+        className="bg-gradient-to-b from-[#eaf1fa]/80 to-[#f4f7fb] border-y border-blue-100"
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
@@ -222,6 +225,30 @@ export default async function Home() {
 
       {/* Jumlah & Sebaran Jemaat */}
       <StatistikJemaat />
+
+      {/* Ajakan Donasi & Persembahan Natal */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-4">
+        <div className="rounded-3xl bg-gradient-to-r from-[#061c33] via-[#0b2c52] to-[#13427a] border border-amber-400/30 p-7 sm:p-10 text-white flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-md">
+          <div className="space-y-2 max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
+              Diakonia &amp; Persembahan Kasih &bull; {tahunBerjalan}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold">
+              Salurkan Donasi &amp; Persembahan secara Real-time
+            </h2>
+            <p className="text-sm text-blue-100/90 leading-relaxed">
+              Dukung pelayanan gereja, diakonia sosial, dan perayaan ibadah
+              melalui Transfer Bank atau QRIS resmi HKBP Immanuel Kemang.
+            </p>
+          </div>
+          <Link
+            href="/donasi"
+            className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-amber-400 text-[#061c33] font-extrabold text-sm hover:bg-amber-300 transition shadow-lg shadow-amber-400/20 shrink-0 whitespace-nowrap"
+          >
+            Buka Menu Donasi &rarr;
+          </Link>
+        </div>
+      </section>
 
       {/* Lokasi & Peta Gereja */}
       <section id="lokasi" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">

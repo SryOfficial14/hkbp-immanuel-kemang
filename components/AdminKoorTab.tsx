@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import {
+  hapusBanyakFileStorage,
+  hapusRowDanVerifikasi,
+} from "@/lib/supabase-cleanup";
 
 const SEKSI_KOOR_OPSI = [
   "Gabungan",
@@ -192,6 +196,9 @@ export default function AdminKoorTab({
       let finalPartiturTipe = partiturTipeLama;
       let finalAudioUrl = audioUrlLama;
 
+      const partiturSebelumnya = itemUrlLamaRef(editId, "partitur");
+      const audioSebelumnya = itemUrlLamaRef(editId, "audio");
+
       if (filePartitur) {
         finalPartiturUrl = await uploadKeStorage("partitur", filePartitur);
         finalPartiturTipe =
@@ -219,7 +226,30 @@ export default function AdminKoorTab({
         : await supabase.from("koor_lagu").insert([payload]);
 
       if (error) {
+        const cleanupUrls: Array<string | null> = [];
+        if (filePartitur && finalPartiturUrl !== partiturSebelumnya) {
+          cleanupUrls.push(finalPartiturUrl);
+        }
+        if (fileAudio && finalAudioUrl !== audioSebelumnya) {
+          cleanupUrls.push(finalAudioUrl);
+        }
+        if (cleanupUrls.length > 0) {
+          await hapusBanyakFileStorage(cleanupUrls, "koor-media");
+        }
         throw new Error(error.message);
+      }
+
+      if (editId) {
+        const fileLamaDihapus: Array<string | null | undefined> = [];
+        if (partiturSebelumnya && partiturSebelumnya !== finalPartiturUrl) {
+          fileLamaDihapus.push(partiturSebelumnya);
+        }
+        if (audioSebelumnya && audioSebelumnya !== finalAudioUrl) {
+          fileLamaDihapus.push(audioSebelumnya);
+        }
+        if (fileLamaDihapus.length > 0) {
+          await hapusBanyakFileStorage(fileLamaDihapus, "koor-media");
+        }
       }
 
       setPesan(
@@ -257,18 +287,44 @@ export default function AdminKoorTab({
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function itemUrlLamaRef(
+    id: number | null,
+    jenis: "partitur" | "audio"
+  ): string | null {
+    if (!id) return null;
+    const found = daftarKoor.find((k) => k.id === id);
+    if (!found) return null;
+    return jenis === "partitur"
+      ? found.file_partitur_url || null
+      : found.file_audio_url || null;
+  }
+
   async function handleHapus(id: number) {
-    if (!confirm("Hapus lagu koor ini?")) return;
-    const { error } = await supabase.from("koor_lagu").delete().eq("id", id);
-    if (error) {
+    if (!confirm("Hapus lagu koor beserta file partitur & audio?")) return;
+    const target = daftarKoor.find((k) => k.id === id);
+
+    const hasilDb = await hapusRowDanVerifikasi("koor_lagu", id);
+    if (!hasilDb.ok) {
       setIsError(true);
-      setPesan(`Gagal menghapus: ${error.message}`);
-    } else {
-      setIsError(false);
-      setPesan("Lagu koor berhasil dihapus.");
-      if (editId === id) resetForm();
-      await muatKoor();
+      setPesan(`Gagal menghapus: ${hasilDb.error}`);
+      return;
     }
+
+    const hasilStorage = await hapusBanyakFileStorage(
+      [target?.file_partitur_url, target?.file_audio_url],
+      "koor-media"
+    );
+
+    setIsError(!hasilStorage.ok);
+    setPesan(
+      hasilStorage.ok
+        ? "Lagu koor dan file lampiran berhasil dihapus tuntas dari Supabase."
+        : `Data koor terhapus, namun file lampiran gagal dihapus: ${hasilStorage.errors.join(
+            "; "
+          )}`
+    );
+    if (editId === id) resetForm();
+    await muatKoor();
   }
 
   const daftarTersaring = useMemo(() => {

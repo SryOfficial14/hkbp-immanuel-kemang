@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import {
+  hapusBanyakFileStorage,
+  hapusRowDanVerifikasi,
+} from "@/lib/supabase-cleanup";
 import type { SintuaInfo, WijikItem } from "./WijikList";
 
 const BATAS_UKURAN_KB = 500;
@@ -326,6 +330,23 @@ export default function AdminWijikTab({
         throw new Error(error.message);
       }
 
+      // Hapus foto lama sintua di storage jika diganti atau dihapus saat mode Edit
+      if (editId) {
+        const lama = daftarWijik.find((w) => w.id === editId);
+        if (lama) {
+          const fotoLama = ekstrakSintuaDariItem(lama)
+            .map((s) => s.fotoUrl)
+            .filter(Boolean);
+          const fotoBaruSet = new Set(
+            sintuaFinal.map((s) => s.foto).filter(Boolean)
+          );
+          const tidakTerpakai = fotoLama.filter((url) => !fotoBaruSet.has(url));
+          if (tidakTerpakai.length > 0) {
+            await hapusBanyakFileStorage(tidakTerpakai, "sintua");
+          }
+        }
+      }
+
       const pesanBerhasil = editId
         ? `${namaBersih} (${sintuaFinal.length} Sintua) berhasil diperbarui.`
         : `${namaBersih} beserta ${sintuaFinal.length} Sintua berhasil disimpan.`;
@@ -387,17 +408,42 @@ export default function AdminWijikTab({
   }
 
   async function handleHapusWijik(id: number | string) {
-    if (!confirm("Hapus data wijik beserta daftar Sintua di dalamnya?")) return;
-    const { error } = await supabase.from("wijik").delete().eq("id", id);
-    if (error) {
+    if (
+      !confirm(
+        "Hapus data wijik beserta daftar Sintua dan file fotonya dari Supabase?"
+      )
+    )
+      return;
+    const target = daftarWijik.find((w) => w.id === id);
+    const fotoUntukDihapus = target
+      ? ekstrakSintuaDariItem(target)
+          .map((s) => s.fotoUrl)
+          .filter(Boolean)
+      : [];
+
+    const hasilDb = await hapusRowDanVerifikasi("wijik", id);
+    if (!hasilDb.ok) {
       setPesanStatus({
         tipe: "error",
-        teks: `Gagal menghapus wijik: ${error.message}`,
+        teks: `Gagal menghapus wijik: ${hasilDb.error}`,
       });
       return;
     }
+
+    const hasilStorage = await hapusBanyakFileStorage(
+      fotoUntukDihapus,
+      "sintua"
+    );
+
     if (editId === id) resetForm();
-    setPesanStatus({ tipe: "sukses", teks: "Data wijik berhasil dihapus." });
+    setPesanStatus({
+      tipe: hasilStorage.ok ? "sukses" : "error",
+      teks: hasilStorage.ok
+        ? "Data wijik dan foto sintua berhasil dihapus tuntas dari Supabase."
+        : `Data wijik terhapus, namun foto gagal dihapus: ${hasilStorage.errors.join(
+            "; "
+          )}`,
+    });
     await muatDataWijik();
   }
 

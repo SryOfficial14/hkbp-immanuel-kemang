@@ -19,7 +19,7 @@ export default function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Hubungi Uluan via WhatsApp"
-      className="fixed bottom-5 left-5 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-lg hover:bg-emerald-500 transition"
+      className="fixed bottom-4 left-4 z-40 h-11 flex items-center gap-2 px-4 rounded-full bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-lg hover:bg-emerald-500 transition"
     >
       <svg
         className="w-5 h-5 fill-current shrink-0"

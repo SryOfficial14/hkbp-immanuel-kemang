@@ -21,6 +21,7 @@ import {
   parsePengaturanRow,
   uploadFileDonasi,
 } from "@/lib/donasi";
+import { hapusRowDanVerifikasi } from "@/lib/supabase-cleanup";
 import { Radio, RefreshCw, X } from "lucide-react";
 
 interface AdminDonasiTabProps {
@@ -293,6 +294,7 @@ export default function AdminDonasiTab({ onUpdateCount }: AdminDonasiTabProps) {
     setIsError(false);
 
     try {
+      const qrisSebelumnya = qrisUrlLama;
       let finalQrisUrl = qrisUrlLama;
       if (fileQrisBaru) {
         finalQrisUrl = await uploadFileDonasi("qris", fileQrisBaru);
@@ -319,7 +321,14 @@ export default function AdminDonasiTab({ onUpdateCount }: AdminDonasiTabProps) {
         .upsert(payload, { onConflict: "id" });
 
       if (error) {
+        if (fileQrisBaru && finalQrisUrl !== qrisSebelumnya) {
+          await hapusFileDonasiDiStorage(finalQrisUrl);
+        }
         throw new Error(error.message);
+      }
+
+      if (qrisSebelumnya && qrisSebelumnya !== finalQrisUrl) {
+        await hapusFileDonasiDiStorage(qrisSebelumnya);
       }
 
       setQrisUrlLama(finalQrisUrl);
@@ -397,22 +406,29 @@ export default function AdminDonasiTab({ onUpdateCount }: AdminDonasiTabProps) {
       return;
     }
 
-    await hapusFileDonasiDiStorage(item.bukti_url);
-    const { error } = await supabase.from("donasi").delete().eq("id", item.id);
+    const hasilHapusDb = await hapusRowDanVerifikasi("donasi", item.id);
 
-    if (error) {
+    if (!hasilHapusDb.ok) {
       setIsError(true);
-      setPesan(`Gagal menghapus donasi: ${error.message}`);
+      setPesan(`Gagal menghapus donasi: ${hasilHapusDb.error}`);
       return;
     }
+
+    const hasilStorage = await hapusFileDonasiDiStorage(item.bukti_url);
 
     setDaftar((prev) => {
       const next = prev.filter((d) => d.id !== item.id);
       onUpdateCount?.(next.length);
       return next;
     });
-    setIsError(false);
-    setPesan("Data donasi dan lampiran bukti berhasil dihapus.");
+    setIsError(!hasilStorage.ok);
+    setPesan(
+      hasilStorage.ok
+        ? "Data donasi dan lampiran bukti berhasil dihapus tuntas dari Supabase."
+        : `Data donasi terhapus dari database, namun file bukti gagal dihapus: ${hasilStorage.errors.join(
+            "; "
+          )}`
+    );
   }
 
   return (

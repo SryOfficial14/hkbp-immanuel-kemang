@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import MotifUlos from "@/components/MotifUlos";
 import PelacakPengunjung from "@/components/PelacakPengunjung";
 import AsistenGereja from "@/components/AsistenGereja";
+import { isMasaNatal } from "@/components/NatalAtmosphere";
 
 const MENU_LINKS = [
   { href: "/profil", label: "Profil" },
@@ -59,6 +61,7 @@ export default function Navbar() {
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const tampilkanUlos = pathname !== "/";
+  const masaNatal = isMasaNatal();
 
   useEffect(() => {
     setMenuTerbuka(false);
@@ -82,39 +85,61 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50">
-        <nav className="bg-[#061c33] text-white border-b border-white/10">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        {masaNatal && (
+          <div className="bg-gradient-to-r from-[#041424] via-[#0e3564] to-[#041424] border-b border-amber-400/25 text-center px-3 py-1">
+            <p className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold tracking-wide text-amber-200">
+              <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+              <span>
+                Selamat Hari Natal &amp; Tahun Baru &bull; Damai Kristus
+                Menyertai Kita Semua
+              </span>
+              <Sparkles className="w-3 h-3 text-amber-300 shrink-0 hidden sm:inline" />
+            </p>
+          </div>
+        )}
+        <nav className="bg-gradient-to-r from-[#041424] via-[#061c33] to-[#082446] text-white border-b border-blue-300/15 shadow-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 xl:gap-4">
             {/* Logo & Identitas */}
-            <Link href="/" className="flex items-center gap-3 shrink-0">
+            <Link href="/" className="flex items-center gap-2.5 shrink-0">
               <img
                 src="/images/logo-hkbp.png"
                 alt="Logo HKBP"
-                className="w-9 h-9 object-contain"
+                className="w-9 h-9 object-contain drop-shadow-[0_0_8px_rgba(96,165,250,0.35)]"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).style.display = "none";
                 }}
               />
               <div className="leading-tight">
-                <p className="text-sm sm:text-base font-extrabold tracking-tight text-white">
+                <p className="text-sm sm:text-base font-extrabold tracking-tight text-white whitespace-nowrap">
                   HKBP Immanuel Kemang
                 </p>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-[10px] sm:text-[11px] text-blue-200/80 whitespace-nowrap">
                   Resort Agape Pangkalan Kerinci
                 </p>
               </div>
             </Link>
 
             {/* Navigasi Desktop */}
-            <div className="hidden lg:flex items-center gap-4 xl:gap-5">
-              {MENU_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="text-sm font-medium text-slate-200 hover:text-amber-400 transition"
-                >
-                  {item.label}
-                </Link>
-              ))}
+            <div className="hidden lg:flex items-center gap-2.5 xl:gap-4">
+              {MENU_LINKS.map((item) => {
+                const aktif =
+                  item.href !== "/#jadwal" &&
+                  (pathname === item.href ||
+                    pathname?.startsWith(`${item.href}/`));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`text-[13px] xl:text-sm font-medium whitespace-nowrap px-1 py-1 transition border-b-2 ${
+                      aktif
+                        ? "text-amber-300 border-amber-400"
+                        : "text-slate-200 border-transparent hover:text-amber-300"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
 
               {/* Dropdown Buku Digital */}
               <div
@@ -127,10 +152,10 @@ export default function Navbar() {
                   type="button"
                   onClick={() => setDropdownBukuTerbuka((prev) => !prev)}
                   aria-expanded={dropdownBukuTerbuka}
-                  className={`inline-flex items-center gap-1.5 text-sm font-medium transition py-2 ${
+                  className={`inline-flex items-center gap-1 text-[13px] xl:text-sm font-medium transition py-2 whitespace-nowrap ${
                     pathname?.startsWith("/buku-digital") || dropdownBukuTerbuka
-                      ? "text-amber-400"
-                      : "text-slate-200 hover:text-amber-400"
+                      ? "text-amber-300"
+                      : "text-slate-200 hover:text-amber-300"
                   }`}
                 >
                   <span>Buku Digital</span>
@@ -188,14 +213,18 @@ export default function Navbar() {
 
               <Link
                 href="/pelayanan"
-                className="px-3.5 py-2 rounded-xl border border-amber-400/50 bg-amber-400/10 text-amber-300 text-xs font-bold hover:bg-amber-400/20 transition whitespace-nowrap"
+                title="Pelayanan & Pendaftaran"
+                className="px-3 xl:px-3.5 py-2 rounded-xl border border-amber-400/50 bg-amber-400/10 text-amber-300 text-xs font-bold hover:bg-amber-400/20 transition whitespace-nowrap"
               >
-                Pelayanan &amp; Pendaftaran
+                <span className="xl:hidden">Pendaftaran</span>
+                <span className="hidden xl:inline">
+                  Pelayanan &amp; Pendaftaran
+                </span>
               </Link>
 
               <Link
                 href="/admin"
-                className="px-4 py-2 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition shadow-sm"
+                className="px-3.5 py-2 rounded-xl bg-amber-400 text-[#061c33] text-xs font-extrabold hover:bg-amber-300 transition shadow-sm whitespace-nowrap"
               >
                 Admin
               </Link>

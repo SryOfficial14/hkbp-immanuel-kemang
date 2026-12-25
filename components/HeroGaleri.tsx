@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
+import { isMasaNatal } from "@/components/NatalAtmosphere";
 
 interface GaleriHeroItem {
   id: number;
@@ -26,6 +29,7 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
         ];
 
   const [indexAktif, setIndexAktif] = useState(0);
+  const masaNatal = isMasaNatal();
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -40,7 +44,7 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
   const slideAktif = slides[indexAktif];
 
   return (
-    <section className="relative bg-[#041424] text-white overflow-hidden">
+    <section className="relative bg-[#041424] text-white overflow-hidden border-b border-amber-400/20">
       {/* Lapisan Foto Galeri dengan Transisi Redup (Crossfade) */}
       <div className="absolute inset-0">
         {slides.map((slide, idx) => (
@@ -53,40 +57,75 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
           />
         ))}
 
-        {/* Overlay Gelap agar Teks Tetap Jelas */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#041424]/95 via-[#082442]/75 to-[#041424]/45" />
+        {/* Overlay Biru HKBP + Nuansa Malam Natal */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#041424]/95 via-[#0a2c54]/82 to-[#0e3a6e]/48" />
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 82% 22%, rgba(245, 185, 66, 0.14), transparent 40%), radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.12), transparent 45%)",
+          }}
+        />
       </div>
 
+      {/* Dekorasi Bintang Natal Halus (hanya saat masa Natal) */}
+      {masaNatal && (
+        <div
+          className="absolute top-6 right-8 sm:right-16 hidden sm:flex flex-col items-center pointer-events-none opacity-80"
+          aria-hidden="true"
+        >
+          <div className="w-px h-8 bg-gradient-to-b from-transparent to-amber-300/70" />
+          <div className="w-11 h-11 rounded-full bg-amber-400/15 border border-amber-300/40 flex items-center justify-center shadow-[0_0_24px_rgba(251,191,36,0.35)]">
+            <Sparkles className="w-5 h-5 text-amber-300" />
+          </div>
+        </div>
+      )}
+
       {/* Konten Utama Hero */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 relative z-10">
-        <span className="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-5">
-          Huria Kristen Batak Protestan &bull; {tahunBerjalan}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative z-10">
+        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-amber-400/40 text-amber-200 text-xs font-semibold tracking-wider uppercase mb-5 backdrop-blur-xs">
+          {masaNatal ? (
+            <>
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Selamat Hari Natal &bull; HKBP {tahunBerjalan}</span>
+            </>
+          ) : (
+            <span>Huria Kristen Batak Protestan &bull; {tahunBerjalan}</span>
+          )}
         </span>
 
         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-2xl">
           Selamat Datang di <br />
-          <span className="text-amber-400">HKBP Immanuel Kemang</span>
+          <span className="text-amber-300 drop-shadow-[0_2px_12px_rgba(251,191,36,0.2)]">
+            HKBP Immanuel Kemang
+          </span>
         </h1>
 
-        <p className="mt-4 text-slate-300 text-base sm:text-lg max-w-xl leading-relaxed">
-          Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten
-          Pelalawan. Mari bersekutu, bersaksi, dan melayani bersama dalam kasih
-          Kristus.
+        <p className="mt-4 text-blue-100/90 text-sm sm:text-lg max-w-xl leading-relaxed">
+          {masaNatal
+            ? "Di tengah terang kasih Natal, mari bersekutu, bersaksi, dan melayani bersama di Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan."
+            : "Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan. Mari bersekutu, bersaksi, dan melayani bersama dalam kasih Kristus."}
         </p>
 
         <div className="mt-8 flex flex-wrap gap-3">
           <a
             href="#jadwal"
-            className="px-6 py-3 rounded-lg bg-amber-400 text-[#041424] font-semibold text-sm hover:bg-amber-300 transition shadow-lg shadow-amber-400/20"
+            className="px-6 py-3 rounded-xl bg-amber-400 text-[#041424] font-bold text-sm hover:bg-amber-300 transition shadow-lg shadow-amber-400/20"
           >
             Lihat Jadwal Ibadah
           </a>
           <a
             href="#warta"
-            className="px-6 py-3 rounded-lg bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/20 transition"
+            className="px-6 py-3 rounded-xl bg-white/10 border border-blue-200/30 text-white font-semibold text-sm hover:bg-white/20 transition backdrop-blur-xs"
           >
             Baca Warta Jemaat
           </a>
+          <Link
+            href="/donasi"
+            className="px-6 py-3 rounded-xl bg-[#0b2c52]/80 border border-amber-300/40 text-amber-200 font-semibold text-sm hover:bg-[#123d70] transition backdrop-blur-xs"
+          >
+            Donasi &amp; Persembahan
+          </Link>
         </div>
 
         {/* Indikator Slide & Judul Foto Aktif */}
@@ -108,7 +147,7 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
               ))}
             </div>
 
-            <p className="text-xs text-slate-300/90 bg-black/30 backdrop-blur-sm px-3 py-1 rounded-full border border-white/10">
+            <p className="text-xs text-blue-100/90 bg-[#041424]/50 backdrop-blur-sm px-3.5 py-1 rounded-full border border-white/15">
               {slideAktif.judul}
             </p>
           </div>

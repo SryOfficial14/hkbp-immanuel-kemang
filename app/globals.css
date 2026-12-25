@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #1e293b;
+  --background: #f4f7fb;
+  --foreground: #172538;
+  --hkbp-navy: #061c33;
+  --hkbp-blue: #0b2c52;
+  --hkbp-royal: #164b8a;
+  --hkbp-gold: #f5b942;
 }
 
 @theme inline {
@@ -20,4 +24,35 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
+  overflow-x: hidden;
+}
+
+@keyframes natal-snow-fall {
+  0% {
+    transform: translate3d(0, -16px, 0);
+  }
+  50% {
+    transform: translate3d(14px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 105vh, 0);
+  }
+}
+
+.natal-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(191, 219, 254, 0.65) 100%);
+  box-shadow: 0 0 8px rgba(191, 219, 254, 0.45);
+  animation-name: natal-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .natal-snowflake {
+    display: none;
+  }
 }

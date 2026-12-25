@@ -4,7 +4,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-[#041424] text-slate-300 border-t border-white/10">
+    <footer className="bg-gradient-to-b from-[#061c33] via-[#041629] to-[#03101e] text-slate-300 border-t-2 border-amber-400/35">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Identitas Gereja */}
         <div>
@@ -123,8 +123,11 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/10 py-5 px-4 text-center text-xs text-slate-400">
-        &copy; {year} HKBP Immanuel Kemang &ndash; hkbpimmanuelkemang.web.id
+      <div className="border-t border-white/10 py-5 px-4 text-center text-xs text-blue-200/75 space-y-1">
+        <p>&copy; {year} HKBP Immanuel Kemang &ndash; hkbpimmanuelkemang.web.id</p>
+        <p className="text-[11px] text-amber-300/80">
+          Selamat Hari Natal &amp; Tahun Baru &bull; Tuhan Yesus Memberkati
+        </p>
       </div>
     </footer>
   );

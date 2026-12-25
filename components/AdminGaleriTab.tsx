@@ -8,6 +8,10 @@ import {
   deteksiTabelGaleriInteraksiBelumSiap,
   formatWaktuKomentar,
 } from "@/lib/galeri";
+import {
+  hapusRowDanVerifikasi,
+  hapusSatuFileStorage,
+} from "@/lib/supabase-cleanup";
 
 const BATAS_UKURAN_KB = 500;
 const BATAS_UKURAN_BYTE = BATAS_UKURAN_KB * 1024;
@@ -86,17 +90,14 @@ export default function AdminGaleriTab({
 
   async function handleHapusKomentar(id: number) {
     if (!confirm("Hapus komentar ini?")) return;
-    const { error } = await supabase
-      .from("galeri_komentar")
-      .delete()
-      .eq("id", id);
-    if (error) {
+    const hasil = await hapusRowDanVerifikasi("galeri_komentar", id);
+    if (!hasil.ok) {
       setIsError(true);
-      setPesan(`Gagal menghapus komentar: ${error.message}`);
+      setPesan(`Gagal menghapus komentar: ${hasil.error}`);
     } else {
       setKomentarList((prev) => prev.filter((k) => k.id !== id));
       setIsError(false);
-      setPesan("Komentar berhasil dihapus.");
+      setPesan("Komentar berhasil dihapus dari Supabase.");
     }
   }
 
@@ -196,9 +197,15 @@ export default function AdminGaleriTab({
     setMenyimpan(false);
 
     if (error) {
+      if (fileFoto && finalUrl && finalUrl !== urlLama) {
+        await hapusSatuFileStorage(finalUrl, "galeri");
+      }
       setIsError(true);
       setPesan(`Gagal menyimpan data galeri: ${error.message}`);
     } else {
+      if (editId && fileFoto && urlLama && urlLama !== finalUrl) {
+        await hapusSatuFileStorage(urlLama, "galeri");
+      }
       setIsError(false);
       setPesan(
         editId
@@ -211,16 +218,38 @@ export default function AdminGaleriTab({
   }
 
   async function handleHapus(id: number) {
-    if (!confirm("Hapus foto galeri ini?")) return;
-    const { error } = await supabase.from("galeri").delete().eq("id", id);
-    if (error) {
-      setIsError(true);
-      setPesan(`Gagal menghapus: ${error.message}`);
-    } else {
-      setIsError(false);
-      setPesan("Foto galeri berhasil dihapus.");
-      muatGaleri();
+    if (!confirm("Hapus foto galeri beserta file & komentarnya?")) return;
+    const targetFoto = galeriList.find((g) => g.id === id);
+
+    // Bersihkan reaksi & komentar terkait terlebih dahulu (jaga-jaga jika FK tanpa ON DELETE CASCADE)
+    if (interaksiSiap) {
+      await Promise.all([
+        supabase.from("galeri_reaksi").delete().eq("galeri_id", id),
+        supabase.from("galeri_komentar").delete().eq("galeri_id", id),
+      ]);
     }
+
+    const hasilDb = await hapusRowDanVerifikasi("galeri", id);
+    if (!hasilDb.ok) {
+      setIsError(true);
+      setPesan(`Gagal menghapus: ${hasilDb.error}`);
+      return;
+    }
+
+    const hasilStorage = await hapusSatuFileStorage(
+      targetFoto?.url_foto,
+      "galeri"
+    );
+
+    setIsError(!hasilStorage.ok);
+    setPesan(
+      hasilStorage.ok
+        ? "Foto galeri dan file di Supabase Storage berhasil dihapus tuntas."
+        : `Data galeri terhapus, namun file foto gagal dihapus: ${hasilStorage.errors.join(
+            "; "
+          )}`
+    );
+    void muatGaleri();
   }
 
   return (
