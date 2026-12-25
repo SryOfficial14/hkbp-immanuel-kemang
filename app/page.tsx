@@ -1,4 +1,14 @@
 import Link from "next/link";
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  HeartHandshake,
+  Images,
+  MessageSquareHeart,
+  Newspaper,
+  Users,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -6,6 +16,65 @@ import HeroGaleri from "@/components/HeroGaleri";
 import StatistikJemaat from "@/components/StatistikJemaat";
 
 export const revalidate = 60;
+
+const AKSES_CEPAT = [
+  {
+    href: "#jadwal",
+    judul: "Jadwal Ibadah",
+    deskripsi: "Jam kebaktian Minggu & Wijik",
+    icon: CalendarDays,
+    warna: "bg-blue-50 text-[#0b2c52] border-blue-200",
+  },
+  {
+    href: "/warta",
+    judul: "Warta Jemaat",
+    deskripsi: "Pengumuman & PDF minggu ini",
+    icon: Newspaper,
+    warna: "bg-sky-50 text-sky-900 border-sky-200",
+  },
+  {
+    href: "/buku-digital",
+    judul: "Alkitab & Lagu",
+    deskripsi: "Alkitab, Buku Ende & Kidung",
+    icon: BookOpen,
+    warna: "bg-indigo-50 text-indigo-900 border-indigo-200",
+  },
+  {
+    href: "/donasi",
+    judul: "Donasi",
+    deskripsi: "Persembahan transfer & QRIS",
+    icon: HeartHandshake,
+    warna: "bg-amber-50 text-amber-900 border-amber-200",
+  },
+  {
+    href: "/doa",
+    judul: "Kirim Doa",
+    deskripsi: "Pokok doa & ucapan syukur",
+    icon: MessageSquareHeart,
+    warna: "bg-blue-50 text-[#0b2c52] border-blue-200",
+  },
+  {
+    href: "/pelayanan",
+    judul: "Pendaftaran",
+    deskripsi: "Daftar Baptis, Sidi & Nikah",
+    icon: ClipboardList,
+    warna: "bg-sky-50 text-sky-900 border-sky-200",
+  },
+  {
+    href: "/wijik",
+    judul: "Pengurus & Wijik",
+    deskripsi: "Kontak Pendeta & Sintua",
+    icon: Users,
+    warna: "bg-indigo-50 text-indigo-900 border-indigo-200",
+  },
+  {
+    href: "/galeri",
+    judul: "Galeri Foto",
+    deskripsi: "Dokumentasi kegiatan gereja",
+    icon: Images,
+    warna: "bg-amber-50 text-amber-900 border-amber-200",
+  },
+];
 
 interface Jadwal {
   id: number;
@@ -57,6 +126,49 @@ export default async function Home() {
 
       {/* Hero Section (Slide Redup Otomatis dari Galeri + Tema Natal Biru HKBP) */}
       <HeroGaleri items={daftarGaleri} tahunBerjalan={tahunBerjalan} />
+
+      {/* Menu Cepat Ramah Semua Kalangan (Anak-anak sampai Lansia) */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-14 pb-2">
+        <div className="mb-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#144a85]">
+            Akses Cepat &amp; Mudah
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#061c33] mt-1">
+            Pilih Layanan yang Anda Butuhkan
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 mt-1">
+            Tekan salah satu kotak di bawah untuk langsung menuju halaman yang
+            diinginkan.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+          {AKSES_CEPAT.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm hover:shadow-md hover:border-blue-300 transition flex flex-col gap-3 min-h-[124px]"
+              >
+                <span
+                  className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition group-hover:scale-105 ${item.warna}`}
+                >
+                  <Icon className="w-5 h-5" />
+                </span>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#061c33] group-hover:text-[#144a85] transition">
+                    {item.judul}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5 leading-snug">
+                    {item.deskripsi}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Jadwal Ibadah */}
       <section id="jadwal" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
@@ -136,7 +248,7 @@ export default async function Home() {
                   className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col justify-between"
                 >
                   <div>
-                    <p className="text-xs text-slate-400 mb-2">
+                    <p className="text-xs font-semibold text-slate-600 mb-2">
                       {item.tanggal ||
                         (item.created_at
                           ? new Date(item.created_at).toLocaleDateString(
@@ -152,7 +264,7 @@ export default async function Home() {
                     <h3 className="text-lg font-bold text-[#061c33] leading-snug">
                       {item.judul}
                     </h3>
-                    <p className="text-sm text-slate-600 mt-3 line-clamp-4 leading-relaxed whitespace-pre-line">
+                    <p className="text-sm sm:text-[15px] text-slate-700 mt-3 line-clamp-4 leading-relaxed whitespace-pre-line">
                       {item.isi}
                     </p>
                   </div>

@@ -101,7 +101,7 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
           </span>
         </h1>
 
-        <p className="mt-4 text-blue-100/90 text-sm sm:text-lg max-w-xl leading-relaxed">
+        <p className="mt-4 text-blue-50 text-base sm:text-lg max-w-xl leading-relaxed">
           {masaNatal
             ? "Di tengah terang kasih Natal, mari bersekutu, bersaksi, dan melayani bersama di Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan."
             : "Resort Agape Pangkalan Kerinci, Distrik XXII Riau, Kabupaten Pelalawan. Mari bersekutu, bersaksi, dan melayani bersama dalam kasih Kristus."}
@@ -110,21 +110,21 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
         <div className="mt-8 flex flex-wrap gap-3">
           <a
             href="#jadwal"
-            className="px-6 py-3 rounded-xl bg-amber-400 text-[#041424] font-bold text-sm hover:bg-amber-300 transition shadow-lg shadow-amber-400/20"
+            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-xl bg-amber-400 text-[#041424] font-extrabold text-sm sm:text-base hover:bg-amber-300 transition shadow-lg shadow-amber-400/20"
           >
             Lihat Jadwal Ibadah
           </a>
-          <a
-            href="#warta"
-            className="px-6 py-3 rounded-xl bg-white/10 border border-blue-200/30 text-white font-semibold text-sm hover:bg-white/20 transition backdrop-blur-xs"
+          <Link
+            href="/warta"
+            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-xl bg-white/15 border border-white/35 text-white font-bold text-sm sm:text-base hover:bg-white/25 transition backdrop-blur-xs"
           >
             Baca Warta Jemaat
-          </a>
+          </Link>
           <Link
             href="/donasi"
-            className="px-6 py-3 rounded-xl bg-[#0b2c52]/80 border border-amber-300/40 text-amber-200 font-semibold text-sm hover:bg-[#123d70] transition backdrop-blur-xs"
+            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-xl bg-[#0b2c52]/90 border border-amber-300/50 text-amber-200 font-bold text-sm sm:text-base hover:bg-[#123d70] transition backdrop-blur-xs"
           >
-            Donasi &amp; Persembahan
+            Kirim Donasi
           </Link>
         </div>
 

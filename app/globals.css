@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f7fb;
-  --foreground: #172538;
+  --background: #f3f7fc;
+  --foreground: #0f2035;
   --hkbp-navy: #061c33;
   --hkbp-blue: #0b2c52;
-  --hkbp-royal: #164b8a;
+  --hkbp-royal: #144a85;
   --hkbp-gold: #f5b942;
 }
 
@@ -19,12 +19,29 @@
 html {
   scroll-behavior: smooth;
   color-scheme: light;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+html[data-font-scale="large"] {
+  font-size: 18px;
+}
+
+html[data-font-scale="xlarge"] {
+  font-size: 20px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+  line-height: 1.6;
   overflow-x: hidden;
+}
+
+/* Fokus jelas untuk aksesibilitas keyboard & layar sentuh */
+:focus-visible {
+  outline: 3px solid #f5b942;
+  outline-offset: 2px;
 }
 
 @keyframes natal-snow-fall {

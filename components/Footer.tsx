@@ -23,7 +23,7 @@ export default function Footer() {
               </p>
             </div>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-sm text-blue-100/85 leading-relaxed">
             Distrik XXII Riau, Kabupaten Pelalawan, Riau. Bersekutu, bersaksi,
             dan melayani dalam kasih Kristus.
           </p>
@@ -89,7 +89,7 @@ export default function Footer() {
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">
             Layanan Jemaat
           </p>
-          <p className="text-xs text-slate-400 leading-relaxed mb-4">
+          <p className="text-sm text-blue-100/85 leading-relaxed mb-4">
             Butuh informasi jadwal kebaktian, pendaftaran pelayanan, donasi
             persembahan, atau ingin menyampaikan pokok doa? Gunakan layanan
             daring jemaat kami.
@@ -97,25 +97,25 @@ export default function Footer() {
           <div className="flex flex-wrap gap-2">
             <Link
               href="/donasi"
-              className="px-4 py-2 rounded-lg bg-amber-400 text-[#041424] text-xs font-bold hover:bg-amber-300 transition"
+              className="inline-flex items-center min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 text-[#041424] text-sm font-bold hover:bg-amber-300 transition"
             >
               Donasi
             </Link>
             <Link
               href="/pelayanan"
-              className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
+              className="inline-flex items-center min-h-[42px] px-4 py-2 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition"
             >
               Pendaftaran
             </Link>
             <Link
               href="/doa"
-              className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
+              className="inline-flex items-center min-h-[42px] px-4 py-2 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition"
             >
               Kirim Doa
             </Link>
             <Link
               href="/admin"
-              className="px-4 py-2 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20 transition"
+              className="inline-flex items-center min-h-[42px] px-4 py-2 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition"
             >
               Portal Admin
             </Link>
