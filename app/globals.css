@@ -56,6 +56,48 @@ body {
   }
 }
 
+@keyframes natal-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes natal-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes natal-glow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes natal-story-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .natal-snowflake {
   position: absolute;
   top: -12px;
@@ -68,7 +110,35 @@ body {
   will-change: transform;
 }
 
+.natal-twinkle {
+  animation: natal-twinkle 2.2s ease-in-out infinite;
+}
+
+.natal-twinkle-slow {
+  animation: natal-twinkle 3.4s ease-in-out infinite;
+}
+
+.natal-float {
+  animation: natal-float 4s ease-in-out infinite;
+}
+
+.natal-glow {
+  animation: natal-glow 3.6s ease-in-out infinite;
+}
+
+.natal-story-enter {
+  animation: natal-story-enter 0.55s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .natal-snowflake,
+  .natal-twinkle,
+  .natal-twinkle-slow,
+  .natal-float,
+  .natal-glow,
+  .natal-story-enter {
+    animation: none !important;
+  }
   .natal-snowflake {
     display: none;
   }

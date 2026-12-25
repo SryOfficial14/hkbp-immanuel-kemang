@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { isMasaNatal } from "@/components/NatalAtmosphere";
+import { PohonNatalSvg } from "@/components/NatalMeriahSection";
 
 interface GaleriHeroItem {
   id: number;
@@ -68,16 +69,13 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
         />
       </div>
 
-      {/* Dekorasi Bintang Natal Halus (hanya saat masa Natal) */}
+      {/* Dekorasi Pohon Natal & Bintang Betlehem (hanya saat masa Natal) */}
       {masaNatal && (
         <div
-          className="absolute top-6 right-8 sm:right-16 hidden sm:flex flex-col items-center pointer-events-none opacity-80"
+          className="absolute bottom-2 right-6 xl:right-14 hidden md:flex flex-col items-center pointer-events-none select-none z-10"
           aria-hidden="true"
         >
-          <div className="w-px h-8 bg-gradient-to-b from-transparent to-amber-300/70" />
-          <div className="w-11 h-11 rounded-full bg-amber-400/15 border border-amber-300/40 flex items-center justify-center shadow-[0_0_24px_rgba(251,191,36,0.35)]">
-            <Sparkles className="w-5 h-5 text-amber-300" />
-          </div>
+          <PohonNatalSvg className="w-44 h-56 xl:w-52 xl:h-64 drop-shadow-[0_0_28px_rgba(251,191,36,0.28)]" />
         </div>
       )}
 
@@ -126,6 +124,14 @@ export default function HeroGaleri({ items, tahunBerjalan }: HeroGaleriProps) {
           >
             Kirim Donasi
           </Link>
+          {masaNatal && (
+            <a
+              href="#cerita-natal"
+              className="inline-flex items-center justify-center min-h-[48px] px-5 py-3 rounded-xl bg-emerald-700/85 border border-amber-300/40 text-amber-100 font-bold text-sm sm:text-base hover:bg-emerald-600 transition"
+            >
+              Cerita Natal ✨
+            </a>
+          )}
         </div>
 
         {/* Indikator Slide & Judul Foto Aktif */}

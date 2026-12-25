@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HeroGaleri from "@/components/HeroGaleri";
+import NatalMeriahSection from "@/components/NatalMeriahSection";
 import StatistikJemaat from "@/components/StatistikJemaat";
 
 export const revalidate = 60;
@@ -169,6 +170,9 @@ export default async function Home() {
           })}
         </div>
       </section>
+
+      {/* Cerita Pendek Beranimasi Kelahiran Tuhan Yesus & Pohon Natal */}
+      <NatalMeriahSection />
 
       {/* Jadwal Ibadah */}
       <section id="jadwal" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">

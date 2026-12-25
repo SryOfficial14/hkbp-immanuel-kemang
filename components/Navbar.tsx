@@ -147,20 +147,23 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50">
-        {/* Strip Atas: Ucapan Natal + Pengatur Ukuran Huruf (Ramah Lansia) */}
-        <div className="bg-gradient-to-r from-[#041424] via-[#0e3564] to-[#041424] border-b border-amber-400/25 px-3 sm:px-6 py-1.5">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-            <p className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-amber-200 truncate">
+        {/* Strip Atas: Ucapan Natal & Tahun Baru benar-benar di TENGAH + Pengatur Ukuran Huruf di kanan */}
+        <div className="bg-gradient-to-r from-[#041424] via-[#103c73] to-[#041424] border-b border-amber-400/30 px-3 sm:px-6 py-2">
+          <div className="max-w-7xl mx-auto relative flex flex-col sm:flex-row items-center justify-center gap-1.5">
+            <p className="inline-flex items-center justify-center gap-1.5 text-center text-xs sm:text-[13px] font-bold text-amber-200 tracking-wide">
               {masaNatal && (
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0 natal-twinkle" />
               )}
-              <span className="truncate">
+              <span>
                 {masaNatal
                   ? "Selamat Hari Natal & Tahun Baru • Damai Kristus Menyertai Kita"
                   : "Horas! Selamat datang di Portal HKBP Immanuel Kemang"}
               </span>
+              {masaNatal && (
+                <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0 natal-twinkle-slow hidden sm:inline" />
+              )}
             </p>
-            <div className="shrink-0">
+            <div className="sm:absolute sm:right-0 shrink-0">
               <FontScaleControl />
             </div>
           </div>
