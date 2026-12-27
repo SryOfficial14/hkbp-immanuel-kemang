@@ -123,7 +123,20 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/10 py-5 px-4 text-center text-xs text-blue-200/75 space-y-1">
+      <div className="border-t border-white/10 py-5 px-4 text-center text-xs text-blue-200/75 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+          <span className="text-blue-100/85">
+            Ada kendala teknis atau masukan website?
+          </span>
+          <a
+            href="https://wa.me/6282127898970?text=Horas%2C%20saya%20ingin%20menghubungi%20Developer%20Web%20HKBP%20Immanuel%20Kemang."
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm"
+          >
+            <span>WhatsApp Developer Web: 0821-2789-8970</span>
+          </a>
+        </div>
         <p>&copy; {year} HKBP Immanuel Kemang &ndash; hkbpimmanuelkemang.web.id</p>
         <p className="text-[11px] text-amber-300/80">
           Selamat Hari Natal &amp; Tahun Baru &bull; Tuhan Yesus Memberkati
